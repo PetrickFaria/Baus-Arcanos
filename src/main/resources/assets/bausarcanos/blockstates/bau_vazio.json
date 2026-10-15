@@ -1,0 +1,132 @@
+{
+  "variants": {
+    "facing=north,tier=vazio": {
+      "model": "bausarcanos:block/full_vazio",
+      "y": 0
+    },
+    "facing=east,tier=vazio": {
+      "model": "bausarcanos:block/full_vazio",
+      "y": 90
+    },
+    "facing=south,tier=vazio": {
+      "model": "bausarcanos:block/full_vazio",
+      "y": 180
+    },
+    "facing=west,tier=vazio": {
+      "model": "bausarcanos:block/full_vazio",
+      "y": 270
+    },
+    "facing=north,tier=base": {
+      "model": "bausarcanos:block/full_base",
+      "y": 0
+    },
+    "facing=east,tier=base": {
+      "model": "bausarcanos:block/full_base",
+      "y": 90
+    },
+    "facing=south,tier=base": {
+      "model": "bausarcanos:block/full_base",
+      "y": 180
+    },
+    "facing=west,tier=base": {
+      "model": "bausarcanos:block/full_base",
+      "y": 270
+    },
+    "facing=north,tier=ferro": {
+      "model": "bausarcanos:block/full_ferro",
+      "y": 0
+    },
+    "facing=east,tier=ferro": {
+      "model": "bausarcanos:block/full_ferro",
+      "y": 90
+    },
+    "facing=south,tier=ferro": {
+      "model": "bausarcanos:block/full_ferro",
+      "y": 180
+    },
+    "facing=west,tier=ferro": {
+      "model": "bausarcanos:block/full_ferro",
+      "y": 270
+    },
+    "facing=north,tier=ouro": {
+      "model": "bausarcanos:block/full_ouro",
+      "y": 0
+    },
+    "facing=east,tier=ouro": {
+      "model": "bausarcanos:block/full_ouro",
+      "y": 90
+    },
+    "facing=south,tier=ouro": {
+      "model": "bausarcanos:block/full_ouro",
+      "y": 180
+    },
+    "facing=west,tier=ouro": {
+      "model": "bausarcanos:block/full_ouro",
+      "y": 270
+    },
+    "facing=north,tier=esmeralda": {
+      "model": "bausarcanos:block/full_esmeralda",
+      "y": 0
+    },
+    "facing=east,tier=esmeralda": {
+      "model": "bausarcanos:block/full_esmeralda",
+      "y": 90
+    },
+    "facing=south,tier=esmeralda": {
+      "model": "bausarcanos:block/full_esmeralda",
+      "y": 180
+    },
+    "facing=west,tier=esmeralda": {
+      "model": "bausarcanos:block/full_esmeralda",
+      "y": 270
+    },
+    "facing=north,tier=diamante": {
+      "model": "bausarcanos:block/full_diamante",
+      "y": 0
+    },
+    "facing=east,tier=diamante": {
+      "model": "bausarcanos:block/full_diamante",
+      "y": 90
+    },
+    "facing=south,tier=diamante": {
+      "model": "bausarcanos:block/full_diamante",
+      "y": 180
+    },
+    "facing=west,tier=diamante": {
+      "model": "bausarcanos:block/full_diamante",
+      "y": 270
+    },
+    "facing=north,tier=netherita": {
+      "model": "bausarcanos:block/full_netherita",
+      "y": 0
+    },
+    "facing=east,tier=netherita": {
+      "model": "bausarcanos:block/full_netherita",
+      "y": 90
+    },
+    "facing=south,tier=netherita": {
+      "model": "bausarcanos:block/full_netherita",
+      "y": 180
+    },
+    "facing=west,tier=netherita": {
+      "model": "bausarcanos:block/full_netherita",
+      "y": 270
+    },
+    "facing=north,tier=ender": {
+      "model": "bausarcanos:block/full_ender",
+      "y": 0
+    },
+    "facing=east,tier=ender": {
+      "model": "bausarcanos:block/full_ender",
+      "y": 90
+    },
+    "facing=south,tier=ender": {
+      "model": "bausarcanos:block/full_ender",
+      "y": 180
+    },
+    "facing=west,tier=ender": {
+      "model": "bausarcanos:block/full_ender",
+      "y": 270
+    }
+  }
+}

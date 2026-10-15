@@ -1,0 +1,18 @@
+{
+  "block.bausarcanos.bau_vazio": "Baú Arcano (Vazio)",
+  "block.bausarcanos.bau_base": "Baú Arcano (Base)",
+  "block.bausarcanos.bau_ferro": "Baú Arcano (Ferro)",
+  "block.bausarcanos.bau_ouro": "Baú Arcano (Ouro)",
+  "block.bausarcanos.bau_esmeralda": "Baú Arcano (Esmeralda)",
+  "block.bausarcanos.bau_diamante": "Baú Arcano (Diamante)",
+  "block.bausarcanos.bau_netherita": "Baú Arcano (Netherita)",
+  "block.bausarcanos.bau_ender": "Baú Arcano (Ender)",
+  "item.bausarcanos.gema_ametista": "Gema de Ametista",
+  "item.bausarcanos.gema_ferro": "Gema de Ferro",
+  "item.bausarcanos.gema_ouro": "Gema de Ouro",
+  "item.bausarcanos.gema_esmeralda": "Gema de Esmeralda",
+  "item.bausarcanos.gema_diamante": "Gema de Diamante",
+  "item.bausarcanos.gema_netherita": "Gema de Netherita",
+  "item.bausarcanos.gema_fim": "Gema do Fim",
+  "itemGroup.bausarcanos": "Baús Arcanos"
+}

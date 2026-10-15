@@ -1,0 +1,104 @@
+package br.com.petrick.bausarcanos;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Mth;
+public class ArcaneMenu extends AbstractContainerMenu {
+ public static final int GEM=81,PLAYER=82;
+ public final BlockPos pos; public final Inventory playerInv;public final ArcaneChest chest;
+ private final SimpleContainer dummy=new SimpleContainer(135),gem=new SimpleContainer(1);
+ private final ContainerData data;
+ private int scroll=0,viewport=9;
+ public static ArcaneMenu client(int id,Inventory inv,FriendlyByteBuf b){return new ArcaneMenu(id,inv,b.readBlockPos(),b.readInt(),b.readInt(),null);}
+ public ArcaneMenu(int id,Inventory inv,ArcaneChest c){this(id,inv,c.getBlockPos(),c.tier().ordinal(),c.channel,c);c.open();}
+ private ArcaneMenu(int id,Inventory inv,BlockPos pos,int tier,int channel,ArcaneChest c){
+  super(ArcaneMod.MENU.get(),id);this.pos=pos;this.playerInv=inv;this.chest=c;
+  data=c==null?new SimpleContainerData(4):new ContainerData(){
+   public int get(int i){return switch(i){case 0->c.tier().ordinal();case 1->c.channel;case 2->scroll;default->viewport;};}
+   public void set(int i,int v){if(i==2)scroll=v;if(i==3)viewport=v;}public int getCount(){return 4;}
+  };
+  if(c==null){data.set(0,tier);data.set(1,channel);data.set(3,9);}
+  for(int i=0;i<81;i++)addSlot(new ViewSlot(i,8+i%9*18,48+i/9*18));
+  gem.setItem(0,Tier.values()[tier].gem());
+  addSlot(new Slot(gem,0,80,22){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public int getMaxStackSize(){return 1;}});
+  for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+row*9+9,8+col*18,0));
+  for(int col=0;col<9;col++)addSlot(new Slot(inv,col,8+col*18,0));
+  addDataSlots(data);layout();
+ }
+ public Tier tier(){return Tier.values()[Mth.clamp(data.get(0),0,7)];}
+ public int channel(){return data.get(1);}
+ public int visibleRows(){return Math.min(tier().rows,Mth.clamp(data.get(3),1,9));}
+ public int scroll(){return Mth.clamp(data.get(2),0,Math.max(0,tier().rows-visibleRows()));}
+ public int inventoryY(){return 48+visibleRows()*18+14;}
+ public int height(){return inventoryY()+82+(tier()==Tier.ENDER?32:0);}
+ public void layout(){int y=inventoryY();for(int i=0;i<36;i++)slots.get(PLAYER+i).y=i<27?y+i/9*18:y+58;}
+ public void setData(int id,int value){super.setData(id,value);layout();}
+ private Container storage(){if(chest==null)return dummy;return chest.tier()==Tier.ENDER?EnderStorage.get(playerInv.player.getServer()).inventory(playerInv.player.getUUID(),chest.channel):chest.local;}
+ private class ViewSlot extends Slot {
+  final int view;
+  ViewSlot(int i,int x,int y){super(dummy,i,x,y);view=i;}
+  int actual(){return scroll()*9+view;}
+  public boolean isActive(){return view<visibleRows()*9;}
+  public boolean mayPlace(ItemStack s){return isActive()&&actual()<tier().capacity();}
+  public boolean mayPickup(Player p){return isActive();}
+  public ItemStack getItem(){return isActive()?storage().getItem(chest==null?view:actual()):ItemStack.EMPTY;}
+  public void set(ItemStack s){if(chest==null)dummy.setItem(view,s);else if(isActive())storage().setItem(actual(),s);setChanged();}
+  public ItemStack remove(int count){return isActive()?storage().removeItem(actual(),count):ItemStack.EMPTY;}
+  public void setChanged(){storage().setChanged();}
+ }
+ public boolean stillValid(Player p){return p.level.getBlockEntity(pos)==chest&&p.distanceToSqr(pos.getX()+0.5,pos.getY()+0.5,pos.getZ()+0.5)<=64||chest==null&&p.level.isClientSide;}
+ public void removed(Player p){super.removed(p);if(chest!=null)chest.close();}
+ public void broadcastChanges(){if(chest!=null){viewport=Mth.clamp(viewport,1,9);scroll=Mth.clamp(scroll,0,Math.max(0,chest.tier().rows-Math.min(viewport,chest.tier().rows)));gem.setItem(0,chest.tier().gem());}super.broadcastChanges();}
+ public boolean clickMenuButton(Player p,int button){if(chest==null||!stillValid(p))return false;
+  if(button>=201&&button<=209){viewport=button-200;scroll=Mth.clamp(scroll,0,Math.max(0,tier().rows-visibleRows()));layout();broadcastChanges();return true;}
+  if(button>=100&&button<=114){scroll=Mth.clamp(button-100,0,Math.max(0,tier().rows-visibleRows()));broadcastChanges();return true;}
+  if(button==1&&chest.tier()==Tier.ENDER){chest.channel=chest.channel%5+1;chest.setChanged();scroll=0;broadcastChanges();return true;}return false;
+ }
+ private void fail(Player p){p.displayClientMessage(Component.literal("Ação Indisponível"),true);}
+ private boolean roomFor(ItemStack stack){if(stack.isEmpty())return true;for(int i=0;i<36;i++){ItemStack s=playerInv.getItem(i);if(s.isEmpty()||(ItemStack.isSameItemSameTags(s,stack)&&s.getCount()<s.getMaxStackSize()))return true;}return false;}
+ private boolean transition(Tier target,Player p){
+  Tier old=chest.tier();if(target==old)return true;
+  if(old==Tier.ENDER||target==Tier.ENDER){if(!chest.local.isEmpty()||old==Tier.ENDER&&!storage().isEmpty()){fail(p);return false;}}
+  int occupied=0;for(int i=0;i<135;i++)if(!chest.local.getItem(i).isEmpty())occupied++;
+  if(occupied>target.capacity()){fail(p);return false;}
+  // Compact copies BEFORE reducing capacity, without merging or discarding stacks.
+  java.util.List<ItemStack> keep=new java.util.ArrayList<>();for(int i=0;i<135;i++)if(!chest.local.getItem(i).isEmpty())keep.add(chest.local.getItem(i).copy());
+  chest.local.clearContent();for(int i=0;i<keep.size();i++)chest.local.setItem(i,keep.get(i));
+  p.level.setBlock(pos,chest.getBlockState().setValue(ArcaneBlock.TIER,target),3);chest.setChanged();scroll=0;gem.setItem(0,target.gem());return true;
+ }
+ public void clicked(int slot,int button,ClickType type,Player p){
+  if(slot!=GEM){if(slot>=0&&slot<81&&!slots.get(slot).isActive())return;super.clicked(slot,button,type,p);return;}
+  if(chest==null)return;
+  ItemStack old=chest.tier().gem();
+  if(type==ClickType.QUICK_MOVE){if(!old.isEmpty()&&roomFor(old)&&transition(Tier.VAZIO,p)){playerInv.add(old);broadcastChanges();}else if(!old.isEmpty())fail(p);return;}
+  if(type!=ClickType.PICKUP||button!=0){fail(p);return;}
+  ItemStack carried=getCarried();Tier target=Tier.fromGem(carried);
+  if(target==null){fail(p);return;}
+  if(!carried.isEmpty()&&!old.isEmpty()&&carried.getCount()>1&&!roomFor(old)){fail(p);return;}
+  if(!transition(target,p))return;
+  if(carried.isEmpty())setCarried(old);
+  else if(carried.getCount()==1)setCarried(old);
+  else{carried.shrink(1);if(!old.isEmpty())playerInv.add(old);}
+  broadcastChanges();
+ }
+ public ItemStack quickMoveStack(Player p,int index){
+  if(index<0||index>=slots.size()||index==GEM)return ItemStack.EMPTY;
+  Slot slot=slots.get(index);if(!slot.isActive()||!slot.hasItem())return ItemStack.EMPTY;
+  ItemStack stack=slot.getItem(),copy=stack.copy();
+  if(index<81){if(!moveItemStackTo(stack,PLAYER,PLAYER+36,true))return ItemStack.EMPTY;}
+  else{
+   // Shift-click a gem performs an atomic upgrade, even if old gem is present.
+   Tier target=Tier.fromGem(stack);
+   if(target!=null&&target!=Tier.VAZIO){if(target==tier())return ItemStack.EMPTY;ItemStack old=chest==null?ItemStack.EMPTY:chest.tier().gem();if(chest==null||!roomFor(old)||!transition(target,p))return ItemStack.EMPTY;stack.shrink(1);if(!old.isEmpty())playerInv.add(old);slot.setChanged();broadcastChanges();return copy;}
+   Container c=storage();for(int i=0;i<tier().capacity()&&!stack.isEmpty();i++){ItemStack dst=c.getItem(i);if(!dst.isEmpty()&&ItemStack.isSameItemSameTags(dst,stack)){int n=Math.min(stack.getCount(),Math.min(dst.getMaxStackSize(),c.getMaxStackSize())-dst.getCount());if(n>0){dst.grow(n);stack.shrink(n);c.setChanged();}}}
+   for(int i=0;i<tier().capacity()&&!stack.isEmpty();i++)if(c.getItem(i).isEmpty()){int n=Math.min(stack.getCount(),stack.getMaxStackSize());c.setItem(i,stack.split(n));}
+   if(stack.getCount()==copy.getCount())return ItemStack.EMPTY;
+  }
+  if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();return copy;
+ }
+}

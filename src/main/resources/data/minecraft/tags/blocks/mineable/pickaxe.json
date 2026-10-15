@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "bausarcanos:bau_vazio",
+    "bausarcanos:bau_base",
+    "bausarcanos:bau_ferro",
+    "bausarcanos:bau_ouro",
+    "bausarcanos:bau_esmeralda",
+    "bausarcanos:bau_diamante",
+    "bausarcanos:bau_netherita",
+    "bausarcanos:bau_ender"
+  ]
+}
