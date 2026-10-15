@@ -55,13 +55,18 @@ public class ArcaneGameTests {
  @GameTest(template="empty",templateNamespace="bausarcanos")
  public static void guiVisualBounds(GameTestHelper h){
   for(int state=1;state<=5;state++)for(int i=0;i<state;i++){
-   var e=GuiVisuals.eye(state,i);float size=16*e.scale();float cx=state==1?13:i==4?13.5f:(i%2==0?5.5f:21.5f);float cy=state==1?13:i==4?13.5f:(i<2?5.5f:21.5f);check(h,e.x()+size/2==cx&&e.y()+size/2==cy,"Approved eye center moved");check(h,size==(state==1?18:8),"Eye was not enlarged");check(h,e.x()>=1&&e.y()>=1&&e.x()+size<=26&&e.y()+size<=26,"Eye outside button");
-   for(int k=0;k<i;k++){var other=GuiVisuals.eye(state,k);float os=16*other.scale();boolean overlap=e.x()<other.x()+os&&e.x()+size>other.x()&&e.y()<other.y()+os&&e.y()+size>other.y();check(h,!overlap,"Eye icons overlap");}
+   var e=GuiVisuals.eye(state,i);float size=16*e.scale();check(h,size==(state==1?23:state==5?10:11),"Wrong adaptive icon size");if(state==1||state==5&&i==4)check(h,e.x()+size/2==13.5f&&e.y()+size/2==13.5f,"Center eye is not centered");check(h,e.x()>=1&&e.y()>=1&&e.x()+size<=26&&e.y()+size<=26,"Eye outside button");
+   for(int k=0;k<i;k++){var other=GuiVisuals.eye(state,k);float os=16*other.scale();boolean overlap=e.x()<other.x()+os&&e.x()+size>other.x()&&e.y()<other.y()+os&&e.y()+size>other.y();if(state!=5)check(h,!overlap,"Eye icons overlap");else{float dx=e.x()+size/2-(other.x()+os/2),dy=e.y()+size/2-(other.y()+os/2);check(h,Math.sqrt(dx*dx+dy*dy)>=.4375f*(size+os),"Visible vanilla eyes overlap");}}
   }
+  var pairA=GuiVisuals.eye(2,0);var pairB=GuiVisuals.eye(2,1);
+  check(h,pairA.y()==pairB.y()&&pairA.y()+pairA.scale()*8==13.5f&&pairA.x()<pairB.x(),"Two eyes must share centered horizontal row");
+  var triA=GuiVisuals.eye(3,0);var triB=GuiVisuals.eye(3,1);var triC=GuiVisuals.eye(3,2);
+  check(h,triA.y()==triB.y()&&triC.y()>triA.y()&&triC.x()+triC.scale()*8==13.5f,"Three eyes must form downward triangle");
+  check(h,GuiVisuals.eye(4,0).x()==GuiVisuals.eye(4,2).x()&&GuiVisuals.eye(4,1).x()==GuiVisuals.eye(4,3).x()&&GuiVisuals.eye(4,0).y()<GuiVisuals.eye(4,2).y(),"Four eyes must form centered two by two");
   for(int total:new int[]{11,15})for(int visible=1;visible<=9;visible++)for(int scroll=0;scroll<=total-visible;scroll++){
    int height=visible*18,thumb=GuiVisuals.thumbHeight(height,visible,total),offset=GuiVisuals.thumbOffset(height,thumb,scroll,total-visible);
    check(h,offset>=0&&offset+thumb<=height,"Scrollbar thumb outside track");
-  }h.succeed();
+  }for(int textWidth:new int[]{0,70,91,143})check(h,GuiVisuals.titleX(194,textWidth)+textWidth/2f==97,"Title is not centered in full panel");h.succeed();
  }
  @GameTest(template="empty",templateNamespace="bausarcanos")
  public static void lidMotionOpensUp(GameTestHelper h){
@@ -74,4 +79,37 @@ public class ArcaneGameTests {
   }h.succeed();
  }
 
+
+ @GameTest(template="empty",templateNamespace="bausarcanos")
+ public static void gemRecipeProgression(GameTestHelper h){
+  var menu=new net.minecraft.world.inventory.AbstractContainerMenu(null,0){
+   public ItemStack quickMoveStack(Player p,int i){return ItemStack.EMPTY;}
+   public boolean stillValid(Player p){return true;}
+  };
+  Tier[] tiers={Tier.BASE,Tier.FERRO,Tier.OURO,Tier.ESMERALDA,Tier.DIAMANTE,Tier.NETHERITA,Tier.ENDER};
+  net.minecraft.world.item.Item[] centers={Items.AMETHYST_SHARD,Items.IRON_BLOCK,Items.GOLD_BLOCK,Items.EMERALD_BLOCK,Items.DIAMOND_BLOCK,Items.NETHERITE_INGOT,Items.ENDER_EYE};
+  Tier[] previous={Tier.BASE,Tier.BASE,Tier.FERRO,Tier.OURO,Tier.ESMERALDA,Tier.DIAMANTE,Tier.BASE};
+  for(int n=0;n<tiers.length;n++){
+   var grid=new net.minecraft.world.inventory.CraftingContainer(menu,3,3);
+   if(n==0){for(int slot:new int[]{1,3,4,5,7})grid.setItem(slot,new ItemStack(Items.AMETHYST_SHARD));}
+   else{
+    for(int slot:new int[]{0,2,6,8})grid.setItem(slot,new ItemStack(Items.AMETHYST_SHARD));
+    for(int slot:new int[]{3,5,7})grid.setItem(slot,Tier.BASE.gem());
+    grid.setItem(1,previous[n].gem());grid.setItem(4,new ItemStack(centers[n]));
+   }
+   var match=h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid,h.getLevel());
+   check(h,match.isPresent(),"Missing gem recipe for "+tiers[n]);
+   var expected=Tier.values()[tiers[n].ordinal()].gem();
+   check(h,match.get().assemble(grid).is(expected.getItem()),"Wrong gem output for "+tiers[n]);
+   if(n>=2&&n<=5){grid.setItem(1,Tier.BASE.gem());check(h,h.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid,h.getLevel()).isEmpty(),"Conflicting old recipe remains for "+tiers[n]);}
+  }h.succeed();
+ }
+ @GameTest(template="empty",templateNamespace="bausarcanos")
+ public static void registeredIdsRemainCompatible(GameTestHelper h){
+  for(Tier t:Tier.values()){
+   String id="bausarcanos:bau_"+t.id;
+   check(h,net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(ArcaneMod.BLOCKS.get(t).get()).toString().equals(id),"Block ID changed: "+t);
+   check(h,net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(ArcaneMod.BLOCKS.get(t).get().asItem()).toString().equals(id),"Item ID changed: "+t);
+  }h.succeed();
+ }
 }

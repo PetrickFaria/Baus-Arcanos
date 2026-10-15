@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "AGA",
+    "APA",
     "GCG",
     "AGA"
   ],
@@ -14,6 +14,9 @@
     },
     "C": {
       "item": "minecraft:diamond_block"
+    },
+    "P": {
+      "item": "bausarcanos:gema_esmeralda"
     }
   },
   "result": {

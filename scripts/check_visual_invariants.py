@@ -2,40 +2,51 @@
 from pathlib import Path
 import json, math, re, subprocess
 ROOT = Path(__file__).resolve().parents[1]
-BASE = '31fccbb66d59f269e08b294bfbbc374db15fa268'
-# Every existing asset, model, recipe and storage/interaction class must be byte-identical.
-protected = ['src/main/java/br/com/petrick/bausarcanos/'+name+'.java' for name in ['ArcaneMenu','ArcaneChest','EnderStorage','Tier','ArcaneMod','ClientSetup','ArcaneScreen','ArcaneBlock','LidMotion']]
-assert not subprocess.check_output(['git','diff',BASE,'--',*protected],cwd=ROOT), 'Protected functionality changed'
-resource_files=subprocess.check_output(['git','ls-tree','-r','--name-only',BASE,'src/main/resources'],cwd=ROOT,text=True).splitlines()
-changed_models=[]
-for name in resource_files:
-    path=ROOT/name
-    prior=subprocess.check_output(['git','show',BASE+':'+name],cwd=ROOT)
-    interior_model='/models/block/body_' in name or '/models/block/full_' in name
-    if not interior_model:
-        assert path.read_bytes()==prior, 'Unrelated resource changed: '+name
-        continue
-    old=json.loads(prior);new=json.loads(path.read_text());count=len(old['elements'])
-    assert {k:v for k,v in old.items() if k!='elements'}=={k:v for k,v in new.items() if k!='elements'}
-    first=json.loads(json.dumps(old['elements'][0]));first['faces'].pop('up')
-    assert new['elements'][0]==first, 'Exterior core faces changed'
-    assert new['elements'][1:count]==old['elements'][1:], 'Existing exterior/lid elements changed'
-    added=new['elements'][count:]
-    assert len(added)==5 and all(e['name'].startswith('arcane_inner_') for e in added)
-    assert all(1.5<=e['from'][i]<e['to'][i]<=14.5 for e in added for i in (0,2))
-    assert all(6.25<=e['from'][1]<e['to'][1]<=9.98 for e in added)
-    assert added[-1]['to'][1]==6.5 and set(added[-1]['faces'])=={'up'}
-    for e in added:
-        for f in e['faces'].values():assert f['texture'] in ('#panel','#dark'), 'Interior got luminous material'
-    # New coplanar faces must not share area: matching edges are okay.
-    for i,e in enumerate(added):
-        for other in added[i+1:]:
-            if 'up' in e['faces'] and 'up' in other['faces'] and e['to'][1]==other['to'][1]:
-                overlap=all(min(e['to'][axis],other['to'][axis])-max(e['from'][axis],other['from'][axis])>1e-6 for axis in (0,2))
-                assert not overlap,'Overlapping rim surfaces'
-    assert max(e['to'][1] for e in added)<10, 'Interior touches closed lid bottom'
-    changed_models.append(name)
-assert len(changed_models)==16
+BASE = 'e7e84ac9508896e355381bbd8214e3be1ee08124'
+protected=['src/main/java/br/com/petrick/bausarcanos/'+name+'.java' for name in ['ArcaneMenu','ArcaneChest','EnderStorage','Tier','ArcaneMod','ClientSetup','ArcaneBlock','LidMotion','ArcaneRenderer']]
+assert not subprocess.check_output(['git','diff',BASE,'--',*protected],cwd=ROOT),'Approved functionality changed'
+resources=subprocess.check_output(['git','ls-tree','-r','--name-only',BASE,'src/main/resources'],cwd=ROOT,text=True).splitlines()
+base_lid=json.loads(subprocess.check_output(['git','show',BASE+':src/main/resources/assets/bausarcanos/models/block/lid_base.json'],cwd=ROOT))
+top=[e for e in base_lid['elements'] if e.get('rotation',{}).get('axis')=='y' and e['from'][1]>=14.5]
+assert len(top)==2
+progression={'ouro':'ferro','esmeralda':'ouro','diamante':'esmeralda','netherita':'diamante'}
+changed=[]
+for name in resources:
+    before=subprocess.check_output(['git','show',BASE+':'+name],cwd=ROOT)
+    path=ROOT/name;actual=path.read_bytes()
+    if name.endswith(('models/block/lid_vazio.json','models/block/full_vazio.json')):
+        old=json.loads(before);new=json.loads(actual)
+        assert new['elements'][:-2]==old['elements'] and new['elements'][-2:]==top
+        assert {k:v for k,v in new.items() if k!='elements'}=={k:v for k,v in old.items() if k!='elements'}
+        assert new['textures']['accent']=='bausarcanos:block/accent_vazio'
+        changed.append(name)
+    elif '/lang/' in name:
+        old=json.loads(before);new=json.loads(actual);old['block.bausarcanos.bau_ender']='Baú Arcano (Fim)'
+        assert new==old;changed.append(name)
+    elif '/recipes/' in name and Path(name).stem in ('gema_'+gem for gem in progression):
+        old=json.loads(before);new=json.loads(actual);gem=Path(name).stem[5:]
+        old['pattern'][0]='APA';old['key']['P']={'item':'bausarcanos:gema_'+progression[gem]}
+        assert new==old;changed.append(name)
+    else:assert actual==before,'Unrelated resource changed: '+name
+assert len(changed)==8,'Expected exactly two models, two languages and four recipes'
+# Input/scrolling/button shape and slot positions remain byte-identical.
+screen_name='src/main/java/br/com/petrick/bausarcanos/ArcaneScreen.java'
+old_screen=subprocess.check_output(['git','show',BASE+':'+screen_name],cwd=ROOT,text=True)
+new_screen=(ROOT/screen_name).read_text()
+for method in ['requestScroll','mouseScrolled','mouseClicked','dragTo','mouseDragged','mouseReleased','geometry','fitRows','containerTick']:
+    def body(source):
+        match=re.search(r'(?m)^ (?:public|private|protected)[^\n{;]*\b'+method+r'\([^\n]*',source);assert match,method
+        start=source.index('{',match.start());depth=0
+        for k in range(start,len(source)):
+            if source[k]=='{':depth+=1
+            if source[k]=='}':
+                depth-=1
+                if depth==0:return source[start:k+1]
+    assert body(old_screen)==body(new_screen),'Behavior changed: '+method
+start='  int max=menu.tier().rows-menu.visibleRows();if(max>0){'
+end='  if(menu.tier()==Tier.ENDER)'
+assert old_screen[old_screen.index(start):old_screen.index(end)]==new_screen[new_screen.index(start):new_screen.index(end)],'Approved scrollbar design changed'
+assert 'GuiVisuals.titleX(imageWidth,font.width(heading))' in new_screen
 motion=(ROOT/'src/main/java/br/com/petrick/bausarcanos/LidMotion.java').read_text()
 hy=float(re.search(r'HINGE_Y=(\d+(?:\.\d+)?)f/16f',motion)[1])
 hz=float(re.search(r'HINGE_Z=(\d+(?:\.\d+)?)f/16f',motion)[1])
@@ -84,4 +95,4 @@ for file in sorted(models.glob('lid_*.json')):
         front=[8,10,1];angle=math.radians(45)
         new_y=hy+(front[1]-hy)*math.cos(angle)-(front[2]-hz)*math.sin(angle)
         assert new_y>front[1]
-print(f'PASS: all 8 lid models, 1..90 degrees, {points_checked:,} sampled points against solid body/supports; 16 interior-only models; protected assets/storage unchanged')
+print(f'PASS: all 8 lid models, 1..90 degrees, {points_checked:,} sampled points against solid body/supports; two inactive Vazio top gems; recipes/names checked; protected assets/storage/scrolling unchanged')

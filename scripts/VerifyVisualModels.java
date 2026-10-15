@@ -40,7 +40,7 @@ public final class VerifyVisualModels {
   }
   int parsed=0;
   var folder=java.nio.file.Path.of(args[0],"src/main/resources/assets/bausarcanos/models/block");
-  for(Tier tier:Tier.values())for(String part:new String[]{"body_","full_"}){
+  for(Tier tier:Tier.values())for(String part:new String[]{"body_","full_","lid_"}){
    var json=java.nio.file.Files.readString(folder.resolve(part+tier.id+".json"));
    var blockModel=net.minecraft.client.renderer.block.model.BlockModel.fromString(json);
    require(!blockModel.getElements().isEmpty(),"Minecraft model parser returned no elements");parsed++;

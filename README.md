@@ -1,4 +1,4 @@
-# Baús Arcanos — 1.0.2
+# Baús Arcanos — 1.0.3
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
@@ -17,7 +17,7 @@ Oito blocos independentes no registro e na aba criativa:
 | Esmeralda | 9 × 9 | 81 | Esmeralda | 10 |
 | Diamante | 11 × 9 | 99 | Diamante | 10 |
 | Netherita | 15 × 9 | 135 | Netherita | 10 |
-| Ender | 9 × 9 | 81 por canal | Fim | 10 |
+| Fim | 9 × 9 | 81 por canal | Fim | 10 |
 
 ## Instalar
 
@@ -44,7 +44,7 @@ aparência, capacidade e luz. A coleta e os drops retornam o item do tipo **atua
 quando ele foi originalmente colocado como outro tipo. A gema já está incorporada ao item
 do baú: quebrá-lo devolve um baú desse tipo, sem uma segunda gema separada.
 
-## Ender
+## Fim
 
 O botão inferior mede **27 × 27 px**, 50% maior que o espaço de um slot (18 × 18 px), e
 mostra de um a cinco olhos. Clique para alternar `1 → 2 → 3 → 4 → 5 → 1`.
@@ -87,7 +87,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.2.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.3.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -177,3 +177,50 @@ por amostragem e o parser não substituem a inspeção do desenho final.
 
 O repositório permanece local, sem remoto de Baús Arcanos configurado. Nenhuma alteração
 foi enviada ao repositório de Residências dos Aldeões.
+
+## Seis alterações da versão 1.0.3
+
+Base: `fix/v1.0.2-three-visual-corrections`, commit
+`e7e84ac9508896e355381bbd8214e3be1ee08124`.
+Branch local desta atualização: `fix/v1.0.3-six-corrections`.
+
+1. O painel vanilla se estende até sua largura total de 194 pixels, envolvendo a barra
+   já aprovada. O desenho do trilho/indicador, os slots, a roda e o arraste não mudam.
+2. Somente a gema do slot superior central das receitas de Ouro, Esmeralda, Diamante e
+   Netherita é substituída, respectivamente, por Ferro, Ouro, Esmeralda e Diamante. As
+   demais posições, receitas de baús e receitas de Ametista, Ferro e Fim ficam iguais.
+3. Vazio recebe as mesmas duas peças facetadas superiores das outras tampas, utilizando
+   seu material escuro existente. Não ganha gema frontal nem brilho próprio; luz continua 0.
+4. Nome exibido passa a **Baú Arcano (Fim)**. IDs de bloco e item **bausarcanos:bau_ender**
+   são preservados, assim como o estado `ender`, tipo da entidade, receitas, modelos e
+   chave de dados `bausarcanos_ender`. Não há necessidade de destruir/recolocar baús
+   existentes nem de migrar os inventários pessoais.
+5. O título usa `(imageWidth - font.width(heading))/2`, considerando o painel completo.
+   Fonte, cor e altura do texto, slot da gema e inventário do jogador não mudam.
+6. Botão de 27 × 27 pixels e área clicável permanecem iguais. Layout adaptativo: um
+   olho de 23 px; dois olhos de 11 px numa linha central; três de 11 px num triângulo
+   para baixo; quatro de 11 px em 2 × 2; cinco de 10 px nos cantos e no centro. As
+   margens transparentes da textura permitem ícones maiores sem sobrepor seus pixels
+   visíveis. Cada escala é uniforme, preservando a proporção do item.
+
+### Verificações desta versão
+
+- Build e reobfuscação com Minecraft 1.19.2 / Forge 43.5.0 / Java 17 concluídos.
+- **12 GameTests aprovados**, incluindo as sete receitas de gemas, rejeição das quatro
+  receitas antigas substituídas, IDs de registro, posições e limites dos ícones,
+  centralização dos títulos, luz, inventários, rolagem, canais e persistência.
+- Parser Minecraft aceita todos os 24 modelos body/full/lid das oito variantes.
+- Regressão de brilho: 224 chamadas dos caminhos vanilla/Forge, mantendo seleção local.
+- Verificação estática de recursos e código: exatamente quatro receitas, duas traduções
+  e dois modelos do Vazio alterados. Funções de entrada/rolagem, design do indicador,
+  inventários, renderizador emissivo, luz e animação permanecem intactos.
+- Trajetória da tampa testada por amostragem em 1..90 graus (2.227.500 pontos), incluindo
+  o novo relevo superior do Vazio.
+- `python scripts/check_eye_pixels.py`: máscaras alpha reais do item vanilla verificadas
+  nas escalas de GUI 1..4, com três alinhamentos de pixels, sem sobreposição visível.
+  Os cinco estados também foram inspecionados numa prévia fora do cliente Minecraft.
+
+Não foi executado um cliente gráfico Minecraft. Verificar no jogo a integração visual
+  da barra, os títulos em sua escala de GUI, a aparência/tamanho dos olhos e a gema
+  apagada do Vazio durante a abertura. Testes matemáticos/prévias não substituem essa
+  inspeção final. O repositório continua local, sem remoto GitHub configurado.

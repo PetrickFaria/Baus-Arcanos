@@ -17,7 +17,7 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
  private int fitRows(){return Mth.clamp((height-156-(menu.tier()==Tier.ENDER?32:0))/18,1,9);}
  public void containerTick(){super.containerTick();int fit=fitRows();if(fit!=requestedRows){requestedRows=fit;menu.setData(3,fit);minecraft.gameMode.handleInventoryButtonClick(menu.containerId,200+fit);}geometry();}
  public void render(PoseStack pose,int x,int y,float partial){renderBackground(pose);geometry();super.render(pose,x,y,partial);renderTooltip(pose,x,y);}
- protected void renderLabels(PoseStack p,int x,int y){font.draw(p,Component.translatable("block.bausarcanos.bau_"+menu.tier().id),8,6,4210752);font.draw(p,playerInventoryTitle,8,inventoryLabelY,4210752);}
+ protected void renderLabels(PoseStack p,int x,int y){Component heading=Component.translatable("block.bausarcanos.bau_"+menu.tier().id);font.draw(p,heading,GuiVisuals.titleX(imageWidth,font.width(heading)),6,4210752);font.draw(p,playerInventoryTitle,8,inventoryLabelY,4210752);}
  protected void renderBg(PoseStack p,float f,int mx,int my){
   RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderColor(1,1,1,1);RenderSystem.setShaderTexture(0,TEX);
   blit(p,leftPos,topPos,0,0,176,17);
@@ -25,6 +25,7 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
   fill(p,leftPos,topPos+17,leftPos+176,topPos+48,0xffc6c6c6);fill(p,leftPos,topPos+17,leftPos+1,topPos+48,0xff373737);fill(p,leftPos+1,topPos+17,leftPos+3,topPos+48,0xffffffff);fill(p,leftPos+173,topPos+17,leftPos+175,topPos+48,0xff555555);fill(p,leftPos+175,topPos+17,leftPos+176,topPos+48,0xff373737);RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderTexture(0,TEX);
   for(int r=0;r<menu.visibleRows();r++)blit(p,leftPos,topPos+48+r*18,0,17,176,18);
   blit(p,leftPos,topPos+48+menu.visibleRows()*18,0,125,176,96);
+  panelExtension(p);RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderColor(1,1,1,1);RenderSystem.setShaderTexture(0,TEX);
   // Gem socket uses the same recessed slot as a vanilla chest.
   blit(p,leftPos+79,topPos+21,7,17,18,18);
   int max=menu.tier().rows-menu.visibleRows();if(max>0){
@@ -50,6 +51,18 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
    // Show exactly 1..5 eyes, rather than only a stack-count numeral.
    for(int i=0;i<menu.channel();i++){PoseStack icon=RenderSystem.getModelViewStack();icon.pushPose();GuiVisuals.Eye eye=GuiVisuals.eye(menu.channel(),i);icon.translate(x+eye.x(),y+eye.y(),0);icon.scale(eye.scale(),eye.scale(),1);RenderSystem.applyModelViewMatrix();itemRenderer.renderAndDecorateItem(new ItemStack(Items.ENDER_EYE),0,0);icon.popPose();RenderSystem.applyModelViewMatrix();}
   }
+ }
+ private void panelExtension(PoseStack p){
+  // Existing panel ends at x=176; replace its right edge and enclose the approved
+  // scrollbar at x=178..190. Slots, hit boxes and the player inventory do not move.
+  int x=leftPos+173,right=leftPos+imageWidth,bottom=topPos+imageHeight;
+  fill(p,x,topPos,right,bottom,0xffc6c6c6);
+  fill(p,x,topPos,right,topPos+1,0xff373737);
+  fill(p,x,topPos+1,right-1,topPos+3,0xffffffff);
+  fill(p,right-3,topPos+3,right-1,bottom-1,0xff555555);
+  fill(p,right-1,topPos,right,bottom,0xff373737);
+  fill(p,x,bottom-3,right-1,bottom-1,0xff555555);
+  fill(p,x,bottom-1,right,bottom,0xff373737);
  }
  private void requestScroll(int row){int max=menu.tier().rows-menu.visibleRows();row=Mth.clamp(row,0,Math.max(0,max));menu.setData(2,row);minecraft.gameMode.handleInventoryButtonClick(menu.containerId,100+row);}
  public boolean mouseScrolled(double x,double y,double delta){if(menu.tier().rows>menu.visibleRows()){requestScroll(menu.scroll()+(delta<0?1:-1));return true;}return super.mouseScrolled(x,y,delta);}
