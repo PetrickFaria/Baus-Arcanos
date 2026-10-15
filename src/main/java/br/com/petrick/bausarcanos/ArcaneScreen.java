@@ -27,16 +27,34 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
   blit(p,leftPos,topPos+48+menu.visibleRows()*18,0,125,176,96);
   // Gem socket uses the same recessed slot as a vanilla chest.
   blit(p,leftPos+79,topPos+21,7,17,18,18);
-  int max=menu.tier().rows-menu.visibleRows();if(max>0){int y=topPos+48,h=menu.visibleRows()*18;fill(p,leftPos+178,y,leftPos+190,y+h,0xff373737);int thumb=Math.max(12,h*menu.visibleRows()/menu.tier().rows);int off=(h-thumb)*menu.scroll()/max;fill(p,leftPos+179,y+off,leftPos+189,y+off+thumb,0xffbcbcbc);fill(p,leftPos+179,y+off,leftPos+189,y+off+1,0xffffffff);}
+  int max=menu.tier().rows-menu.visibleRows();if(max>0){
+   int x=leftPos+178,y=topPos+48,h=menu.visibleRows()*18;
+   int thumb=GuiVisuals.thumbHeight(h,menu.visibleRows(),menu.tier().rows);
+   int off=GuiVisuals.thumbOffset(h,thumb,menu.scroll(),max);
+   // Recessed gray track, same hit box and position as before.
+   fill(p,x,y,x+12,y+h,0xff373737);
+   fill(p,x+1,y+1,x+11,y+h-1,0xff8b8b8b);
+   fill(p,x+1,y+1,x+2,y+h-1,0xff555555);
+   fill(p,x+10,y+1,x+11,y+h-1,0xffb9b9b9);
+   int top=y+off;
+   fill(p,x,top,x+12,top+thumb,0xff373737);
+   fill(p,x+1,top+1,x+11,top+thumb-1,0xffbcbcbc);
+   fill(p,x+1,top+1,x+10,top+2,0xffffffff);
+   fill(p,x+1,top+2,x+2,top+thumb-2,0xffe4e4e4);
+   fill(p,x+10,top+2,x+11,top+thumb-1,0xff555555);
+   fill(p,x+2,top+thumb-2,x+11,top+thumb-1,0xff555555);
+   // Mechanical horizontal grip ridges, contained inside the moving piece.
+   for(int line=top+4;line<top+thumb-3;line+=3){fill(p,x+3,line,x+9,line+1,0xff666666);fill(p,x+3,line+1,x+9,line+2,0xffdedede);}
+  }
   if(menu.tier()==Tier.ENDER){int x=leftPos+75,y=topPos+menu.inventoryY()+82;fill(p,leftPos,y-1,leftPos+176,y+31,0xffc6c6c6);fill(p,x,y,x+27,y+27,0xff555555);fill(p,x+1,y+1,x+26,y+26,0xffaaaaaa);fill(p,x+2,y+2,x+25,y+25,0xffc6c6c6);
    // Show exactly 1..5 eyes, rather than only a stack-count numeral.
-   for(int i=0;i<menu.channel();i++){PoseStack icon=RenderSystem.getModelViewStack();icon.pushPose();float scale=menu.channel()==1?1f:0.65f;int col=menu.channel()==1?0:i%3,row=menu.channel()==1?0:i/3;icon.translate(x+(menu.channel()==1?5:2+col*8),y+(menu.channel()==1?5:2+row*11),0);icon.scale(scale,scale,1);RenderSystem.applyModelViewMatrix();itemRenderer.renderAndDecorateItem(new ItemStack(Items.ENDER_EYE),0,0);icon.popPose();RenderSystem.applyModelViewMatrix();}
+   for(int i=0;i<menu.channel();i++){PoseStack icon=RenderSystem.getModelViewStack();icon.pushPose();GuiVisuals.Eye eye=GuiVisuals.eye(menu.channel(),i);icon.translate(x+eye.x(),y+eye.y(),0);icon.scale(eye.scale(),eye.scale(),1);RenderSystem.applyModelViewMatrix();itemRenderer.renderAndDecorateItem(new ItemStack(Items.ENDER_EYE),0,0);icon.popPose();RenderSystem.applyModelViewMatrix();}
   }
  }
  private void requestScroll(int row){int max=menu.tier().rows-menu.visibleRows();row=Mth.clamp(row,0,Math.max(0,max));menu.setData(2,row);minecraft.gameMode.handleInventoryButtonClick(menu.containerId,100+row);}
  public boolean mouseScrolled(double x,double y,double delta){if(menu.tier().rows>menu.visibleRows()){requestScroll(menu.scroll()+(delta<0?1:-1));return true;}return super.mouseScrolled(x,y,delta);}
  public boolean mouseClicked(double x,double y,int button){if(button==0){if(menu.tier()==Tier.ENDER&&x>=leftPos+75&&x<leftPos+102&&y>=topPos+menu.inventoryY()+82&&y<topPos+menu.inventoryY()+109){minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1);return true;}if(menu.tier().rows>menu.visibleRows()&&x>=leftPos+178&&x<leftPos+191&&y>=topPos+48&&y<topPos+48+menu.visibleRows()*18){dragging=true;dragTo(y);return true;}}return super.mouseClicked(x,y,button);}
- private void dragTo(double y){int max=menu.tier().rows-menu.visibleRows();int h=menu.visibleRows()*18;int thumb=Math.max(12,h*menu.visibleRows()/menu.tier().rows);requestScroll((int)Math.round((y-topPos-48-thumb/2.0)/Math.max(1,h-thumb)*max));}
+ private void dragTo(double y){int max=menu.tier().rows-menu.visibleRows();int h=menu.visibleRows()*18;int thumb=GuiVisuals.thumbHeight(h,menu.visibleRows(),menu.tier().rows);requestScroll((int)Math.round((y-topPos-48-thumb/2.0)/Math.max(1,h-thumb)*max));}
  public boolean mouseDragged(double x,double y,int b,double dx,double dy){if(dragging){dragTo(y);return true;}return super.mouseDragged(x,y,b,dx,dy);}
  public boolean mouseReleased(double x,double y,int b){dragging=false;return super.mouseReleased(x,y,b);}
 }

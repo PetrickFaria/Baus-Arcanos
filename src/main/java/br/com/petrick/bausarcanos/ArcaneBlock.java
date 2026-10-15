@@ -21,7 +21,7 @@ public class ArcaneBlock extends BaseEntityBlock {
  public static final DirectionProperty FACING=HorizontalDirectionalBlock.FACING;
  public static final EnumProperty<Tier> TIER=EnumProperty.create("tier",Tier.class);
  private static final VoxelShape SHAPE=Block.box(1,0,1,15,15,15);
- public ArcaneBlock(Tier t){super(Properties.of(Material.METAL).strength(3.5f).sound(SoundType.METAL).noOcclusion().lightLevel(s->s.getValue(TIER)==Tier.VAZIO?0:5));registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(TIER,t));}
+ public ArcaneBlock(Tier t){super(Properties.of(Material.METAL).strength(3.5f).sound(SoundType.METAL).noOcclusion().lightLevel(s->s.getValue(TIER)==Tier.VAZIO?0:10));registerDefaultState(stateDefinition.any().setValue(FACING,Direction.NORTH).setValue(TIER,t));}
  protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACING,TIER);}
  public BlockState getStateForPlacement(BlockPlaceContext c){return defaultBlockState().setValue(FACING,c.getHorizontalDirection().getOpposite());}
  public BlockState rotate(BlockState s,Rotation r){return s.setValue(FACING,r.rotate(s.getValue(FACING)));}

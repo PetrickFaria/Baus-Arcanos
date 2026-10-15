@@ -1,4 +1,4 @@
-# Baús Arcanos — 1.0.0
+# Baús Arcanos — 1.0.1
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
@@ -11,13 +11,13 @@ Oito blocos independentes no registro e na aba criativa:
 | Baú | Linhas × colunas | Slots | Gema | Luz |
 |---|---:|---:|---|---:|
 | Vazio | 1 × 9 | 9 | Nenhuma | 0 |
-| Base | 3 × 9 | 27 | Ametista | 5 |
-| Ferro | 5 × 9 | 45 | Ferro | 5 |
-| Ouro | 7 × 9 | 63 | Ouro | 5 |
-| Esmeralda | 9 × 9 | 81 | Esmeralda | 5 |
-| Diamante | 11 × 9 | 99 | Diamante | 5 |
-| Netherita | 15 × 9 | 135 | Netherita | 5 |
-| Ender | 9 × 9 | 81 por canal | Fim | 5 |
+| Base | 3 × 9 | 27 | Ametista | 10 |
+| Ferro | 5 × 9 | 45 | Ferro | 10 |
+| Ouro | 7 × 9 | 63 | Ouro | 10 |
+| Esmeralda | 9 × 9 | 81 | Esmeralda | 10 |
+| Diamante | 11 × 9 | 99 | Diamante | 10 |
+| Netherita | 15 × 9 | 135 | Netherita | 10 |
+| Ender | 9 × 9 | 81 por canal | Fim | 10 |
 
 ## Instalar
 
@@ -87,7 +87,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.0.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.1.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -102,9 +102,40 @@ troca atômica de gemas, isolamento e persistência dos canais Ender e acesso ao
 via rolagem. A validação gráfica final deve ser feita no Minecraft com sua escala de GUI
 e eventuais pacotes de recursos.
 
-## Validação desta entrega
+## Alterações da versão 1.0.1
 
-Compilado e reobfuscado com Java 17 e Forge 43.5.0. Os cinco GameTests passaram
-em servidor Forge. Todos os 80 arquivos JSON e referências de textura foram verificados.
-O servidor de testes foi executado sem o download de sons/traduções do cliente, bloqueado
-neste ambiente. A interface, texturas e animação não foram testadas em um cliente Minecraft.
+Cinco correções sobre a fonte 1.0.0 entregue nesta conversa:
+
+- Sinal positivo da rotação X da tampa, pivô na borda traseira e mesma interpolação suave.
+- Emissão real 10 para sete variantes e 0 para Vazio, controlada pelo estado atual da gema.
+- Renderização full-bright somente nos materiais coloridos (e parte clara do olho Ender).
+  Metais, dourado estrutural e Vazio mantêm iluminação normal. Não exige shaders nem altera
+  as texturas ou a geometria. A seleção de quads é refeita quando os modelos são recarregados.
+- Um olho preservado; nos demais estados, olhos pequenos nos cantos e o quinto no centro.
+  Botão mantém 27 × 27 pixels e os pacotes de seleção de canal permanecem inalterados.
+- Trilho cinza chanfrado e indicador mecânico de 18 pixels com ranhuras horizontais. A posição
+  e a área de clique permanecem à direita. O arraste usa as mesmas medidas do novo indicador.
+
+Receitas, modelos, texturas, capacidades, inventários, regras de gema, sons, funis e canais
+pessoais Ender permanecem byte a byte iguais à fonte 1.0.0, salvo a emissão em ArcaneBlock.
+
+## Validação
+
+Os cinco testes originais de inventário foram mantidos. Foram adicionados cinco testes:
+valores de luz e troca de gema/persistência, propagação da luz no motor nativo e abertura,
+ciclo dos canais preservando itens, limites da interface e direção matemática da tampa.
+A verificação `python scripts/check_visual_invariants.py` também confere os arquivos
+protegidos e a trajetória amostrada dos modelos contra o corpo sólido e suportes. Os
+pequenos contatos entre encaixe frontal e frisos do modelo aprovado não são remodelados.
+
+A interface, a renderização full-bright e a animação devem ser conferidas no cliente
+Minecraft. A inspeção de ícones/barra fora do jogo e os testes matemáticos não substituem
+essa validação gráfica. Nenhum pacote de shaders é necessário para o brilho.
+
+## Histórico local
+
+A fonte recebida não possuía Git nem remoto. O commit inicial em `main` registra essa
+fonte 1.0.0 sem recriá-la. As correções estão na branch `fix/v1.0.1-five-corrections`.
+Não há repositório GitHub de Baús Arcanos acessível/configurado; nenhum arquivo foi
+publicado em Residências dos Aldeões. Para enviar esta branch é necessário informar
+o repositório específico de Baús Arcanos e disponibilizar acesso.
