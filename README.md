@@ -1,4 +1,4 @@
-# Baús Arcanos — 1.0.1
+# Baús Arcanos — 1.0.2
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
@@ -87,7 +87,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.1.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.2.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -139,3 +139,41 @@ fonte 1.0.0 sem recriá-la. As correções estão na branch `fix/v1.0.1-five-cor
 Não há repositório GitHub de Baús Arcanos acessível/configurado; nenhum arquivo foi
 publicado em Residências dos Aldeões. Para enviar esta branch é necessário informar
 o repositório específico de Baús Arcanos e disponibilizar acesso.
+
+## Três correções visuais da versão 1.0.2
+
+Base: branch `fix/v1.0.1-five-corrections`, commit `31fccbb66d59f269e08b294bfbbc374db15fa268`.
+Nova branch local: `fix/v1.0.2-three-visual-corrections`.
+
+1. A seleção de faces agora cobre a assinatura de cinco argumentos `getQuads` usada
+   pelo Forge, além da assinatura vanilla. O wrapper anterior delegava essa chamada
+   ao modelo completo. Somente o material `accent_<variante>` participa da passagem
+   full-bright. Metal, painel, preto, moldura dourada e a região clara neutra do olho
+   continuam na passagem normal. Vazio não recebe full-bright.
+2. Os ícones múltiplos passam de 7 para 8 pixels e o ícone único de 16 para 18 pixels,
+   mantendo exatamente os centros anteriores. Botão continua 27 × 27 pixels. Os
+   ícones não se sobrepõem, e seleção, pacotes e armazenamento dos canais não mudam.
+3. Os oito corpos recebem uma cavidade de 3,48 unidades (na escala de 16 por bloco),
+   com bordas de 0,75 unidade e fundo escuro neutro. As cinco faces externas do corpo
+   central, todas as demais peças externas, as tampas e as texturas permanecem iguais.
+   O topo interno fica 0,02 unidade abaixo da parte inferior da tampa fechada para
+   impedir coincidência das superfícies. Os modelos de item reproduzem essa mudança.
+
+### Verificações desta versão
+
+- Compilação/reobfuscação com Forge 43.5.0 e Java 17 concluída.
+- Dez GameTests aprovados, incluindo luz, inventários, canais e posições dos olhos.
+- `python scripts/run_visual_model_test.py`: 224 chamadas reais às assinaturas de
+  renderização, separação sem faces duplicadas, materiais neutros excluídos, Vazio
+  excluído; os 16 JSONs novos também são lidos pelo parser Minecraft.
+- `python scripts/check_visual_invariants.py`: preservação de sistemas/recursos e
+  alterações restritas ao interior; verificação das bordas, folga da tampa, faces
+  coplanares e trajetória amostrada da tampa contra corpo sólido/suportes.
+
+Não foi executado um cliente gráfico Minecraft. Conferir no jogo: brilho localizado
+sob diferentes iluminações, legibilidade dos olhos, cavidade interna e ausência de
+artefatos visuais durante a abertura nas quatro orientações. Os testes de geometria
+por amostragem e o parser não substituem a inspeção do desenho final.
+
+O repositório permanece local, sem remoto de Baús Arcanos configurado. Nenhuma alteração
+foi enviada ao repositório de Residências dos Aldeões.

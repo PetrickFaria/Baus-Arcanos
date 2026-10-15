@@ -55,7 +55,7 @@ public class ArcaneGameTests {
  @GameTest(template="empty",templateNamespace="bausarcanos")
  public static void guiVisualBounds(GameTestHelper h){
   for(int state=1;state<=5;state++)for(int i=0;i<state;i++){
-   var e=GuiVisuals.eye(state,i);float size=16*e.scale();check(h,e.x()>=2&&e.y()>=2&&e.x()+size<=25&&e.y()+size<=25,"Eye outside button");
+   var e=GuiVisuals.eye(state,i);float size=16*e.scale();float cx=state==1?13:i==4?13.5f:(i%2==0?5.5f:21.5f);float cy=state==1?13:i==4?13.5f:(i<2?5.5f:21.5f);check(h,e.x()+size/2==cx&&e.y()+size/2==cy,"Approved eye center moved");check(h,size==(state==1?18:8),"Eye was not enlarged");check(h,e.x()>=1&&e.y()>=1&&e.x()+size<=26&&e.y()+size<=26,"Eye outside button");
    for(int k=0;k<i;k++){var other=GuiVisuals.eye(state,k);float os=16*other.scale();boolean overlap=e.x()<other.x()+os&&e.x()+size>other.x()&&e.y()<other.y()+os&&e.y()+size>other.y();check(h,!overlap,"Eye icons overlap");}
   }
   for(int total:new int[]{11,15})for(int visible=1;visible<=9;visible++)for(int scroll=0;scroll<=total-visible;scroll++){

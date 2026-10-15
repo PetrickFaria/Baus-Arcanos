@@ -59,15 +59,6 @@
             16
           ]
         },
-        "up": {
-          "texture": "#panel",
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ]
-        },
         "down": {
           "texture": "#panel",
           "uv": [
@@ -4379,6 +4370,162 @@
         ],
         "axis": "z",
         "angle": 45
+      }
+    },
+    {
+      "name": "arcane_inner_front",
+      "from": [
+        1.5,
+        6.5,
+        1.5
+      ],
+      "to": [
+        14.5,
+        9.98,
+        2.25
+      ],
+      "faces": {
+        "up": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "arcane_inner_back",
+      "from": [
+        1.5,
+        6.5,
+        13.75
+      ],
+      "to": [
+        14.5,
+        9.98,
+        14.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "north": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "arcane_inner_left",
+      "from": [
+        1.5,
+        6.5,
+        2.25
+      ],
+      "to": [
+        2.25,
+        9.98,
+        13.75
+      ],
+      "faces": {
+        "up": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "arcane_inner_right",
+      "from": [
+        13.75,
+        6.5,
+        2.25
+      ],
+      "to": [
+        14.5,
+        9.98,
+        13.75
+      ],
+      "faces": {
+        "up": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#panel",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "arcane_inner_floor",
+      "from": [
+        2.25,
+        6.25,
+        2.25
+      ],
+      "to": [
+        13.75,
+        6.5,
+        13.75
+      ],
+      "faces": {
+        "up": {
+          "texture": "#dark",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
       }
     }
   ],

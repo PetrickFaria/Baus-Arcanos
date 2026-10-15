@@ -42,11 +42,17 @@ public class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest> {
   // and diffuse face shading retain their color, contrast and facets.
   renderer.renderModel(p.last(),vertices,null,parts.luminous(),1,1,1,LightTexture.FULL_BRIGHT,overlay);
  }
- private static class MaterialPart extends BakedModelWrapper<BakedModel> {
-  private final ResourceLocation accent;private final boolean ender,luminous;
-  MaterialPart(BakedModel model,Tier tier,boolean luminous){super(model);accent=new ResourceLocation(ArcaneMod.ID,"block/accent_"+tier.id);ender=tier==Tier.ENDER;this.luminous=luminous;}
-  public List<BakedQuad> getQuads(BlockState state,Direction face,RandomSource random){
-   return originalModel.getQuads(state,face,random).stream().filter(q->{var sprite=q.getSprite().getName();boolean glow=sprite.equals(accent)||ender&&sprite.equals(new ResourceLocation(ArcaneMod.ID,"block/eye_white"));return glow==luminous;}).collect(Collectors.toList());
+ static boolean isColoredSprite(Tier tier,ResourceLocation sprite){return tier!=Tier.VAZIO&&sprite.getNamespace().equals(ArcaneMod.ID)&&sprite.getPath().equals("block/accent_"+tier.id);}
+ static class MaterialPart extends BakedModelWrapper<BakedModel> {
+  private final Tier tier;private final boolean luminous;
+  MaterialPart(BakedModel model,Tier tier,boolean luminous){super(model);this.tier=tier;this.luminous=luminous;}
+  protected boolean isLuminous(BakedQuad quad){return isColoredSprite(tier,quad.getSprite().getName());}
+  private List<BakedQuad> filter(List<BakedQuad> quads){return quads.stream().filter(q->isLuminous(q)==luminous).collect(Collectors.toList());}
+  public List<BakedQuad> getQuads(BlockState state,Direction face,RandomSource random){return filter(originalModel.getQuads(state,face,random));}
+  // Forge's renderModel calls this overload. BakedModelWrapper otherwise delegates
+  // straight to the unfiltered original and draws the whole model full-bright.
+  @Override public List<BakedQuad> getQuads(BlockState state,Direction face,RandomSource random,net.minecraftforge.client.model.data.ModelData data,RenderType type){
+   return filter(originalModel.getQuads(state,face,random,data,type));
   }
  }
 }
