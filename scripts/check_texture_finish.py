@@ -6,12 +6,15 @@ from PIL import Image
 from refine_accent_textures import BASE, FOLDER, ROOT, TIERS
 
 
-def verify_textures():
+APPROVED = '2b0812d75847aa298c2d6cb13be7c12626505610'
+
+
+def verify_textures(revision=None):
     names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'src'], cwd=ROOT, text=True).splitlines()
     allowed = {str(FOLDER / f'accent_{tier}.png') for tier in TIERS}
     for name in names:
         old = subprocess.check_output(['git', 'show', f'{BASE}:{name}'], cwd=ROOT)
-        new = (ROOT / name).read_bytes()
+        new = subprocess.check_output(['git', 'show', f'{revision}:{name}'], cwd=ROOT) if revision else (ROOT / name).read_bytes()
         if name not in allowed:
             assert new == old, f'Protected source/resource changed: {name}'
             continue
@@ -31,8 +34,12 @@ def verify_textures():
                 assert max(b) - min(b) >= (max(a) - min(a)) * .85, (name, 'color washed out')
         assert 150 <= count <= 250, (name, count)
         print(f'PASS {Path(name).name}: {count} interior pixels; original borders, facet divisions and palette retained')
-    print('PASS: all Java, geometry/UV, neutral textures, Vazio, items, recipes, languages, GUI, light and emissive selection are byte-identical to 1.0.3')
+    print('PASS: approved 1.0.4 accent regression; Java, geometry/UV, neutral textures, Vazio, items, recipes, languages, GUI, light and emissive selection match 1.0.3')
 
 
 if __name__ == '__main__':
-    verify_textures()
+    # Preserve the prior regression on its immutable approved snapshot. The new
+    # audit then checks current files and all approved colors against that snapshot.
+    verify_textures(APPROVED)
+    from check_metal_finish import verify_metal_finish
+    verify_metal_finish()
