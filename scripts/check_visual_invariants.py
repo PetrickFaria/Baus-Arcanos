@@ -27,6 +27,8 @@ for name in resources:
         old=json.loads(before);new=json.loads(actual);gem=Path(name).stem[5:]
         old['pattern'][0]='APA';old['key']['P']={'item':'bausarcanos:gema_'+progression[gem]}
         assert new==old;changed.append(name)
+    elif '/textures/block/accent_' in name and not name.endswith('accent_vazio.png'):
+        pass # The texture-only 1.0.4 release is checked pixel-by-pixel below.
     else:assert actual==before,'Unrelated resource changed: '+name
 assert len(changed)==8,'Expected exactly two models, two languages and four recipes'
 # Input/scrolling/button shape and slot positions remain byte-identical.
@@ -96,3 +98,5 @@ for file in sorted(models.glob('lid_*.json')):
         new_y=hy+(front[1]-hy)*math.cos(angle)-(front[2]-hz)*math.sin(angle)
         assert new_y>front[1]
 print(f'PASS: all 8 lid models, 1..90 degrees, {points_checked:,} sampled points against solid body/supports; two inactive Vazio top gems; recipes/names checked; protected assets/storage/scrolling unchanged')
+from check_texture_finish import verify_textures
+verify_textures()
