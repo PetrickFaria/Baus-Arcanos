@@ -8,12 +8,13 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = '2b0812d75847aa298c2d6cb13be7c12626505610'
+APPROVED = '6e373d664c6d13693089c55c24cd2eba778859e5'
 FOLDER = 'src/main/resources/assets/bausarcanos/textures/block/'
 ALLOWED = {FOLDER + name + '.png' for name in ('panel', 'metal', 'dark', 'accent_ender')}
 
 
-def before(name):
-    return subprocess.check_output(['git', 'show', f'{BASE}:{name}'], cwd=ROOT)
+def before(name, revision=BASE):
+    return subprocess.check_output(['git', 'show', f'{revision}:{name}'], cwd=ROOT)
 
 
 def light(rgb):
@@ -22,14 +23,18 @@ def light(rgb):
 
 def verify_metal_finish():
     names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'src'], cwd=ROOT, text=True).splitlines()
-    assert set(names) == {str(p.relative_to(ROOT)) for p in (ROOT / 'src').rglob('*') if p.is_file()}, 'Source/resource added or removed'
+    # 1.0.5 preserved all non-metal resources. Check that release on its own
+    # snapshot and retain the pixel checks against the actual current sprites.
+    assert set(names) == set(subprocess.check_output(
+        ['git', 'ls-tree', '-r', '--name-only', APPROVED, 'src'], cwd=ROOT, text=True).splitlines())
     for name in names:
         if name not in ALLOWED:
-            assert (ROOT / name).read_bytes() == before(name), f'Protected resource/source changed: {name}'
-    print('PASS: only 4 PNGs changed in src; all Java, models/UV, recipes, GUI, black contours, gold, eye white, items, Vazio accent and other colored accents are byte-identical to 1.0.4')
+            assert before(name, APPROVED) == before(name), f'Protected resource/source changed: {name}'
+    print('PASS 1.0.5: only 4 PNGs changed in src; all Java, models/UV, recipes, GUI, black contours, gold, eye white, items, Vazio accent and other colored accents are byte-identical to 1.0.4')
     averages = {}
     for name in sorted(ALLOWED):
         a = Image.open(io.BytesIO(before(name)))
+        assert (ROOT / name).read_bytes() == before(name, APPROVED)
         b = Image.open(ROOT / name)
         assert a.size == b.size == (32, 32) and a.mode == b.mode == 'RGB'
         kind = Path(name).stem

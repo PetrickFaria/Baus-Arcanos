@@ -1,7 +1,26 @@
-# Baús Arcanos — 1.0.3
+# Baús Arcanos — 1.0.6
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Novidades da 1.0.6
+
+Atualização visual sobre a 1.0.5 (`6e373d6`). Os oito baús mantêm as cores e o
+acabamento dos cristais. Cada lateral tem uma runa própria. O corpo e a tampa
+usam 15 a 18 peças por baú fechado. A fechadura acompanha a tampa e a cavidade
+interna é delimitada pelos painéis e pelos quatro pilares. O encaixe do Vazio
+permanece sem gema frontal e sem emissão. O Fim mantém o olho e o verde-escuro.
+
+| Variante | Detalhe da gema | Runa lateral |
+|---|---|---|
+| Vazio | Relevo superior inativo | Contorno oco |
+| Base | Ametista em losango | Losango com núcleo |
+| Ferro | Corte horizontal prateado | Duas travessas |
+| Ouro | Plaqueta dourada | Coroa |
+| Esmeralda | Prisma verde vertical | Arco |
+| Diamante | Losango ciano largo | Diamante lapidado |
+| Netherita | Placa larga de tom acobreado | Traços cruzados |
+| Fim | Olho verde com pupila em relevo | Olho estilizado |
 
 ## Conteúdo
 
@@ -67,7 +86,7 @@ se adapta e também permite rolar baús menores. Inventário do jogador permanec
 Use roda do mouse ou arraste a barra; Shift + clique pode usar toda a capacidade.
 
 Modelos JSON com estrutura compartilhada, painéis escuros, suportes metálicos, bordas douradas,
-faixas coloridas em relevo e encaixe frontal. As texturas pixel art foram feitas para o jogo
+faixas coloridas embutidas e encaixe frontal em relevo. As texturas pixel art foram feitas para o jogo
 inspiradas nos conceitos anexados. O Vazio não tem gema frontal; o Ender tem olho na gema.
 Tampa, faixas e gema frontal se movimentam juntas na abertura. Os baús não se juntam em duplos.
 Abertura e fechamento têm som, obstrução sólida acima impede abrir, funis funcionam nos
@@ -87,7 +106,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.3.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.6.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -101,6 +120,24 @@ Os testes verificam recusa de redução com excesso de pilhas, compactação do 
 troca atômica de gemas, isolamento e persistência dos canais Ender e acesso ao slot 135
 via rolagem. A validação gráfica final deve ser feita no Minecraft com sua escala de GUI
 e eventuais pacotes de recursos.
+
+### Modelos e testes visuais da 1.0.6
+
+Com Python 3.10+ e Pillow recente, `python3 scripts/chest_models.py` gera os 24
+JSONs e as oito folhas de textura RGB de 32 × 32. Os arquivos gerados já estão
+versionados. Para testar, use um clone com o histórico completo e execute após
+a compilação com Java 17 em Linux.
+
+```sh
+python3 -B scripts/check_visual_invariants.py
+python3 scripts/check_eye_pixels.py
+python3 scripts/run_visual_model_test.py
+```
+
+O teste geométrico verifica os contatos entre volumes, as faces nas junções,
+a folga entre a tampa e a borda e a trajetória até 90°. O teste de materiais
+verifica as chamadas de renderização vanilla e Forge. A luz máxima continua
+restrita ao material das gemas ativas. As runas e os frisos usam luz ambiente.
 
 ## Alterações da versão 1.0.1
 
@@ -119,7 +156,7 @@ Cinco correções sobre a fonte 1.0.0 entregue nesta conversa:
 Receitas, modelos, texturas, capacidades, inventários, regras de gema, sons, funis e canais
 pessoais Ender permanecem byte a byte iguais à fonte 1.0.0, salvo a emissão em ArcaneBlock.
 
-## Validação
+## Validação da versão 1.0.1
 
 Os cinco testes originais de inventário foram mantidos. Foram adicionados cinco testes:
 valores de luz e troca de gema/persistência, propagação da luz no motor nativo e abertura,
@@ -132,7 +169,7 @@ A interface, a renderização full-bright e a animação devem ser conferidas no
 Minecraft. A inspeção de ícones/barra fora do jogo e os testes matemáticos não substituem
 essa validação gráfica. Nenhum pacote de shaders é necessário para o brilho.
 
-## Histórico local
+## Histórico local da versão 1.0.1
 
 A fonte recebida não possuía Git nem remoto. O commit inicial em `main` registra essa
 fonte 1.0.0 sem recriá-la. As correções estão na branch `fix/v1.0.1-five-corrections`.
