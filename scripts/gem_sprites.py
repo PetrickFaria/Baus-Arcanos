@@ -1,102 +1,115 @@
-"""Draw the two original gem shapes on the existing 32 × 32 texture grid."""
+"""Draw 128 px crystal sprites with a shared eight-point base and a four-point amethyst."""
+from math import atan2, cos, hypot, pi, sin
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ITEMS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/bausarcanos/textures/item'
+SIZE = 128
+CENTER = SIZE // 2
+PUPIL = (16, 23, 36, 255)
 
-# These indexed pixel maps contain the outlines and all flat facets. A dot is
-# transparent, zero is the outline, and each other symbol selects a face color.
-EIGHT_POINTS = (
-    '................................',
-    '...............00...............',
-    '...............00...............',
-    '..............0630..............',
-    '..............0630..............',
-    '.....00......066330......00.....',
-    '.....0600....066330....0070.....',
-    '......06300.06663330.00770......',
-    '......06633036663337077750......',
-    '.......066333666333777750.......',
-    '.......066633366337777550.......',
-    '........0666777777777550........',
-    '.......066677788887775550.......',
-    '.....0011177998888AA7755500.....',
-    '...001111666998888AA444555500...',
-    '.00111116666998888AA44445555500.',
-    '.00555556666998888AA44442222200.',
-    '...005555666998888AA444222200...',
-    '.....0055533998888AA3322200.....',
-    '.......022233488884334440.......',
-    '........0222344444433440........',
-    '.......022244422333333440.......',
-    '.......022444222333333340.......',
-    '......02244042223333033340......',
-    '......02400.02223330.00330......',
-    '.....0200....022330....0030.....',
-    '.....00......022330......00.....',
-    '..............0230..............',
-    '..............0230..............',
-    '...............00...............',
-    '...............00...............',
-    '................................',
-)
-FOUR_POINTS = (
-    '................................',
-    '...............00...............',
-    '..............0430..............',
-    '.............044330.............',
-    '.............044330.............',
-    '............04443330............',
-    '............04443330............',
-    '...........0444433330...........',
-    '...........0444433330...........',
-    '.........00444443333300.........',
-    '.........04444443333360.........',
-    '.......001147777777766600.......',
-    '.....0011117778888777666600.....',
-    '...001111177998888AA776666600...',
-    '..0111111666998888AA4446666660..',
-    '.01111116666998888AA44446666660.',
-    '.05555556666998888AA44442222220.',
-    '..0555555666998888AA4442222220..',
-    '...005555533998888AA332222200...',
-    '.....0055553348888433222200.....',
-    '.......005553444444332200.......',
-    '.........05222223333330.........',
-    '.........00222223333300.........',
-    '...........0222233330...........',
-    '...........0222233330...........',
-    '............02223330............',
-    '............02223330............',
-    '.............022330.............',
-    '.............022330.............',
-    '..............0230..............',
-    '...............00...............',
-    '................................',
-)
-
-# All eight-point gems share one map. The Fim palette gives its central table
-# a dark pupil color (8) and its neighboring facets the color of the iris.
 GEMS = {
-    'ametista': '281532 492355 663080 8346aa a054c5 bc6dd7 cb8ae5 ebaaf5 c48bd8 d19ae5 a766c1',
-    'ferro': '262937 373e4d 545f70 6d7989 8b98a7 a5b2be bdccd6 e1e9ee bac7d0 cddce3 99aab9',
-    'ouro': '552c0a 713a0b 985412 b46e16 d19020 e1a935 f2c04a ffe18e e6b94b f5ca65 d89c29',
-    'esmeralda': '083828 084f34 086b43 0d8753 15a267 29bc7d 4ed392 a0eec5 64dba0 78e4af 20b277',
-    'diamante': '0b364c 14485f 175d7c 23809c 2c9fbe 4bbad3 69cedf 98e4ed 6dc5d8 7dd8e4 48abc2',
-    'netherita': '291b25 402932 59332f 793e31 9a543d ac6745 cb8052 f0b57b d69061 e2a26f bb734c',
-    'fim': '092c27 174737 226646 3c824c 579e52 79af59 8bb961 c2d774 101724 e5dd84 d9d581',
+    'ametista': '33164b 522275 6c3598 8546b7 9e57ce b672e1 d598f0 ecbcf8',
+    'ferro': '262937 414756 555f70 6e7989 8895a3 a7b3be c8d3dc e6eef2',
+    'ouro': '5c310c 81470c a06412 bf8017 d89a21 eeb638 fbd460 ffe9a2',
+    'esmeralda': '083a28 07563a 097749 0b9059 13a96a 29c581 64e6a8 a7f6cd',
+    'diamante': '0a364b 13536d 1d728d 2392af 34acc8 56cadd 8de4ee c4f6f8',
+    'netherita': '2c1b23 462631 624033 834b39 a35d42 c4754d e59560 f4bd89',
+    'fim': '092c27 144537 226346 327e51 499754 66b15c 90ca64 c1e783',
 }
 
 
-def sprite(name):
+def outline(four_points):
+    # Each quadrant starts at an axial point and ends at the next quadrant.
+    quadrant = [(60, 0), (17, 17)] if four_points else [(60, 0), (31, 12), (41, 40.5), (40.5, 41), (12, 31)]
+    points = []
+    for _ in range(4):
+        points.extend(quadrant)
+        quadrant = [(-y, x) for x, y in quadrant]
+    return list(zip(points, points[1:] + points[:1]))
+
+
+def inside(x, y, edges):
+    crossings = sum((b > y) != (d > y) and x < (c-a) * (y-b) / (d-b) + a
+                    for (a, b), (c, d) in edges)
+    return crossings % 2 == 1
+
+
+def edge_distance(x, y, edges):
+    nearest = float('inf')
+    for (a, b), (c, d) in edges:
+        u, v = c-a, d-b
+        along = max(0, min(1, ((x-a)*u + (y-b)*v) / (u*u + v*v)))
+        nearest = min(nearest, hypot(x-a-u*along, y-b-v*along))
+    return nearest
+
+
+def facet(x, y, four_points):
+    # Split each ray into two flat faces along its ridge.
+    if four_points:
+        angle = pi / 2
+        lit, shadow = (5, 4, 5, 6), (3, 3, 3, 4)
+    else:
+        angle = pi / 4
+        lit, shadow = (5, 4, 5, 4, 5, 6, 6, 6), (3, 3, 3, 3, 3, 4, 4, 4)
+    ray = round(atan2(y, x) / angle)
+    across = -x*sin(ray * angle) + y*cos(ray * angle)
+    tone = (lit if across <= 0 else shadow)[ray % len(lit)]
+
+    # Angled cuts connect the ridges to a bright, offset diamond at the center.
+    upper_face = y < -0.45*x
+    if abs(x) + 0.92*abs(y) <= 31:
+        tone = 5 if upper_face else 4
+    if abs(x) + 1.12*abs(y) <= 24:
+        tone = 6 if upper_face else 5
+    if abs(x+2) + 1.1*abs(y+3) <= 14:
+        tone = 7 if upper_face else 6
+    return tone
+
+
+def draw_eye(image):
+    # Faceted almond and a vertical pupil. These planes belong only to Fim.
+    draw = ImageDraw.Draw(image)
+
+    def face(color, points):
+        draw.polygon([(CENTER+x, CENTER+y) for x, y in points], fill=color)
+
+    face('#092c27', [(-33, -1), (-21, -13), (-10, -19), (9, -19), (20, -13), (32, -1),
+                     (20, 12), (9, 18), (-10, 18), (-21, 12)])
+    face('#357952', [(-28, -1), (-18, -10), (-8, -15), (7, -15), (17, -10), (27, -1),
+                     (17, 9), (7, 14), (-8, 14), (-18, 9)])
+    face('#b7d96a', [(-21, -1), (-13, -12), (-5, -16), (6, -16), (15, -10), (20, -1),
+                     (13, 10), (5, 15), (-7, 15), (-16, 8)])
+    face('#e5ef9f', [(-21, -1), (-13, -12), (-5, -16), (6, -16), (15, -10), (3, -8),
+                     (-6, -4), (-12, 3), (-16, 8)])
+    face('#81ac4c', [(-21, -1), (-16, 8), (-7, 15), (5, 15), (13, 10), (20, -1),
+                     (13, 2), (5, 8), (-3, 10), (-11, 6)])
+    face(PUPIL, [(-3, -14), (2, -14), (5, -8), (5, 7), (2, 13), (-3, 13), (-6, 7), (-6, -8)])
+
+
+def sprite(name, *, with_eye=True):
     colors = [tuple(bytes.fromhex(color)) + (255,) for color in GEMS[name].split()]
-    rows = FOUR_POINTS if name == 'ametista' else EIGHT_POINTS
-    image = Image.new('RGBA', (32, 32))
-    for y, row in enumerate(rows):
-        for x, pixel in enumerate(row):
-            if pixel != '.':
-                image.putpixel((x, y), colors[int(pixel, 16)])
+    four_points = name == 'ametista'
+    edges = outline(four_points)
+    image = Image.new('RGBA', (SIZE, SIZE))
+    for j in range(SIZE):
+        for i in range(SIZE):
+            x, y = i+0.5-CENTER, j+0.5-CENTER
+            u, v = sorted((abs(x), abs(y)), reverse=True)
+            if not inside(u, v, edges):
+                continue
+            distance = edge_distance(u, v, edges)
+            tone = facet(x, y, four_points)
+            if distance < 3.1:
+                tone = 0
+            elif distance < 6.8:
+                tone = min(tone, 2 if y > -0.35*x else 3)
+            elif 10.1 < distance < 12 and y < -8 and x+y < -15:
+                tone = min(6, tone+1)
+            image.putpixel((i, j), colors[tone])
+    if name == 'fim' and with_eye:
+        draw_eye(image)
     return image
 
 

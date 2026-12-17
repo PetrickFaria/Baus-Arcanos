@@ -8,12 +8,12 @@ import subprocess
 
 from PIL import Image
 from chest_models import ROOT, STONES, sheet, model
-from gem_sprites import GEMS, ITEMS, sprite
+from gem_sprites import GEMS, ITEMS, PUPIL, SIZE, sprite
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
 PREVIOUS = '3d8609d0f4ac0c6c7c20ac3ae6bbbaa9c56850a1'
-EYE_RELEASE = '015502d784e68090789c67505fbf815fdc0dc89c'
+FACETED_RELEASE = '7b655587888fa7c35553b6263d82e78ae64d27b4'
 BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
@@ -36,7 +36,7 @@ def check_scope():
     changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}
-    changes = subprocess.check_output(['git', 'diff', '--name-only', EYE_RELEASE, '--', 'src'],
+    changes = subprocess.check_output(['git', 'diff', '--name-only', FACETED_RELEASE, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}, changes
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
@@ -74,49 +74,57 @@ def components(pixels):
 
 
 def check_gems():
-    coords = set(product(range(32), repeat=2))
+    coords = list(product(range(SIZE), repeat=2))
+    center = (SIZE - 1) / 2
     standard = None
     for name, palette in GEMS.items():
         colors = [tuple(bytes.fromhex(color)) + (255,) for color in palette.split()]
         with Image.open(ITEMS / f'gema_{name}.png') as image:
-            assert image.size == (32, 32) and image.mode == 'RGBA'
+            assert image.size == (128, 128) and image.mode == 'RGBA'
+            base = sprite(name, with_eye=False)
             assert image.tobytes() == sprite(name).tobytes()
+            assert image.getchannel('A').tobytes() == base.getchannel('A').tobytes()
+            reduced = image.resize((16, 16), Image.Resampling.NEAREST)
+            pupil = {p for p in product(range(16), repeat=2) if reduced.getpixel(p) == PUPIL}
             if name == 'fim':
-                reduced = image.resize((16, 16), Image.Resampling.NEAREST)
-                pupil = {p for p in product(range(16), repeat=2) if reduced.getpixel(p) == colors[8]}
-                assert pupil == set(product((7, 8), range(6, 10)))
-            rgba = [image.getpixel((x, y)) for y in range(32) for x in range(32)]
-            assert set(rgba) == {*colors, (0, 0, 0, 0)}
+                assert set(product((7, 8), (7, 8))) <= pupil
+                assert len(list(components(pupil))) == 1
+                assert pupil <= set(product((7, 8), range(6, 10)))
+                for x, y in coords:
+                    if image.getpixel((x, y)) != base.getpixel((x, y)):
+                        assert 30 <= x <= 97 and 44 <= y <= 83, (x, y)
+            else:
+                assert not pupil
+                assert image.tobytes() == base.tobytes()
+            rgba = [base.getpixel(p) for p in coords]
+            assert set(rgba) <= {*colors, (0, 0, 0, 0)}
+            assert {a for _, a in image.getchannel('A').getcolors()} == {0, 255}
             pixels = {p for p in coords if image.getpixel(p)[3]}
-            assert len(list(components(pixels))) == len(list(components(coords - pixels))) == 1
+            assert len(list(components(pixels))) == len(list(components(set(coords) - pixels))) == 1
             for x, y in coords:
-                color = image.getpixel((x, y))
                 opaque = (x, y) in pixels
-                assert opaque == ((31-x, y) in pixels) == ((x, 31-y) in pixels)
+                assert opaque == ((SIZE-1-x, y) in pixels) == ((x, SIZE-1-y) in pixels)
                 assert opaque == ((y, x) in pixels)
-                if (x, y) in pixels:
-                    assert 1 <= x <= 30 and 1 <= y <= 30
+                if opaque:
+                    assert 4 <= x < SIZE-4 and 4 <= y < SIZE-4
                     if any(p not in pixels for p in adjacent(x, y)):
-                        assert color == colors[0], (name, x, y, 'open outline')
-            # The central body is within radius 13. Each connected component
-            # outside that radius is one tip, ordered in 45-degree sectors.
-            outer = {(x, y) for x, y in pixels if (x-15.5)**2 + (y-15.5)**2 > 13**2}
+                        assert image.getpixel((x, y)) == colors[0], (name, x, y, 'open outline')
+            # Each connected silhouette region beyond the core is one tip.
+            outer = {(x, y) for x, y in pixels if (x-center)**2 + (y-center)**2 > 51**2}
             tips = list(components(outer))
             sectors = set()
             for tip in tips:
-                dx = sum(x-15.5 for x, _ in tip)
-                dy = sum(y-15.5 for _, y in tip)
+                dx = sum(x-center for x, _ in tip)
+                dy = sum(y-center for _, y in tip)
                 sectors.add(round(math.atan2(dy, dx) / (math.pi / 4)) % 8)
-            expected = list(range(0, 8, 2)) if name == 'ametista' else list(range(8))
-            assert len(tips) == len(expected) and sectors == set(expected), (name, sectors)
+            expected = set(range(0, 8, 2)) if name == 'ametista' else set(range(8))
+            assert len(tips) == len(expected) and sectors == expected, (name, sectors)
             if name != 'ametista':
-                # Compare every pixel after replacing its color by its palette index.
-                indexes = tuple(colors.index(color) if color[3] else -1
-                                for color in rgba)
+                indexes = tuple(colors.index(color) if color[3] else -1 for color in rgba)
                 if standard is None:
                     standard = indexes
                 assert indexes == standard, name
-    print('PASS: identical eight-point facet maps, Fim pupil at 16 px, four-point amethyst, symmetry and outlines')
+    print('PASS: 128 px gem stars, shared eight-point facets, four-point amethyst and Fim-only pupil at 16 px')
 
 
 def vertices(e):
