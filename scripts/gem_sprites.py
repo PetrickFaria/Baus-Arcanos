@@ -42,8 +42,23 @@ GEMS = {
     'fim': '092c27 144537 226346 327e51 499754 66b15c 90ca64 c1e783',
 }
 
+# The Fim eye is drawn in two-pixel cells so its pupil survives inventory scaling.
+EYE_OFFSET = (6, 8)
+EYE_ROWS = (
+    '....00....',
+    '..024420..',
+    '.01355310.',
+    '0124554210',
+    '0124554210',
+    '.01355310.',
+    '..024420..',
+    '....00....',
+)
+EYE_COLORS = tuple(tuple(bytes.fromhex(color)) + (255,) for color in
+                   '092c27 287651 69a947 a9d456 dee982 101724'.split())
 
-def sprite(name):
+
+def sprite(name, *, with_eye=True):
     colors = [tuple(bytes.fromhex(color)) + (255,) for color in GEMS[name].split()]
     rows = FOUR_POINTS if name == 'ametista' else EIGHT_POINTS
     image = Image.new('RGBA', (32, 32))
@@ -52,6 +67,13 @@ def sprite(name):
             u, v = sorted((max(x - 16, 15 - x), max(y - 16, 15 - y)))
             if u < len(rows) and v - u < len(rows[u]):
                 image.putpixel((x, y), colors[int(rows[u][v - u])])
+    if name == 'fim' and with_eye:
+        left, top = EYE_OFFSET
+        for row, cells in enumerate(EYE_ROWS):
+            for column, cell in enumerate(cells):
+                if cell != '.':
+                    x, y = left + 2 * column, top + 2 * row
+                    image.paste(EYE_COLORS[int(cell)], (x, y, x + 2, y + 2))
     return image
 
 
