@@ -8,12 +8,12 @@ import subprocess
 
 from PIL import Image
 from chest_models import ROOT, STONES, sheet, model
-from gem_sprites import EYE_COLORS, EYE_OFFSET, EYE_ROWS, GEMS, ITEMS, sprite
+from gem_sprites import GEMS, ITEMS, sprite
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
 PREVIOUS = '3d8609d0f4ac0c6c7c20ac3ae6bbbaa9c56850a1'
-EIGHT_POINT_RELEASE = '864ffe746db7ef53580da54850113df8d9aaaf92'
+EYE_RELEASE = '015502d784e68090789c67505fbf815fdc0dc89c'
 BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
@@ -36,9 +36,9 @@ def check_scope():
     changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}
-    changes = subprocess.check_output(['git', 'diff', '--name-only', EIGHT_POINT_RELEASE, '--', 'src'],
+    changes = subprocess.check_output(['git', 'diff', '--name-only', EYE_RELEASE, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
-    assert {PROJECT / name for name in changes} == {ITEMS / 'gema_fim.png'}, changes
+    assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}, changes
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
 
 
@@ -81,26 +81,19 @@ def check_gems():
         with Image.open(ITEMS / f'gema_{name}.png') as image:
             assert image.size == (32, 32) and image.mode == 'RGBA'
             assert image.tobytes() == sprite(name).tobytes()
-            base = image
             if name == 'fim':
-                base = sprite(name, with_eye=False)
-                assert base.getchannel('A').tobytes() == image.getchannel('A').tobytes()
-                left, top = EYE_OFFSET
-                for x, y in coords:
-                    inside = left <= x < left + 2 * len(EYE_ROWS[0]) and top <= y < top + 2 * len(EYE_ROWS)
-                    if not inside:
-                        assert image.getpixel((x, y)) == base.getpixel((x, y))
                 reduced = image.resize((16, 16), Image.Resampling.NEAREST)
-                pupil = {p for p in product(range(16), repeat=2) if reduced.getpixel(p) == EYE_COLORS[-1]}
+                pupil = {p for p in product(range(16), repeat=2) if reduced.getpixel(p) == colors[8]}
                 assert pupil == set(product((7, 8), range(6, 10)))
-            rgba = [base.getpixel((x, y)) for y in range(32) for x in range(32)]
+            rgba = [image.getpixel((x, y)) for y in range(32) for x in range(32)]
             assert set(rgba) == {*colors, (0, 0, 0, 0)}
             pixels = {p for p in coords if image.getpixel(p)[3]}
             assert len(list(components(pixels))) == len(list(components(coords - pixels))) == 1
             for x, y in coords:
                 color = image.getpixel((x, y))
-                assert color == image.getpixel((31-x, y)) == image.getpixel((x, 31-y))
-                assert base.getpixel((x, y)) == base.getpixel((y, x))
+                opaque = (x, y) in pixels
+                assert opaque == ((31-x, y) in pixels) == ((x, 31-y) in pixels)
+                assert opaque == ((y, x) in pixels)
                 if (x, y) in pixels:
                     assert 1 <= x <= 30 and 1 <= y <= 30
                     if any(p not in pixels for p in adjacent(x, y)):
@@ -123,7 +116,7 @@ def check_gems():
                 if standard is None:
                     standard = indexes
                 assert indexes == standard, name
-    print('PASS: shared eight-point base, central Fim eye at 16 px, four-point amethyst, symmetry and outlines')
+    print('PASS: identical eight-point facet maps, Fim pupil at 16 px, four-point amethyst, symmetry and outlines')
 
 
 def vertices(e):

@@ -5,75 +5,98 @@ from PIL import Image
 
 ITEMS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/bausarcanos/textures/item'
 
-# Each row is half of the corresponding quadrant row, from the diagonal
-# toward the right edge. Reflect it across the diagonal and the two axes.
-# Digits index the palette. The transparent cells lie outside these rows.
+# These indexed pixel maps contain the outlines and all flat facets. A dot is
+# transparent, zero is the outline, and each other symbol selects a face color.
 EIGHT_POINTS = (
-    '776655555544400',
-    '7665544444200',
-    '65443333000',
-    '5533200',
-    '64310',
-    '6530',
-    '6500',
-    '540',
-    '440',
-    '30',
-    '0',
+    '................................',
+    '...............00...............',
+    '...............00...............',
+    '..............0630..............',
+    '..............0630..............',
+    '.....00......066330......00.....',
+    '.....0600....066330....0070.....',
+    '......06300.06663330.00770......',
+    '......06633036663337077750......',
+    '.......066333666333777750.......',
+    '.......066633366337777550.......',
+    '........0666777777777550........',
+    '.......066677788887775550.......',
+    '.....0011177998888AA7755500.....',
+    '...001111666998888AA444555500...',
+    '.00111116666998888AA44445555500.',
+    '.00555556666998888AA44442222200.',
+    '...005555666998888AA444222200...',
+    '.....0055533998888AA3322200.....',
+    '.......022233488884334440.......',
+    '........0222344444433440........',
+    '.......022244422333333440.......',
+    '.......022444222333333340.......',
+    '......02244042223333033340......',
+    '......02400.02223330.00330......',
+    '.....0200....022330....0030.....',
+    '.....00......022330......00.....',
+    '..............0230..............',
+    '..............0230..............',
+    '...............00...............',
+    '...............00...............',
+    '................................',
 )
 FOUR_POINTS = (
-    '776655555544400',
-    '7665544444200',
-    '65443333000',
-    '54332000',
-    '43100',
-    '300',
-    '0',
+    '................................',
+    '...............00...............',
+    '..............0430..............',
+    '.............044330.............',
+    '.............044330.............',
+    '............04443330............',
+    '............04443330............',
+    '...........0444433330...........',
+    '...........0444433330...........',
+    '.........00444443333300.........',
+    '.........04444443333360.........',
+    '.......001147777777766600.......',
+    '.....0011117778888777666600.....',
+    '...001111177998888AA776666600...',
+    '..0111111666998888AA4446666660..',
+    '.01111116666998888AA44446666660.',
+    '.05555556666998888AA44442222220.',
+    '..0555555666998888AA4442222220..',
+    '...005555533998888AA332222200...',
+    '.....0055553348888433222200.....',
+    '.......005553444444332200.......',
+    '.........05222223333330.........',
+    '.........00222223333300.........',
+    '...........0222233330...........',
+    '...........0222233330...........',
+    '............02223330............',
+    '............02223330............',
+    '.............022330.............',
+    '.............022330.............',
+    '..............0230..............',
+    '...............00...............',
+    '................................',
 )
 
-# In each palette, zero is the dark outline and seven is the brightest facet.
+# All eight-point gems share one map. The Fim palette gives its central table
+# a dark pupil color (8) and its neighboring facets the color of the iris.
 GEMS = {
-    'ametista': '33164b 522275 6c3598 8546b7 9e57ce b672e1 d598f0 ecbcf8',
-    'ferro': '262937 414756 555f70 6e7989 8895a3 a7b3be c8d3dc e6eef2',
-    'ouro': '5c310c 81470c a06412 bf8017 d89a21 eeb638 fbd460 ffe9a2',
-    'esmeralda': '083a28 07563a 097749 0b9059 13a96a 29c581 64e6a8 a7f6cd',
-    'diamante': '0a364b 13536d 1d728d 2392af 34acc8 56cadd 8de4ee c4f6f8',
-    'netherita': '2c1b23 462631 624033 834b39 a35d42 c4754d e59560 f4bd89',
-    'fim': '092c27 144537 226346 327e51 499754 66b15c 90ca64 c1e783',
+    'ametista': '281532 492355 663080 8346aa a054c5 bc6dd7 cb8ae5 ebaaf5 c48bd8 d19ae5 a766c1',
+    'ferro': '262937 373e4d 545f70 6d7989 8b98a7 a5b2be bdccd6 e1e9ee bac7d0 cddce3 99aab9',
+    'ouro': '552c0a 713a0b 985412 b46e16 d19020 e1a935 f2c04a ffe18e e6b94b f5ca65 d89c29',
+    'esmeralda': '083828 084f34 086b43 0d8753 15a267 29bc7d 4ed392 a0eec5 64dba0 78e4af 20b277',
+    'diamante': '0b364c 14485f 175d7c 23809c 2c9fbe 4bbad3 69cedf 98e4ed 6dc5d8 7dd8e4 48abc2',
+    'netherita': '291b25 402932 59332f 793e31 9a543d ac6745 cb8052 f0b57b d69061 e2a26f bb734c',
+    'fim': '092c27 174737 226646 3c824c 579e52 79af59 8bb961 c2d774 101724 e5dd84 d9d581',
 }
 
-# The Fim eye is drawn in two-pixel cells so its pupil survives inventory scaling.
-EYE_OFFSET = (6, 8)
-EYE_ROWS = (
-    '....00....',
-    '..024420..',
-    '.01355310.',
-    '0124554210',
-    '0124554210',
-    '.01355310.',
-    '..024420..',
-    '....00....',
-)
-EYE_COLORS = tuple(tuple(bytes.fromhex(color)) + (255,) for color in
-                   '092c27 287651 69a947 a9d456 dee982 101724'.split())
 
-
-def sprite(name, *, with_eye=True):
+def sprite(name):
     colors = [tuple(bytes.fromhex(color)) + (255,) for color in GEMS[name].split()]
     rows = FOUR_POINTS if name == 'ametista' else EIGHT_POINTS
     image = Image.new('RGBA', (32, 32))
-    for y in range(32):
-        for x in range(32):
-            u, v = sorted((max(x - 16, 15 - x), max(y - 16, 15 - y)))
-            if u < len(rows) and v - u < len(rows[u]):
-                image.putpixel((x, y), colors[int(rows[u][v - u])])
-    if name == 'fim' and with_eye:
-        left, top = EYE_OFFSET
-        for row, cells in enumerate(EYE_ROWS):
-            for column, cell in enumerate(cells):
-                if cell != '.':
-                    x, y = left + 2 * column, top + 2 * row
-                    image.paste(EYE_COLORS[int(cell)], (x, y, x + 2, y + 2))
+    for y, row in enumerate(rows):
+        for x, pixel in enumerate(row):
+            if pixel != '.':
+                image.putpixel((x, y), colors[int(pixel, 16)])
     return image
 
 

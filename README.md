@@ -1,7 +1,13 @@
-# Baús Arcanos — 1.0.9
+# Baús Arcanos — 1.0.10
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Novidades da 1.0.10
+
+As gemas têm arestas afiadas e faces planas em texturas de 32 × 32 pixels.
+Seis variações usam a mesma matriz de facetas de oito pontas. A paleta do Fim
+forma o olho no centro, e a Ametista tem quatro pontas.
 
 ## Novidades da 1.0.9
 
@@ -137,7 +143,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.9.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.10.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
