@@ -12,6 +12,7 @@ from gem_sprites import GEMS, ITEMS, sprite
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
+PREVIOUS = '3d8609d0f4ac0c6c7c20ac3ae6bbbaa9c56850a1'
 BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
@@ -21,7 +22,7 @@ EPS = 1e-7
 
 
 def check_scope():
-    # Only item transforms and gem PNGs can differ from the last release.
+    # Keep the 1.0.7 poses and all other assets outside the seven gem PNGs.
     tracked = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     expected = {PROJECT / name for name in tracked}
@@ -31,6 +32,9 @@ def check_scope():
     allowed = {ROOT / f'models/item/bau_{t}.json' for t in STONES}
     allowed.update(ITEMS / f'gema_{name}.png' for name in GEMS)
     assert {PROJECT / name for name in changes} == allowed, changes
+    changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, '--', 'src'],
+                                      cwd=PROJECT, text=True).splitlines()
+    assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
 
 
@@ -47,31 +51,63 @@ def check_hands(item, tier):
         assert display[view + '_righthand'] == display[view + '_lefthand']
 
 
+def adjacent(x, y):
+    return ((x-1, y), (x+1, y), (x, y-1), (x, y+1))
+
+
+def components(pixels):
+    unseen = set(pixels)
+    while unseen:
+        current = {unseen.pop()}
+        pending = list(current)
+        while pending:
+            for pixel in adjacent(*pending.pop()):
+                if pixel in unseen:
+                    unseen.remove(pixel)
+                    current.add(pixel)
+                    pending.append(pixel)
+        yield current
+
+
 def check_gems():
-    masks = set()
-    for name in GEMS:
+    coords = set(product(range(32), repeat=2))
+    standard = None
+    for name, palette in GEMS.items():
+        colors = [tuple(bytes.fromhex(color)) + (255,) for color in palette.split()]
         with Image.open(ITEMS / f'gema_{name}.png') as image:
             assert image.size == (32, 32) and image.mode == 'RGBA'
             assert image.tobytes() == sprite(name).tobytes()
-            alpha = image.getchannel('A')
-            assert {a for _, a in alpha.getcolors()} == {0, 255}
-            masks.add(alpha.tobytes())
-            left, top, right, bottom = alpha.getbbox()
-            assert min(left, top, 32-right, 32-bottom) >= 2
-            # Both the stone and its transparent background are connected.
-            for value in (0, 255):
-                pixels = {(x, y) for x, y in product(range(32), repeat=2)
-                          if alpha.getpixel((x, y)) == value}
-                pending = [pixels.pop()]
-                while pending:
-                    x, y = pending.pop()
-                    for p in ((x-1, y), (x+1, y), (x, y-1), (x, y+1)):
-                        if p in pixels:
-                            pixels.remove(p)
-                            pending.append(p)
-                assert not pixels, (name, 'detached pixels or holes')
-    assert len(masks) == len(GEMS) == 7
-    print('PASS: 7 distinct gem silhouettes with clean binary alpha')
+            rgba = [image.getpixel((x, y)) for y in range(32) for x in range(32)]
+            assert set(rgba) == {*colors, (0, 0, 0, 0)}
+            pixels = {p for p in coords if image.getpixel(p)[3]}
+            assert len(list(components(pixels))) == len(list(components(coords - pixels))) == 1
+            for x, y in coords:
+                color = image.getpixel((x, y))
+                assert color == image.getpixel((31-x, y)) == image.getpixel((x, 31-y))
+                assert color == image.getpixel((y, x))
+                if (x, y) in pixels:
+                    assert 1 <= x <= 30 and 1 <= y <= 30
+                    if any(p not in pixels for p in adjacent(x, y)):
+                        assert color == colors[0], (name, x, y, 'open outline')
+            # The central body is within radius 13. Each connected component
+            # outside that radius is one tip, ordered in 45-degree sectors.
+            outer = {(x, y) for x, y in pixels if (x-15.5)**2 + (y-15.5)**2 > 13**2}
+            tips = list(components(outer))
+            sectors = set()
+            for tip in tips:
+                dx = sum(x-15.5 for x, _ in tip)
+                dy = sum(y-15.5 for _, y in tip)
+                sectors.add(round(math.atan2(dy, dx) / (math.pi / 4)) % 8)
+            expected = list(range(0, 8, 2)) if name == 'ametista' else list(range(8))
+            assert len(tips) == len(expected) and sectors == set(expected), (name, sectors)
+            if name != 'ametista':
+                # Compare every pixel after replacing its color by its palette index.
+                indexes = tuple(colors.index(color) if color[3] else -1
+                                for color in rgba)
+                if standard is None:
+                    standard = indexes
+                assert indexes == standard, name
+    print('PASS: 6 identical eight-point gem patterns, four-point amethyst, symmetry and closed outlines')
 
 
 def vertices(e):

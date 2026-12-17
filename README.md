@@ -1,7 +1,14 @@
-# Baús Arcanos — 1.0.7
+# Baús Arcanos — 1.0.8
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Novidades da 1.0.8
+
+Ferro, Ouro, Esmeralda, Diamante, Netherita e Fim compartilham uma estrela
+de oito pontas. Cada variação usa sua própria paleta na mesma distribuição
+de facetas. A Ametista tem quatro pontas e mantém a paleta roxa. Todas usam
+texturas de 32 × 32 com fundo transparente e reflexos desenhados nas facetas.
 
 ## Novidades da 1.0.7
 
@@ -18,9 +25,9 @@ O ajuste de translação mantém a base na mesma posição ao redor do pivô cen
 inclusive com a inclinação de 75° em terceira pessoa. Os relevos da gema e
 da fechadura preservam suas formas originais.
 
-As sete gemas têm novas silhuetas, contornos e facetas. O desenho usa uma grade
+Na 1.0.7, as gemas receberam silhuetas individuais. O desenho usava uma grade
 de 16 × 16 células, cada uma com 2 × 2 pixels da mesma cor na textura de 32 × 32.
-A Gema do Fim conserva o olho e a de Ouro mantém a estrela de quatro pontas.
+A Gema do Fim tinha um olho e a de Ouro mantinha a estrela de quatro pontas.
 
 ## Novidades da 1.0.6
 
@@ -125,7 +132,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.7.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.8.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -140,7 +147,7 @@ troca atômica de gemas, isolamento e persistência dos canais Ender e acesso ao
 via rolagem. A validação gráfica final deve ser feita no Minecraft com sua escala de GUI
 e eventuais pacotes de recursos.
 
-### Modelos e testes visuais da 1.0.7
+### Modelos e testes visuais
 
 Com Python 3.10+ e Pillow recente, `python3 scripts/chest_models.py` gera os 24
 JSONs de bloco e as oito folhas de textura RGB de 32 × 32. Para gerar somente os
@@ -155,8 +162,8 @@ python3 scripts/run_visual_model_test.py
 ```
 
 O teste de itens compara as poses com o modelo de baú do cliente Minecraft
-1.19.2 usando as matrizes do jogo. Também são verificadas as silhuetas e a
-transparência das sete gemas. O teste geométrico verifica os contatos entre volumes, as faces nas junções,
+1.19.2 usando as matrizes do jogo. Também são verificadas a simetria, a contagem de pontas, a transparência
+e a correspondência entre as seis paletas da estrela de oito pontas. O teste geométrico verifica os contatos entre volumes, as faces nas junções,
 a folga entre a tampa e a borda e a trajetória até 90°. O teste de materiais
 verifica as chamadas de renderização vanilla e Forge. A luz máxima continua
 restrita ao material das gemas ativas. As runas e os frisos usam luz ambiente.

@@ -1,136 +1,57 @@
-"""Original 16-cell pixel designs for the seven 32 px item sprites."""
+"""Draw the two original gem shapes on the existing 32 × 32 texture grid."""
 from pathlib import Path
 
 from PIL import Image
 
 ITEMS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/bausarcanos/textures/item'
 
-# The numbers index the facet colors, from the outline to the glint.
-# Leading dots place each row on the grid. Row zero and the last row are clear.
+# Each row is half of the corresponding quadrant row, from the diagonal
+# toward the right edge. Reflect it across the diagonal and the two axes.
+# Digits index the palette. The transparent cells lie outside these rows.
+EIGHT_POINTS = (
+    '776655555544400',
+    '7665544444200',
+    '65443333000',
+    '5533200',
+    '64310',
+    '6530',
+    '6500',
+    '540',
+    '440',
+    '30',
+    '0',
+)
+FOUR_POINTS = (
+    '776655555544400',
+    '7665544444200',
+    '65443333000',
+    '54332000',
+    '43100',
+    '300',
+    '0',
+)
+
+# In each palette, zero is the dark outline and seven is the brightest facet.
 GEMS = {
-    'ametista': ('33164f 56267f 7335ad 9146df b86af8 d798ff f7c9ff fff5ff', (
-        '.........000',
-        '.......00460',
-        '......065750',
-        '.....0656540',
-        '.....0545310',
-        '....0556430',
-        '...05467430',
-        '..005677630',
-        '..044363310',
-        '..05434210',
-        '.05432210',
-        '.0433110',
-        '..02110',
-        '...000',
-    )),
-    'ferro': ('313442 525768 717b8b 949fab b8c3ce d9e2e8 f2f9fc ffffff', (
-        '......0000',
-        '.....056650',
-        '....07544450',
-        '...0765554330',
-        '..065546554320',
-        '.06535576533220',
-        '.07435677643210',
-        '.06434565443210',
-        '.05324454432210',
-        '..032333332110',
-        '...0322222210',
-        '....04211230',
-        '.....033330',
-        '......0000',
-    )),
-    'ouro': ('69350c 99500c c6780c ea9c0f ffc325 ffe45a fff798 fffff0', (
-        '.......00',
-        '......0540',
-        '......0650',
-        '.....065440',
-        '....06565320',
-        '...0756654320',
-        '.00666777643300',
-        '.05445565322210',
-        '..001345321100',
-        '....01243210',
-        '.....013210',
-        '......0320',
-        '......0210',
-        '.......00',
-    )),
-    'esmeralda': ('063722 05603c 0a8950 09b865 28da86 61f6af acffcc f1fff3', (
-        '.....000000',
-        '....06555540',
-        '...0743333340',
-        '...0665555430',
-        '..055743643320',
-        '..064646564420',
-        '..064545754420',
-        '..054434643320',
-        '..054433333210',
-        '..053422222310',
-        '...0344443210',
-        '...0232222110',
-        '....01333210',
-        '.....000000',
-    )),
-    'diamante': ('093f50 066274 0a8ca1 10bacc 26e0ee 68f8fb b2ffff f6ffff', (
-        '.......00',
-        '.....006500',
-        '....06566540',
-        '...0657776440',
-        '..056745545430',
-        '.04665444435420',
-        '.05443355332220',
-        '..033445544320',
-        '..023445544210',
-        '...0234553210',
-        '....02344310',
-        '.....023210',
-        '......0210',
-        '.......00',
-    )),
-    'netherita': ('291d2a 4a2d34 753e2e a45736 d97a44 f8a35b ffce83 fff0b5', (
-        '....000..000',
-        '...0321001320',
-        '...0433334320',
-        '..064455443210',
-        '..053346543110',
-        '.05434676543210',
-        '.04346777653210',
-        '.03234565432210',
-        '..023445433210',
-        '..013323223110',
-        '...0123432110',
-        '....01233210',
-        '.....013210',
-        '......0000',
-    )),
-    'fim': ('062e2a 095440 0b7954 10a874 24d99d 68efbb d7ef78 f5ffc0 101724 83ad3f', (
-        '.......00',
-        '......0430',
-        '.....054430',
-        '.....043320',
-        '...0045664200',
-        '..054768896320',
-        '.05467688966230',
-        '.03266988966210',
-        '..023698896210',
-        '...0029669200',
-        '.....022310',
-        '.....012210',
-        '......0210',
-        '.......00',
-    )),
+    'ametista': '33164b 522275 6c3598 8546b7 9e57ce b672e1 d598f0 ecbcf8',
+    'ferro': '262937 414756 555f70 6e7989 8895a3 a7b3be c8d3dc e6eef2',
+    'ouro': '5c310c 81470c a06412 bf8017 d89a21 eeb638 fbd460 ffe9a2',
+    'esmeralda': '083a28 07563a 097749 0b9059 13a96a 29c581 64e6a8 a7f6cd',
+    'diamante': '0a364b 13536d 1d728d 2392af 34acc8 56cadd 8de4ee c4f6f8',
+    'netherita': '2c1b23 462631 624033 834b39 a35d42 c4754d e59560 f4bd89',
+    'fim': '092c27 144537 226346 327e51 499754 66b15c 90ca64 c1e783',
 }
 
 
 def sprite(name):
-    colors, rows = GEMS[name]
-    palette = [tuple(bytes.fromhex(c)) + (255,) for c in colors.split()]
+    colors = [tuple(bytes.fromhex(color)) + (255,) for color in GEMS[name].split()]
+    rows = FOUR_POINTS if name == 'ametista' else EIGHT_POINTS
     image = Image.new('RGBA', (32, 32))
-    for y, row in enumerate(rows, 1):
-        for x, pixel in enumerate(row):
-            if pixel != '.':
-                image.paste(palette[int(pixel)], (2*x, 2*y, 2*x+2, 2*y+2))
+    for y in range(32):
+        for x in range(32):
+            u, v = sorted((max(x - 16, 15 - x), max(y - 16, 15 - y)))
+            if u < len(rows) and v - u < len(rows[u]):
+                image.putpixel((x, y), colors[int(rows[u][v - u])])
     return image
 
 
