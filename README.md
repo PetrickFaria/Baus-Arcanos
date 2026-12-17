@@ -1,7 +1,26 @@
-# Baús Arcanos — 1.0.6
+# Baús Arcanos — 1.0.7
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Novidades da 1.0.7
+
+Os oito itens de baú usam as proporções do baú comum na mão principal e na
+secundária, em primeira e terceira pessoa. As quatro poses ficam nos arquivos
+`models/item/bau_*.json`. O modelo pai continua definindo a aparência no
+inventário e no chão. Os modelos e as texturas dos blocos permanecem intactos.
+
+No Minecraft 1.19.2 a fechadura do item vanilla aponta para o sul e a dos
+Baús Arcanos aponta para o norte. A rotação de 135° compensa os 180° de
+diferença em relação aos 315° do item vanilla. O jogo espelha a pose na
+mão esquerda. A escala vertical usa o fator 14/14,5 para alinhar as duas caixas.
+O ajuste de translação mantém a base na mesma posição ao redor do pivô central,
+inclusive com a inclinação de 75° em terceira pessoa. Os relevos da gema e
+da fechadura preservam suas formas originais.
+
+As sete gemas têm novas silhuetas, contornos e facetas. O desenho usa uma grade
+de 16 × 16 células, cada uma com 2 × 2 pixels da mesma cor na textura de 32 × 32.
+A Gema do Fim conserva o olho e a de Ouro mantém a estrela de quatro pontas.
 
 ## Novidades da 1.0.6
 
@@ -106,7 +125,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.6.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.7.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -121,10 +140,11 @@ troca atômica de gemas, isolamento e persistência dos canais Ender e acesso ao
 via rolagem. A validação gráfica final deve ser feita no Minecraft com sua escala de GUI
 e eventuais pacotes de recursos.
 
-### Modelos e testes visuais da 1.0.6
+### Modelos e testes visuais da 1.0.7
 
 Com Python 3.10+ e Pillow recente, `python3 scripts/chest_models.py` gera os 24
-JSONs e as oito folhas de textura RGB de 32 × 32. Os arquivos gerados já estão
+JSONs de bloco e as oito folhas de textura RGB de 32 × 32. Para gerar somente os
+sete sprites das gemas, execute `python3 scripts/gem_sprites.py`. Os arquivos já estão
 versionados. Para testar, use um clone com o histórico completo e execute após
 a compilação com Java 17 em Linux.
 
@@ -134,7 +154,9 @@ python3 scripts/check_eye_pixels.py
 python3 scripts/run_visual_model_test.py
 ```
 
-O teste geométrico verifica os contatos entre volumes, as faces nas junções,
+O teste de itens compara as poses com o modelo de baú do cliente Minecraft
+1.19.2 usando as matrizes do jogo. Também são verificadas as silhuetas e a
+transparência das sete gemas. O teste geométrico verifica os contatos entre volumes, as faces nas junções,
 a folga entre a tampa e a borda e a trajetória até 90°. O teste de materiais
 verifica as chamadas de renderização vanilla e Forge. A luz máxima continua
 restrita ao material das gemas ativas. As runas e os frisos usam luz ambiente.

@@ -1,4 +1,4 @@
-"""Verify the 1.0.6 mesh, appearance and animation against the last release."""
+"""Check the held item poses and gems, preserving the 1.0.6 world models."""
 from itertools import combinations, product
 import json
 import math
@@ -8,9 +8,11 @@ import subprocess
 
 from PIL import Image
 from chest_models import ROOT, STONES, sheet, model
-from check_metal_finish import APPROVED as BASE, verify_metal_finish
+from gem_sprites import GEMS, ITEMS, sprite
+from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
+BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 JAVA = PROJECT / 'src/main/java/br/com/petrick/bausarcanos'
@@ -19,19 +21,57 @@ EPS = 1e-7
 
 
 def check_scope():
-    # Includes recipes, translations, all item assets, GUI, registrations,
-    # original textures and every Java source (including renderer & tests).
+    # Only item transforms and gem PNGs can differ from the last release.
     tracked = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     expected = {PROJECT / name for name in tracked}
-    expected.update(ROOT / f'textures/block/inlay_{t}.png' for t in STONES)
     assert expected == {p for p in (PROJECT / 'src').rglob('*') if p.is_file()}
     changes = subprocess.check_output(['git', 'diff', '--name-only', BASE, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
-    assert all((PROJECT / name).parent == MODELS or
-               (PROJECT / name) in {ROOT / f'textures/block/inlay_{t}.png' for t in STONES}
-               for name in changes), changes
+    allowed = {ROOT / f'models/item/bau_{t}.json' for t in STONES}
+    allowed.update(ITEMS / f'gema_{name}.png' for name in GEMS)
+    assert {PROJECT / name for name in changes} == allowed, changes
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
+
+
+def check_hands(item, tier):
+    assert set(item) == {'parent', 'display'}
+    assert item['parent'] == 'bausarcanos:block/full_' + tier
+    display = item['display']
+    assert len(display) == 4  # inherit GUI, ground and fixed unchanged
+    # Vanilla 1.19.2 renders the item facing south. Our clasp points north.
+    # Match the bottom and top of the casing around the 8-unit item pivot.
+    # Minecraft mirrors yaw automatically on the left.
+    # VerifyVisualModels tests the actual transformations against client.jar.
+    for view in ('firstperson', 'thirdperson'):
+        assert display[view + '_righthand'] == display[view + '_lefthand']
+
+
+def check_gems():
+    masks = set()
+    for name in GEMS:
+        with Image.open(ITEMS / f'gema_{name}.png') as image:
+            assert image.size == (32, 32) and image.mode == 'RGBA'
+            assert image.tobytes() == sprite(name).tobytes()
+            alpha = image.getchannel('A')
+            assert {a for _, a in alpha.getcolors()} == {0, 255}
+            masks.add(alpha.tobytes())
+            left, top, right, bottom = alpha.getbbox()
+            assert min(left, top, 32-right, 32-bottom) >= 2
+            # Both the stone and its transparent background are connected.
+            for value in (0, 255):
+                pixels = {(x, y) for x, y in product(range(32), repeat=2)
+                          if alpha.getpixel((x, y)) == value}
+                pending = [pixels.pop()]
+                while pending:
+                    x, y = pending.pop()
+                    for p in ((x-1, y), (x+1, y), (x, y-1), (x, y+1)):
+                        if p in pixels:
+                            pixels.remove(p)
+                            pending.append(p)
+                assert not pixels, (name, 'detached pixels or holes')
+    assert len(masks) == len(GEMS) == 7
+    print('PASS: 7 distinct gem silhouettes with clean binary alpha')
 
 
 def vertices(e):
@@ -119,7 +159,7 @@ def check_tier(tier):
                     assert e['name'] in ('setting', 'crown', 'gem')
     assert parts['full'] == parts['body'] + parts['lid']
     item = json.loads((ROOT / f'models/item/bau_{tier}.json').read_text())
-    assert item['parent'] == 'bausarcanos:block/full_' + tier
+    check_hands(item, tier)
     states = json.loads((ROOT / f'blockstates/bau_{tier}.json').read_text())['variants']
     for i, side in enumerate(('north', 'east', 'south', 'west')):
         assert states[f'facing={side},tier={tier}'] == dict(model=item['parent'], y=i*90)
@@ -135,6 +175,7 @@ def check_tier(tier):
 
 if __name__ == '__main__':
     check_scope()
+    check_gems()
     for tier in STONES:
         check_tier(tier)
     verify_textures(APPROVED)
