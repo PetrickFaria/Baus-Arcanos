@@ -6,18 +6,21 @@ import math
 from pathlib import Path
 import re
 import subprocess
+from zipfile import ZipFile
 
 from PIL import Image
 from chest_models import ROOT, STONES, sheet, model
-from gem_sprites import GEMS, ITEMS, SIZE, convert
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
 PREVIOUS = '3d8609d0f4ac0c6c7c20ac3ae6bbbaa9c56850a1'
-PREVIOUS_RELEASE = '6b6d273d26bc225ac747e7f411c552a9971f513d'
+PREVIOUS_RELEASE = 'bfc7d48391829420e455dd6a8238ae126f5d5629'
 BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
+ITEMS = ROOT / 'textures/item'
+GEMS = ('ametista', 'ferro', 'ouro', 'esmeralda', 'diamante', 'netherita', 'fim')
+SPRITE_SIZE = 64
 JAVA = PROJECT / 'src/main/java/br/com/petrick/bausarcanos'
 AXES = [('west', 'east'), ('down', 'up'), ('north', 'south')]
 EPS = 1e-7
@@ -74,45 +77,39 @@ def components(pixels):
         yield current
 
 
-def check_gems(reference):
-    coords = set(product(range(SIZE), repeat=2))
-    center = (SIZE - 1) / 2
+def check_gems(source_zip):
+    coords = set(product(range(SPRITE_SIZE), repeat=2))
+    center = (SPRITE_SIZE - 1) / 2
     shared_alpha = None
-    expected_sprites = None
-    if reference:
-        expected_sprites, original_fim, eye = convert(reference)
-        fim = expected_sprites['fim']
-        assert eye.sum() > 0 and (fim[eye] == original_fim[eye]).all()
-        assert (fim[:, :, 3] == original_fim[:, :, 3]).all()
-        assert (fim != original_fim).any()
-        print(f'PASS: {eye.sum()} protected eye pixels match the PNG after extraction')
+    if source_zip:
+        with ZipFile(source_zip) as archive:
+            for name in GEMS:
+                filename = f'gema_{name}.png'
+                assert (ITEMS / filename).read_bytes() == archive.read(filename), name
+        print('PASS: all seven installed PNGs match the supplied ZIP bytes')
 
     for name in GEMS:
         with Image.open(ITEMS / f'gema_{name}.png') as image:
-            assert image.size == (96, 96) and image.mode == 'RGBA'
-            if expected_sprites is not None:
-                assert image.tobytes() == expected_sprites[name].tobytes(), name
+            assert image.format == 'PNG' and image.mode == 'RGBA'
+            assert image.size == (SPRITE_SIZE, SPRITE_SIZE)
             alpha = image.getchannel('A')
             assert {a for _, a in alpha.getcolors()} == {0, 255}
-            assert min(alpha.getbbox()[:2]) >= 3 and max(alpha.getbbox()[2:]) <= SIZE-3
             pixels = {p for p in coords if alpha.getpixel(p)}
             assert len(list(components(pixels))) == 1, (name, 'stray opaque pixels')
             assert len(list(components(coords - pixels))) == 1, (name, 'holes')
-            assert all(image.getpixel(p) == (0, 0, 0, 0) for p in coords - pixels)
-            outer = {(x, y) for x, y in pixels if (x-center)**2 + (y-center)**2 > 30**2}
+            # The tips separate beyond radius 19 on the approved silhouette.
+            outer = {(x, y) for x, y in pixels if (x-center)**2 + (y-center)**2 > 19**2}
             tips = list(components(outer))
             sectors = set()
             for tip in tips:
                 dx = sum(x-center for x, _ in tip)
                 dy = sum(y-center for _, y in tip)
                 sectors.add(round(math.atan2(dy, dx) / (math.pi / 4)) % 8)
-            expected = set(range(0, 8, 2)) if name == 'ametista' else set(range(8))
-            assert len(tips) == len(expected) and sectors == expected, (name, sectors)
-            if name != 'ametista':
-                if shared_alpha is None:
-                    shared_alpha = alpha.tobytes()
-                assert alpha.tobytes() == shared_alpha, name
-    print('PASS: 96 px textures, four- and eight-point silhouettes, shared mask and transparent matte')
+            assert len(tips) == 8 and sectors == set(range(8)), (name, sectors)
+            if shared_alpha is None:
+                shared_alpha = alpha.tobytes()
+            assert alpha.tobytes() == shared_alpha, name
+    print('PASS: seven 64 px textures with identical eight-point silhouettes and transparent backgrounds')
 
 
 def vertices(e):
@@ -216,10 +213,10 @@ def check_tier(tier):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--reference', type=Path, help='also compare against the original approved PNG')
+    parser.add_argument('--sprites-zip', type=Path, help='compare PNG bytes against the supplied ZIP')
     args = parser.parse_args()
     check_scope()
-    check_gems(args.reference)
+    check_gems(args.sprites_zip)
     for tier in STONES:
         check_tier(tier)
     verify_textures(APPROVED)

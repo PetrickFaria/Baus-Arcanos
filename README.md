@@ -1,7 +1,13 @@
-# Baús Arcanos — 1.0.12
+# Baús Arcanos — 1.0.13
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Novidades da 1.0.13
+
+Os sete PNGs aprovados de 64 × 64 pixels são usados diretamente. Todas as
+gemas têm oito pontas, inclusive a Ametista. O Fim tem corpo verde-escuro e
+olho central com pupila vertical.
 
 ## Novidades da 1.0.12
 
@@ -155,7 +161,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.12.jar`.
+O JAR fica em `build/libs/bausarcanos-1.0.13.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -173,11 +179,9 @@ e eventuais pacotes de recursos.
 ### Modelos e testes visuais
 
 Com Python 3.10+ e Pillow recente, `python3 scripts/chest_models.py` gera os 24
-JSONs de bloco e as oito folhas de textura RGB de 32 × 32. Para gerar somente os
-sete sprites das gemas, use NumPy e SciPy e execute
-`python3 scripts/gem_sprites.py caminho/para/imagem-aprovada.png`. Os PNGs já estão
-versionados. Para testar, use um clone com o histórico completo e execute após
-a compilação com Java 17 em Linux.
+JSONs de bloco e as oito folhas de textura RGB de 32 × 32. Os PNGs das gemas
+da 1.0.13 já estão versionados. Para testar, use um clone com o histórico
+completo e execute após a compilação com Java 17 em Linux.
 
 ```sh
 python3 -B scripts/check_visual_invariants.py
@@ -186,10 +190,10 @@ python3 scripts/run_visual_model_test.py
 ```
 
 O teste de itens compara as poses com o modelo de baú do cliente Minecraft
-1.19.2 usando as matrizes do jogo. O teste dos sprites verifica a contagem de
-pontas, a transparência e a silhueta comum das seis estrelas de oito pontas.
-Passe `--reference caminho/para/imagem-aprovada.png` ao teste para conferir a
-extração e os pixels protegidos do olho do Fim. O teste geométrico verifica os contatos entre volumes, as faces nas junções,
+1.19.2 usando as matrizes do jogo. O teste dos sprites verifica a resolução,
+a transparência e a silhueta compartilhada de oito pontas. Passe
+`--sprites-zip caminho/para/gemas.zip` para comparar os arquivos byte por byte.
+O teste geométrico verifica os contatos entre volumes, as faces nas junções,
 a folga entre a tampa e a borda e a trajetória até 90°. O teste de materiais
 verifica as chamadas de renderização vanilla e Forge. A luz máxima continua
 restrita ao material das gemas ativas. As runas e os frisos usam luz ambiente.
