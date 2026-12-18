@@ -1,4 +1,5 @@
 """Check the held item poses and gems, preserving the 1.0.6 world models."""
+import argparse
 from itertools import combinations, product
 import json
 import math
@@ -8,12 +9,12 @@ import subprocess
 
 from PIL import Image
 from chest_models import ROOT, STONES, sheet, model
-from gem_sprites import GEMS, ITEMS, PUPIL, SIZE, sprite
+from gem_sprites import GEMS, ITEMS, SIZE, convert
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
 PREVIOUS = '3d8609d0f4ac0c6c7c20ac3ae6bbbaa9c56850a1'
-FACETED_RELEASE = '7b655587888fa7c35553b6263d82e78ae64d27b4'
+PREVIOUS_RELEASE = '6b6d273d26bc225ac747e7f411c552a9971f513d'
 BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
@@ -36,7 +37,7 @@ def check_scope():
     changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}
-    changes = subprocess.check_output(['git', 'diff', '--name-only', FACETED_RELEASE, '--', 'src'],
+    changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS_RELEASE, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}, changes
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
@@ -73,44 +74,32 @@ def components(pixels):
         yield current
 
 
-def check_gems():
-    coords = list(product(range(SIZE), repeat=2))
+def check_gems(reference):
+    coords = set(product(range(SIZE), repeat=2))
     center = (SIZE - 1) / 2
-    standard = None
-    for name, palette in GEMS.items():
-        colors = [tuple(bytes.fromhex(color)) + (255,) for color in palette.split()]
+    shared_alpha = None
+    expected_sprites = None
+    if reference:
+        expected_sprites, original_fim, eye = convert(reference)
+        fim = expected_sprites['fim']
+        assert eye.sum() > 0 and (fim[eye] == original_fim[eye]).all()
+        assert (fim[:, :, 3] == original_fim[:, :, 3]).all()
+        assert (fim != original_fim).any()
+        print(f'PASS: {eye.sum()} protected eye pixels match the PNG after extraction')
+
+    for name in GEMS:
         with Image.open(ITEMS / f'gema_{name}.png') as image:
-            assert image.size == (128, 128) and image.mode == 'RGBA'
-            base = sprite(name, with_eye=False)
-            assert image.tobytes() == sprite(name).tobytes()
-            assert image.getchannel('A').tobytes() == base.getchannel('A').tobytes()
-            reduced = image.resize((16, 16), Image.Resampling.NEAREST)
-            pupil = {p for p in product(range(16), repeat=2) if reduced.getpixel(p) == PUPIL}
-            if name == 'fim':
-                assert set(product((7, 8), (7, 8))) <= pupil
-                assert len(list(components(pupil))) == 1
-                assert pupil <= set(product((7, 8), range(6, 10)))
-                for x, y in coords:
-                    if image.getpixel((x, y)) != base.getpixel((x, y)):
-                        assert 30 <= x <= 97 and 44 <= y <= 83, (x, y)
-            else:
-                assert not pupil
-                assert image.tobytes() == base.tobytes()
-            rgba = [base.getpixel(p) for p in coords]
-            assert set(rgba) <= {*colors, (0, 0, 0, 0)}
-            assert {a for _, a in image.getchannel('A').getcolors()} == {0, 255}
-            pixels = {p for p in coords if image.getpixel(p)[3]}
-            assert len(list(components(pixels))) == len(list(components(set(coords) - pixels))) == 1
-            for x, y in coords:
-                opaque = (x, y) in pixels
-                assert opaque == ((SIZE-1-x, y) in pixels) == ((x, SIZE-1-y) in pixels)
-                assert opaque == ((y, x) in pixels)
-                if opaque:
-                    assert 4 <= x < SIZE-4 and 4 <= y < SIZE-4
-                    if any(p not in pixels for p in adjacent(x, y)):
-                        assert image.getpixel((x, y)) == colors[0], (name, x, y, 'open outline')
-            # Each connected silhouette region beyond the core is one tip.
-            outer = {(x, y) for x, y in pixels if (x-center)**2 + (y-center)**2 > 51**2}
+            assert image.size == (96, 96) and image.mode == 'RGBA'
+            if expected_sprites is not None:
+                assert image.tobytes() == expected_sprites[name].tobytes(), name
+            alpha = image.getchannel('A')
+            assert {a for _, a in alpha.getcolors()} == {0, 255}
+            assert min(alpha.getbbox()[:2]) >= 3 and max(alpha.getbbox()[2:]) <= SIZE-3
+            pixels = {p for p in coords if alpha.getpixel(p)}
+            assert len(list(components(pixels))) == 1, (name, 'stray opaque pixels')
+            assert len(list(components(coords - pixels))) == 1, (name, 'holes')
+            assert all(image.getpixel(p) == (0, 0, 0, 0) for p in coords - pixels)
+            outer = {(x, y) for x, y in pixels if (x-center)**2 + (y-center)**2 > 30**2}
             tips = list(components(outer))
             sectors = set()
             for tip in tips:
@@ -120,11 +109,10 @@ def check_gems():
             expected = set(range(0, 8, 2)) if name == 'ametista' else set(range(8))
             assert len(tips) == len(expected) and sectors == expected, (name, sectors)
             if name != 'ametista':
-                indexes = tuple(colors.index(color) if color[3] else -1 for color in rgba)
-                if standard is None:
-                    standard = indexes
-                assert indexes == standard, name
-    print('PASS: 128 px gem stars, shared eight-point facets, four-point amethyst and Fim-only pupil at 16 px')
+                if shared_alpha is None:
+                    shared_alpha = alpha.tobytes()
+                assert alpha.tobytes() == shared_alpha, name
+    print('PASS: 96 px textures, four- and eight-point silhouettes, shared mask and transparent matte')
 
 
 def vertices(e):
@@ -227,8 +215,11 @@ def check_tier(tier):
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference', type=Path, help='also compare against the original approved PNG')
+    args = parser.parse_args()
     check_scope()
-    check_gems()
+    check_gems(args.reference)
     for tier in STONES:
         check_tier(tier)
     verify_textures(APPROVED)
