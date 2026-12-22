@@ -1,7 +1,31 @@
-# Baús Arcanos — 1.0.13
+# Baús Arcanos — 1.1.0
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Armazenamento integrado na 1.1.0
+
+1. Fabrique o **Conector Arcano** com ferro, ouro, redstone e uma Gema de
+   Ametista. Ponha o conector ao lado dos baús. A face com o cristal roxo é
+   a frente.
+2. Fabrique a **Central Arcana** com ferro, ouro, redstone, um painel de vidro
+   e pó de pedra luminosa. Instale a central na frente do conector e abra-a
+   com o botão direito.
+3. Pesquise pelo ID ou pelo nome do item. Os botões **ID** e
+   **Qtd** selecionam o critério. Clique de novo no mesmo botão para inverter
+   a ordem. Use a roda ou a barra lateral para percorrer a lista.
+
+A rede percorre apenas baús que se tocam por uma face e estão dentro da caixa
+de 15 × 15 × 15 centrada no conector. A central lista somente baús em chunks
+carregados. Vários baús Ender no mesmo canal contam como um único inventário
+privado do jogador atual. Canais diferentes entram separadamente.
+
+Com o cursor vazio, clique para retirar até uma pilha ou clique direito para
+retirar metade dessa quantidade. Com um item no cursor, clique na grade para
+depositar a pilha ou clique direito para depositar uma unidade. Use Shift +
+clique para transferir entre a rede e o inventário. Cada entrada mostra até
+999, com o restante em novas entradas. Os itens ficam nos baús, e o servidor
+usa os limites de pilha e de inventário em vigor para calcular cada operação.
 
 ## Novidades da 1.0.13
 
@@ -161,7 +185,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.0.13.jar`.
+O JAR fica em `build/libs/bausarcanos-1.1.0.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 

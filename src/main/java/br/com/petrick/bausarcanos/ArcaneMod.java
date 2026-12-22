@@ -28,5 +28,15 @@ public class ArcaneMod {
  }
  public static final RegistryObject<BlockEntityType<ArcaneChest>> CHEST=BE_REG.register("bau_arcano",()->BlockEntityType.Builder.of(ArcaneChest::new,BLOCKS.values().stream().map(RegistryObject::get).toArray(Block[]::new)).build(null));
  public static final RegistryObject<MenuType<ArcaneMenu>> MENU=MENU_REG.register("bau_arcano",()->IForgeMenuType.create(ArcaneMenu::client));
- public ArcaneMod(){var bus=FMLJavaModLoadingContext.get().getModEventBus();BLOCK_REG.register(bus);ITEM_REG.register(bus);BE_REG.register(bus);MENU_REG.register(bus);}
+ public static final RegistryObject<Block> CONNECTOR_BLOCK = BLOCK_REG.register("conector_arcano", ArcaneConnectorBlock::new);
+ public static final RegistryObject<Block> TERMINAL_BLOCK = BLOCK_REG.register("central_arcana", ArcaneTerminalBlock::new);
+ public static final RegistryObject<Item> CONNECTOR_ITEM = ITEM_REG.register("conector_arcano",
+     () -> new BlockItem(CONNECTOR_BLOCK.get(), new Item.Properties().tab(TAB)));
+ public static final RegistryObject<Item> TERMINAL_ITEM = ITEM_REG.register("central_arcana",
+     () -> new BlockItem(TERMINAL_BLOCK.get(), new Item.Properties().tab(TAB)));
+ public static final RegistryObject<BlockEntityType<ArcaneConnector>> CONNECTOR_ENTITY = BE_REG.register("conector_arcano",
+     () -> BlockEntityType.Builder.of(ArcaneConnector::new, CONNECTOR_BLOCK.get()).build(null));
+ public static final RegistryObject<MenuType<ArcaneTerminalMenu>> TERMINAL_MENU = MENU_REG.register("central_arcana",
+     () -> IForgeMenuType.create(ArcaneTerminalMenu::client));
+ public ArcaneMod(){var bus=FMLJavaModLoadingContext.get().getModEventBus();BLOCK_REG.register(bus);ITEM_REG.register(bus);BE_REG.register(bus);MENU_REG.register(bus);TerminalPackets.register();}
 }

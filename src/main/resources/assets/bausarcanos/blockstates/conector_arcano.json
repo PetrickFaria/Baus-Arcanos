@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bausarcanos:block/conector_arcano"
+    },
+    "facing=east": {
+      "model": "bausarcanos:block/conector_arcano",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bausarcanos:block/conector_arcano",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bausarcanos:block/conector_arcano",
+      "y": 270
+    }
+  }
+}

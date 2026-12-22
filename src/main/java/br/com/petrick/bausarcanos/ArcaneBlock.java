@@ -36,11 +36,17 @@ public class ArcaneBlock extends BaseEntityBlock {
    NetworkHooks.openScreen(sp,chest,b->{b.writeBlockPos(pos);b.writeInt(chest.tier().ordinal());b.writeInt(chest.channel);});
   }return InteractionResult.sidedSuccess(l.isClientSide);
  }
+ @Override
+ public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+  super.onPlace(state, level, pos, old, moving);
+  if (state.getBlock()!=old.getBlock()) NetworkTopology.chestChanged(level, pos);
+ }
  public void onRemove(BlockState s,Level l,BlockPos pos,BlockState next,boolean moving){
+  if(s.getBlock()!=next.getBlock()) NetworkTopology.chestChanged(l,pos);
   if(s.getBlock()!=next.getBlock()&&l.getBlockEntity(pos) instanceof ArcaneChest c){Containers.dropContents(l,pos,c.local);l.updateNeighbourForOutputSignal(pos,this);}super.onRemove(s,l,pos,next,moving);
  }
  public List<ItemStack> getDrops(BlockState s,LootContext.Builder b){return List.of(new ItemStack(ArcaneMod.BLOCKS.get(s.getValue(TIER)).get()));}
  public ItemStack getCloneItemStack(BlockGetter l,BlockPos p,BlockState s){return new ItemStack(ArcaneMod.BLOCKS.get(s.getValue(TIER)).get());}
  public boolean hasAnalogOutputSignal(BlockState s){return true;}
- public int getAnalogOutputSignal(BlockState s,Level l,BlockPos p){if(!(l.getBlockEntity(p) instanceof ArcaneChest c)||c.tier()==Tier.ENDER)return 0;float fullness=0;int occupied=0;for(int i=0;i<c.tier().capacity();i++){ItemStack stack=c.local.getItem(i);if(!stack.isEmpty()){occupied++;fullness+=(float)stack.getCount()/Math.min(64,stack.getMaxStackSize());}}return net.minecraft.util.Mth.floor(fullness/c.tier().capacity()*14)+(occupied>0?1:0);}
+ public int getAnalogOutputSignal(BlockState s,Level l,BlockPos p){if(!(l.getBlockEntity(p) instanceof ArcaneChest c)||c.tier()==Tier.ENDER)return 0;float fullness=0;int occupied=0;for(int i=0;i<c.tier().capacity();i++){ItemStack stack=c.local.getItem(i);if(!stack.isEmpty()){occupied++;fullness+=Math.min(1f,(float)stack.getCount()/Math.max(1,Math.min(c.local.getMaxStackSize(),stack.getMaxStackSize())));}}return net.minecraft.util.Mth.floor(fullness/c.tier().capacity()*14)+(occupied>0?1:0);}
 }

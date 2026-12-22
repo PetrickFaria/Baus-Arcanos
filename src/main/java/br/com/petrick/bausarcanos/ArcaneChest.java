@@ -16,7 +16,7 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.*;
 import net.minecraftforge.items.wrapper.InvWrapper;
 public class ArcaneChest extends BlockEntity implements MenuProvider {
- public final SimpleContainer local=new SimpleContainer(135);
+ public final SimpleContainer local=new ArcaneInventory(135);
  public int channel=1,openers=0;public float openness=0,oldOpenness=0;
  private LazyOptional<IItemHandler> handler=LazyOptional.of(()->new InvWrapper(local){
   public int getSlots(){return tier()==Tier.ENDER?0:tier().capacity();}
@@ -32,8 +32,8 @@ public class ArcaneChest extends BlockEntity implements MenuProvider {
  private void syncOpen(){level.blockEvent(worldPosition,getBlockState().getBlock(),1,openers);if(openers==1||openers==0)level.playSound(null,worldPosition,tier()==Tier.ENDER?(openers==0?SoundEvents.ENDER_CHEST_CLOSE:SoundEvents.ENDER_CHEST_OPEN):(openers==0?SoundEvents.CHEST_CLOSE:SoundEvents.CHEST_OPEN),SoundSource.BLOCKS,0.5f,0.95f);}
  public boolean triggerEvent(int id,int value){if(id==1){openers=value;return true;}return super.triggerEvent(id,value);}
  public static void tick(Level l,BlockPos p,BlockState s,ArcaneChest c){c.oldOpenness=c.openness;c.openness=net.minecraft.util.Mth.clamp(c.openness+(c.openers>0?0.1f:-0.1f),0,1);}
- protected void saveAdditional(CompoundTag t){super.saveAdditional(t);var items=NonNullList.withSize(135,ItemStack.EMPTY);for(int i=0;i<135;i++)items.set(i,local.getItem(i));ContainerHelper.saveAllItems(t,items);t.putInt("Channel",channel);}
- public void load(CompoundTag t){super.load(t);var items=NonNullList.withSize(135,ItemStack.EMPTY);ContainerHelper.loadAllItems(t,items);for(int i=0;i<135;i++)local.setItem(i,items.get(i));channel=net.minecraft.util.Mth.clamp(t.getInt("Channel"),1,5);}
+ protected void saveAdditional(CompoundTag t){super.saveAdditional(t);ArcaneInventory.save(local,t);t.putInt("Channel",channel);}
+ public void load(CompoundTag t){super.load(t);ArcaneInventory.load(local,t);channel=net.minecraft.util.Mth.clamp(t.getInt("Channel"),1,5);}
  public <T> LazyOptional<T> getCapability(Capability<T> cap,Direction side){if(cap==ForgeCapabilities.ITEM_HANDLER)return handler.cast();return super.getCapability(cap,side);}
  public void invalidateCaps(){super.invalidateCaps();handler.invalidate();}
  public void reviveCaps(){super.reviveCaps();handler=LazyOptional.of(()->new InvWrapper(local){public int getSlots(){return tier()==Tier.ENDER?0:tier().capacity();}});}

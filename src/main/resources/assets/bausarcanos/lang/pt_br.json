@@ -14,5 +14,12 @@
   "item.bausarcanos.gema_diamante": "Gema de Diamante",
   "item.bausarcanos.gema_netherita": "Gema de Netherita",
   "item.bausarcanos.gema_fim": "Gema do Fim",
-  "itemGroup.bausarcanos": "Baús Arcanos"
+  "itemGroup.bausarcanos": "Baús Arcanos",
+  "block.bausarcanos.conector_arcano": "Conector Arcano",
+  "block.bausarcanos.central_arcana": "Central Arcana",
+  "screen.bausarcanos.terminal.search": "Pesquisar itens",
+  "screen.bausarcanos.terminal.short_count": "Qtd",
+  "screen.bausarcanos.terminal.sort_id": "Ordenar por ID",
+  "screen.bausarcanos.terminal.sort_count": "Ordenar por quantidade total",
+  "screen.bausarcanos.terminal.sources": "%s inventários"
 }

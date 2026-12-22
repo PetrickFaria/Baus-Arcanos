@@ -13,9 +13,7 @@ from chest_models import ROOT, STONES, sheet, model
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
-PREVIOUS = '3d8609d0f4ac0c6c7c20ac3ae6bbbaa9c56850a1'
-PREVIOUS_RELEASE = 'bfc7d48391829420e455dd6a8238ae126f5d5629'
-BASE = 'f2b0132757e36644be4a92d54b33d534d656d347'
+PREVIOUS_RELEASE = '545a443f0a01813e6a451239c94c93ec01b8a30a'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -27,22 +25,18 @@ EPS = 1e-7
 
 
 def check_scope():
-    # Keep the 1.0.7 poses and all other assets outside the seven gem PNGs.
-    tracked = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', BASE, 'src'],
-                                      cwd=PROJECT, text=True).splitlines()
-    expected = {PROJECT / name for name in tracked}
-    assert expected == {p for p in (PROJECT / 'src').rglob('*') if p.is_file()}
-    changes = subprocess.check_output(['git', 'diff', '--name-only', BASE, '--', 'src'],
-                                      cwd=PROJECT, text=True).splitlines()
-    allowed = {ROOT / f'models/item/bau_{t}.json' for t in STONES}
-    allowed.update(ITEMS / f'gema_{name}.png' for name in GEMS)
-    assert {PROJECT / name for name in changes} == allowed, changes
-    changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, '--', 'src'],
-                                      cwd=PROJECT, text=True).splitlines()
-    assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}
-    changes = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS_RELEASE, '--', 'src'],
-                                      cwd=PROJECT, text=True).splitlines()
-    assert {PROJECT / name for name in changes} == {ITEMS / f'gema_{name}.png' for name in GEMS}, changes
+    # The storage feature may add resources and share the existing language files.
+    resources = 'src/main/resources'
+    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', PREVIOUS_RELEASE, resources],
+                                    cwd=PROJECT, text=True).splitlines()
+    for name in paths:
+        before = subprocess.check_output(['git', 'show', f'{PREVIOUS_RELEASE}:{name}'], cwd=PROJECT)
+        after = (PROJECT / name).read_bytes()
+        if '/lang/' in name:
+            old_labels, new_labels = json.loads(before), json.loads(after)
+            assert all(new_labels[key] == value for key, value in old_labels.items()), name
+        else:
+            assert before == after, name
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
 
 

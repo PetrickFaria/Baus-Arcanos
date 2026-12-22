@@ -1,0 +1,283 @@
+package br.com.petrick.bausarcanos;
+
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.registries.ForgeRegistries;
+import io.netty.buffer.Unpooled;
+
+@GameTestHolder(ArcaneMod.ID)
+@PrefixGameTestTemplate(false)
+public final class TerminalGameTests {
+    private static final String ROOM = "network_empty";
+    private static final BlockPos START = new BlockPos(4, 2, 6);
+
+    private TerminalGameTests() {}
+
+    private static void verify(GameTestHelper helper, boolean condition, String message) {
+        if (!condition) helper.fail(message);
+    }
+
+    private static ArcaneConnector connector(GameTestHelper h, BlockPos p, Direction front) {
+        h.getLevel().setBlock(p, ArcaneMod.CONNECTOR_BLOCK.get().defaultBlockState()
+            .setValue(ArcaneConnectorBlock.FACING, front), Block.UPDATE_ALL);
+        return (ArcaneConnector) h.getLevel().getBlockEntity(p);
+    }
+
+    private static ArcaneChest chest(GameTestHelper h, BlockPos p, Tier tier) {
+        h.getLevel().setBlock(p, ArcaneMod.BLOCKS.get(tier).get().defaultBlockState(), Block.UPDATE_ALL);
+        return (ArcaneChest) h.getLevel().getBlockEntity(p);
+    }
+
+    private static void air(GameTestHelper h, BlockPos p) {
+        h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    private static Player player(GameTestHelper h, BlockPos terminal) {
+        Player player = h.makeMockPlayer();
+        player.setPos(terminal.getX()+0.5, terminal.getY()+0.5, terminal.getZ()+0.5);
+        return player;
+    }
+
+    private record Setup(ArcaneConnector connector, BlockPos terminal, Player player, ArcaneTerminalMenu menu) {}
+
+    private static Setup setup(GameTestHelper h) {
+        BlockPos origin = h.absolutePos(START);
+        ArcaneConnector connector = connector(h, origin, Direction.NORTH);
+        BlockPos terminal = origin.north();
+        h.getLevel().setBlock(terminal, ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        Player player = player(h, terminal);
+        return new Setup(connector, terminal, player, new ArcaneTerminalMenu(1, player.getInventory(), terminal, connector));
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void topologyUsesFacesAndRadius(GameTestHelper h) {
+        BlockPos p = h.absolutePos(START);
+        ArcaneConnector c = connector(h, p, Direction.NORTH);
+        verify(h, c.chests().isEmpty(), "Empty connector found a chest");
+        ArcaneChest first = chest(h, p.east(), Tier.BASE);
+        verify(h, c.chests().equals(List.of(first)), "Single adjacent chest did not invalidate empty topology");
+        for (int i = 2; i <= 8; i++) chest(h, p.east(i), Tier.values()[i % Tier.values().length]);
+        ArcaneChest above = chest(h, p.above(), Tier.FERRO);
+        chest(h, p.above(2), Tier.OURO);
+        chest(h, p.below(), Tier.ESMERALDA);
+        chest(h, p.west(2), Tier.DIAMANTE);
+        chest(h, p.south().west(), Tier.NETHERITA);
+        List<ArcaneChest> graph = c.chests();
+        verify(h, graph.size() == 10 && graph.contains(above), "Mixed horizontal/vertical topology has wrong size");
+        verify(h, graph.stream().anyMatch(n -> n.getBlockPos().equals(p.east(7))), "Distance seven omitted");
+        verify(h, graph.stream().noneMatch(n -> n.getBlockPos().equals(p.east(8))), "Distance eight admitted");
+        air(h, p.east(3));
+        verify(h, c.chests().size() == 5, "Gap did not disconnect the rest of the chain");
+        chest(h, p.east(3), Tier.VAZIO);
+        verify(h, c.chests().size() == 10, "Restoring the bridge did not reconnect the chain");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void terminalRequiresFrontAndDrops(GameTestHelper h) {
+        BlockPos p = h.absolutePos(START);
+        Direction front = Direction.EAST;
+        connector(h, p, front);
+        var panel = ArcaneMod.TERMINAL_BLOCK.get();
+        Player actor = player(h, p.east());
+        for (Direction face : Direction.values()) {
+            var hit = new BlockHitResult(Vec3.atCenterOf(p), face, p, false);
+            var context = new BlockPlaceContext(actor, InteractionHand.MAIN_HAND,
+                new ItemStack(ArcaneMod.TERMINAL_ITEM.get()), hit);
+            var state = panel.getStateForPlacement(context);
+            verify(h, (state != null) == (face == front), "Illegal panel placement on " + face);
+            if (state != null) verify(h, state.getValue(ArcaneTerminalBlock.FACING) == front, "Panel orientation differs");
+        }
+        var north = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, Direction.NORTH);
+        verify(h, !north.canSurvive(h.getLevel(),p.west(2)), "Panel survived in air");
+        h.getLevel().setBlock(p.west(2).south(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        verify(h, !north.canSurvive(h.getLevel(),p.west(2)), "Panel survived on stone");
+        chest(h, p.west(2).south(), Tier.BASE);
+        verify(h, !north.canSurvive(h.getLevel(),p.west(2)), "Panel survived on a normal chest");
+        var state = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, front);
+        h.getLevel().setBlock(p.east(), state, Block.UPDATE_ALL);
+        h.getLevel().destroyBlock(p, true);
+        verify(h, h.getLevel().getBlockState(p.east()).isAir(), "Panel stayed after connector removal");
+        long returned = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.east()).inflate(2)).stream()
+            .filter(entity -> entity.getItem().is(ArcaneMod.TERMINAL_ITEM.get())).count();
+        verify(h, returned == 1, "Panel must drop once when support is destroyed, got " + returned);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void groupsExactStacksAndSorts(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest left = chest(h, s.connector.getBlockPos().west(), Tier.FERRO);
+        ArcaneChest right = chest(h, s.connector.getBlockPos().east(), Tier.BASE);
+        for (int i = 0; i < 24; i++) left.local.setItem(i, new ItemStack(Items.DIRT, 50));
+        right.local.setItem(0, new ItemStack(Items.DIRT, 50));
+        ItemStack named = new ItemStack(Items.DIRT, 9);
+        named.setHoverName(Component.literal("Terreno Arcano"));
+        right.local.setItem(1, named);
+        ItemStack damaged = new ItemStack(Items.IRON_PICKAXE);
+        damaged.setDamageValue(10);
+        right.local.setItem(2, damaged);
+        right.local.setItem(3, new ItemStack(Items.IRON_PICKAXE));
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.COUNT_DESC, 0, new int[0]);
+        var page = s.menu.page();
+        verify(h, page.size() == 5 && page.get(0).count() == 999 && page.get(1).count() == 251,
+            "1250 items did not split into 999 and 251");
+        verify(h, page.get(2).group().icon().hasCustomHoverName(), "Named item merged into plain dirt");
+        verify(h, !page.get(3).group().key().equals(page.get(4).group().key()), "Damage data merged");
+        s.menu.setView(s.player, "terreno", ArcaneTerminalMenu.ID_ASC, 0, new int[0]);
+        verify(h, s.menu.page().size() == 1 && s.menu.page().get(0).count() == 9, "Search did not match the custom name");
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.COUNT_ASC, 0, new int[0]);
+        verify(h, s.menu.page().get(0).count() == 1, "Ascending quantity failed");
+        verify(h, left.local.getItem(0).getCount() == 50 && right.local.getItem(1).getCount() == 9,
+            "Sorting changed physical slots");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void paginationAndPacketRoundTrip(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.NETHERITA);
+        var choices = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item != Items.AIR)
+            .sorted(Comparator.comparing(item -> ForgeRegistries.ITEMS.getKey(item).toString())).limit(58).toList();
+        for (int i = 0; i < choices.size(); i++) c.local.setItem(i, new ItemStack(choices.get(i)));
+        s.menu.broadcastChanges();
+        verify(h, s.menu.page().size() == 45 && s.menu.maxRow() == 2, "Virtual list has wrong dimensions");
+        verify(h, s.menu.page().get(0).group().icon().is(choices.get(0)), "Ascending ID sort failed");
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_ASC, 2, new int[0]);
+        verify(h, s.menu.page().size() == 40 && s.menu.page().get(0).group().icon().is(choices.get(18)),
+            "Scroll did not select the correct rows");
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_DESC, 0, new int[0]);
+        verify(h, s.menu.page().get(0).group().icon().is(choices.get(57)), "Descending ID sort failed");
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            var entries = List.of(new TerminalPackets.ItemView(new ItemStack(Items.DIRT), 999));
+            new TerminalPackets.Page(1, 12, 2, 5, 7, entries).encode(buf);
+            var decoded = TerminalPackets.Page.decode(buf);
+            verify(h, decoded.revision() == 12 && decoded.entries().get(0).count() == 999
+                && decoded.entries().get(0).icon().getCount() == 1, "Packet did not preserve the virtual count");
+        } finally {
+            buf.release();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void twoViewersAndPartialTransfers(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
+        c.local.setItem(0, new ItemStack(Items.DIRT, 50));
+        Player other = player(h, s.terminal);
+        var second = new ArcaneTerminalMenu(2, other.getInventory(), s.terminal, s.connector);
+        s.menu.broadcastChanges();
+        second.broadcastChanges();
+
+        long original = s.menu.revision();
+        s.menu.clickVirtual(s.player, original, 0, 1, false);
+        second.clickVirtual(other, second.revision(), 0, 0, false);
+        verify(h, s.menu.getCarried().getCount() == 25 && second.getCarried().getCount() == 25
+            && c.local.getItem(0).isEmpty(), "Two viewers duplicated or lost items");
+        s.menu.clickVirtual(s.player, original, 0, 0, false);
+        verify(h, s.menu.getCarried().getCount() == 25, "Stale request was accepted");
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 1, false);
+        verify(h, s.menu.getCarried().getCount() == 24 && c.local.getItem(0).getCount() == 1,
+            "Right click deposit was not one");
+        // Leave exactly four units of space, in the last matching chest slot.
+        for (int i = 0; i < 8; i++) c.local.setItem(i, new ItemStack(Items.STONE, 64));
+        c.local.setItem(8, new ItemStack(Items.DIRT, 60));
+        s.menu.broadcastChanges();
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
+        verify(h, s.menu.getCarried().getCount() == 20 && c.local.getItem(8).getCount() == 64,
+            "Partial deposit did not retain overflow on the cursor");
+        air(h, s.connector.getBlockPos());
+        verify(h, !s.menu.stillValid(s.player), "Broken connector left a writable menu");
+        verify(h, c.local.getItem(8).getCount() == 64, "Connector removal touched chest contents");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void shiftClickPrefersExistingStacks(GameTestHelper h) {
+        Setup s = setup(h);
+        BlockPos p = s.connector.getBlockPos();
+        ArcaneChest a = chest(h, p.east(), Tier.VAZIO);
+        ArcaneChest b = chest(h, p.east(2), Tier.FERRO);
+        b.local.setItem(0, new ItemStack(Items.IRON_INGOT, 52));
+        s.player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 20));
+        s.menu.quickMoveStack(s.player, 0);
+        verify(h, s.player.getInventory().getItem(9).isEmpty() && b.local.getItem(0).getCount() == 64
+            && a.local.getItem(0).getCount() == 8, "Transfer used empty slots before existing equivalents");
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, true);
+        int received = s.player.getInventory().items.stream().filter(stack -> stack.is(Items.IRON_INGOT))
+            .mapToInt(ItemStack::getCount).sum();
+        verify(h, received == 72 && a.local.isEmpty() && b.local.isEmpty(), "Shift withdraw did not conserve inventory");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void enderChannelsStayPrivateAndDeduplicate(GameTestHelper h) {
+        Setup s = setup(h);
+        BlockPos p = s.connector.getBlockPos();
+        chest(h, p.east(), Tier.ENDER);
+        ArcaneChest second = chest(h, p.east(2), Tier.ENDER);
+        ArcaneChest third = chest(h, p.above(), Tier.ENDER);
+        third.channel = 2;
+        var ender = EnderStorage.get(h.getLevel().getServer());
+        ender.inventory(s.player.getUUID(), 1).setItem(0, new ItemStack(Items.EMERALD, 40));
+        ender.inventory(s.player.getUUID(), 2).setItem(0, new ItemStack(Items.EMERALD, 35));
+        s.menu.broadcastChanges();
+        verify(h, s.menu.inventoryCount() == 2 && s.menu.page().get(0).count() == 75,
+            "Same-channel Ender chests counted twice");
+        Player other = player(h, s.terminal);
+        var privateMenu = new ArcaneTerminalMenu(2, other.getInventory(), s.terminal, s.connector);
+        privateMenu.broadcastChanges();
+        verify(h, privateMenu.page().isEmpty(), "Other player's Ender contents leaked");
+        second.channel = 3;
+        s.menu.broadcastChanges();
+        verify(h, s.menu.inventoryCount() == 3 && s.menu.page().get(0).count() == 75,
+            "Changing a connected Ender channel gave wrong contents");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void reinstallAndPersistLargeStacks(GameTestHelper h) {
+        Setup s = setup(h);
+        BlockPos p = s.connector.getBlockPos();
+        ArcaneChest chest = chest(h, p.east(), Tier.BASE);
+        chest.local.setItem(0, new ItemStack(Items.EMERALD));
+        chest.local.getItem(0).setCount(300);
+        chest.local.setChanged();
+        CompoundTag saved = chest.saveWithFullMetadata();
+        air(h, s.terminal);
+        verify(h, !s.menu.stillValid(s.player) && chest.local.getItem(0).getCount() == 300,
+            "Breaking the terminal changed storage");
+        air(h, p);
+        ArcaneConnector replacement = connector(h, p, Direction.NORTH);
+        h.getLevel().setBlock(s.terminal, ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
+        var menu = new ArcaneTerminalMenu(3, s.player.getInventory(), s.terminal, replacement);
+        chest.local.clearContent();
+        chest.load(saved);
+        menu.broadcastChanges();
+        verify(h, !s.menu.stillValid(s.player) && menu.stillValid(s.player) && menu.page().get(0).count() == 300,
+            "Reloaded large stack or replaced connector was not restored safely");
+        h.succeed();
+    }
+}

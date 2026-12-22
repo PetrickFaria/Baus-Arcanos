@@ -96,7 +96,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
    Tier target=Tier.fromGem(stack);
    if(target!=null&&target!=Tier.VAZIO){if(target==tier())return ItemStack.EMPTY;ItemStack old=chest==null?ItemStack.EMPTY:chest.tier().gem();if(chest==null||!roomFor(old)||!transition(target,p))return ItemStack.EMPTY;stack.shrink(1);if(!old.isEmpty())playerInv.add(old);slot.setChanged();broadcastChanges();return copy;}
    Container c=storage();for(int i=0;i<tier().capacity()&&!stack.isEmpty();i++){ItemStack dst=c.getItem(i);if(!dst.isEmpty()&&ItemStack.isSameItemSameTags(dst,stack)){int n=Math.min(stack.getCount(),Math.min(dst.getMaxStackSize(),c.getMaxStackSize())-dst.getCount());if(n>0){dst.grow(n);stack.shrink(n);c.setChanged();}}}
-   for(int i=0;i<tier().capacity()&&!stack.isEmpty();i++)if(c.getItem(i).isEmpty()){int n=Math.min(stack.getCount(),stack.getMaxStackSize());c.setItem(i,stack.split(n));}
+   for(int i=0;i<tier().capacity()&&!stack.isEmpty();i++)if(c.getItem(i).isEmpty()){int n=Math.min(stack.getCount(),Math.min(c.getMaxStackSize(),stack.getMaxStackSize()));if(n>0)c.setItem(i,stack.split(n));}
    if(stack.getCount()==copy.getCount())return ItemStack.EMPTY;
   }
   if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();return copy;

@@ -1,0 +1,22 @@
+{
+  "parent": "bausarcanos:block/central_arcana",
+  "display": {
+    "gui": {
+      "rotation": [
+        17,
+        158,
+        0
+      ],
+      "translation": [
+        2,
+        0,
+        0
+      ],
+      "scale": [
+        0.69,
+        0.69,
+        0.69
+      ]
+    }
+  }
+}

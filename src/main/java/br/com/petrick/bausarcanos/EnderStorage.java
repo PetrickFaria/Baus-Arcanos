@@ -12,7 +12,25 @@ public class EnderStorage extends SavedData {
   if(channel<1||channel>5)throw new IllegalArgumentException("channel");
   return inventories.computeIfAbsent(owner+":"+channel,k->create());
  }
- private SimpleContainer create(){SimpleContainer c=new SimpleContainer(81);c.addListener(x->setDirty());return c;}
- public static EnderStorage load(CompoundTag tag){EnderStorage d=new EnderStorage();CompoundTag all=tag.getCompound("Channels");for(String key:all.getAllKeys()){SimpleContainer c=d.create();net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items=net.minecraft.core.NonNullList.withSize(81,net.minecraft.world.item.ItemStack.EMPTY);net.minecraft.world.ContainerHelper.loadAllItems(all.getCompound(key),items);for(int i=0;i<81;i++)c.setItem(i,items.get(i));d.inventories.put(key,c);}return d;}
- public CompoundTag save(CompoundTag tag){CompoundTag all=new CompoundTag();inventories.forEach((key,c)->{var items=net.minecraft.core.NonNullList.withSize(81,net.minecraft.world.item.ItemStack.EMPTY);for(int i=0;i<81;i++)items.set(i,c.getItem(i));CompoundTag t=new CompoundTag();net.minecraft.world.ContainerHelper.saveAllItems(t,items);all.put(key,t);});tag.put("Channels",all);return tag;}
+ private SimpleContainer create(){SimpleContainer c=new ArcaneInventory(81);c.addListener(x->setDirty());return c;}
+ public static EnderStorage load(CompoundTag tag) {
+  EnderStorage data = new EnderStorage();
+  CompoundTag channels = tag.getCompound("Channels");
+  for (String key : channels.getAllKeys()) {
+   SimpleContainer inventory = data.create();
+   ArcaneInventory.load(inventory, channels.getCompound(key));
+   data.inventories.put(key, inventory);
+  }
+  return data;
+ }
+ public CompoundTag save(CompoundTag tag) {
+  CompoundTag channels = new CompoundTag();
+  inventories.forEach((key, inventory) -> {
+   CompoundTag contents = new CompoundTag();
+   ArcaneInventory.save(inventory, contents);
+   channels.put(key, contents);
+  });
+  tag.put("Channels", channels);
+  return tag;
+ }
 }
