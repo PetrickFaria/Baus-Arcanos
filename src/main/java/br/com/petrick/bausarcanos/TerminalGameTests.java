@@ -136,10 +136,12 @@ public final class TerminalGameTests {
         h.getLevel().setBlock(p.east(), state, Block.UPDATE_ALL);
         h.getLevel().destroyBlock(p, true);
         verify(h, h.getLevel().getBlockState(p.east()).isAir(), "Panel stayed after connector removal");
-        long returned = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.east()).inflate(2)).stream()
-            .filter(entity -> entity.getItem().is(ArcaneMod.TERMINAL_ITEM.get())).count();
-        verify(h, returned == 1, "Panel must drop once when support is destroyed, got " + returned);
-        h.succeed();
+        h.succeedWhen(() -> {
+            int returned = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.east()).inflate(2)).stream()
+                .filter(entity -> entity.getItem().is(ArcaneMod.TERMINAL_ITEM.get()))
+                .mapToInt(entity -> entity.getItem().getCount()).sum();
+            verify(h, returned == 1, "Panel must drop once when support is destroyed, got " + returned);
+        });
     }
 
     @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
@@ -428,7 +430,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID, batch = "terminalBlockDropsRule")
     public static void breakingPanelRespectsBlockDropsRule(GameTestHelper h) {
         Setup s = setup(h);
         setCraft(s, 1, new ItemStack(Items.IRON_INGOT, 9));
