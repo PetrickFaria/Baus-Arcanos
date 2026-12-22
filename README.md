@@ -1,7 +1,17 @@
-# Baús Arcanos — 1.2.1
+# Baús Arcanos — 1.2.2
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Iluminação e Central Arcana na 1.2.2
+
+O renderizador dos baús aplica iluminação máxima diretamente às gemas e runas
+ao desenhá-las no mundo. Os materiais neutros continuam usando a luz do local.
+
+A Central Arcana instalada mede 14,4 × 14,4 × 1,6 unidades de modelo. Sua margem
+revela a moldura do Conector, que mantém o tamanho original. Os dois itens
+ficam centralizados no inventário. A interface cinza mantém a pesquisa, a
+ordenação e a fabricação manual na grade 3 × 3.
 
 ## Modelos e Stackpack na 1.2.1
 
@@ -51,11 +61,6 @@ ingredientes e espaço no inventário do jogador.
 O botão **X** devolve os ingredientes primeiro à rede e depois ao inventário.
 Se ambos estiverem cheios, o excedente fica na grade. Ao fechar a Central,
 o mecanismo de devolução do jogo cuida dos itens restantes.
-
-Abra o livro de receitas no botão à esquerda da grade. O preenchimento das
-receitas desbloqueadas com ingredientes comuns usa o inventário e a rede.
-Receitas com regras especiais de seleção de ingredientes podem ser montadas
-manualmente na grade.
 
 Pesquise por ID ou pelo nome do item. Clique em **ID** ou **Qtd** para escolher
 o critério de ordenação e clique de novo para inverter a ordem. Use a roda ou
@@ -231,7 +236,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.2.1.jar`.
+O JAR fica em `build/libs/bausarcanos-1.2.2.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 

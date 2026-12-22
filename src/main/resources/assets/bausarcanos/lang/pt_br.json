@@ -23,6 +23,5 @@
   "screen.bausarcanos.terminal.sort_count": "Ordenar por quantidade total",
   "screen.bausarcanos.terminal.sources": "%s inventários",
   "screen.bausarcanos.terminal.crafting": "Fabricação",
-  "screen.bausarcanos.terminal.clear": "Devolver ingredientes à rede ou ao inventário",
-  "screen.bausarcanos.terminal.recipe_book": "Livro de receitas"
+  "screen.bausarcanos.terminal.clear": "Devolver ingredientes à rede ou ao inventário"
 }

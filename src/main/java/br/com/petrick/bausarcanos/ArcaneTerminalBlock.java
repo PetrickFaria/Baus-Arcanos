@@ -28,10 +28,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.network.NetworkHooks;
 
 final class ArcaneTerminalBlock extends HorizontalDirectionalBlock {
-    private static final VoxelShape NORTH = box(0, 0, 14.4, 16, 16, 16);
-    private static final VoxelShape EAST = box(0, 0, 0, 1.6, 16, 16);
-    private static final VoxelShape SOUTH = box(0, 0, 0, 16, 16, 1.6);
-    private static final VoxelShape WEST = box(14.4, 0, 0, 16, 16, 16);
+    private static final double INSET = 0.8;
+    private static final double EDGE = 16 - INSET;
+    private static final VoxelShape NORTH = box(INSET, INSET, 14.4, EDGE, EDGE, 16);
+    private static final VoxelShape EAST = box(0, INSET, INSET, 1.6, EDGE, EDGE);
+    private static final VoxelShape SOUTH = box(INSET, INSET, 0, EDGE, EDGE, 1.6);
+    private static final VoxelShape WEST = box(14.4, INSET, INSET, 16, EDGE, EDGE);
 
     ArcaneTerminalBlock() {
         super(Properties.of(Material.METAL).strength(2).sound(SoundType.METAL).noOcclusion());

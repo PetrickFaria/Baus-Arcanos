@@ -2,7 +2,6 @@ package br.com.petrick.bausarcanos;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,7 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 final class TerminalPackets {
     static final int LOCALIZED_LIMIT = 4096;
     private static final int ICON_BYTES_LIMIT = 20 * 1024;
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(ArcaneMod.ID, "terminal"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -94,31 +93,6 @@ final class TerminalPackets {
         }
     }
 
-    record BookWatch(int container, boolean open) {
-        void encode(FriendlyByteBuf buf) {
-            buf.writeVarInt(container);
-            buf.writeBoolean(open);
-        }
-
-        static BookWatch decode(FriendlyByteBuf buf) {
-            return new BookWatch(buf.readVarInt(), buf.readBoolean());
-        }
-    }
-
-    record BookStock(int container, int[] counts) {
-        void encode(FriendlyByteBuf buf) {
-            buf.writeVarInt(container);
-            buf.writeVarIntArray(counts);
-        }
-
-        static BookStock decode(FriendlyByteBuf buf) {
-            int container = buf.readVarInt();
-            int[] counts = buf.readVarIntArray(2 * TerminalRecipes.STOCK_LIMIT);
-            if (counts.length % 2 != 0) throw new IllegalArgumentException("Terminal stock pairs");
-            return new BookStock(container, counts);
-        }
-    }
-
     private TerminalPackets() {}
 
     static void register() {
@@ -144,31 +118,10 @@ final class TerminalPackets {
             .encoder(Page::encode).decoder(Page::decode)
             .consumerMainThread((page, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> ArcaneTerminalScreen.receive(page))).add();
-        CHANNEL.messageBuilder(BookWatch.class, 3, NetworkDirection.PLAY_TO_SERVER)
-            .encoder(BookWatch::encode).decoder(BookWatch::decode)
-            .consumerMainThread((watch, context) -> {
-                ServerPlayer player = context.get().getSender();
-                if (player != null && player.containerMenu instanceof ArcaneTerminalMenu menu
-                    && menu.containerId == watch.container()) menu.setBookOpen(player, watch.open());
-            }).add();
-        CHANNEL.messageBuilder(BookStock.class, 4, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder(BookStock::encode).decoder(BookStock::decode)
-            .consumerMainThread((stock, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> ArcaneTerminalScreen.receiveStock(stock))).add();
     }
 
     static void request(ViewRequest request) { CHANNEL.sendToServer(request); }
     static void transfer(Transfer transfer) { CHANNEL.sendToServer(transfer); }
-
-    static void watchBook(int container, boolean open) {
-        CHANNEL.sendToServer(new BookWatch(container, open));
-    }
-
-    static void sendStock(ServerPlayer player, int container, Map<Integer, Integer> counts) {
-        int[] summary = counts.entrySet().stream().limit(TerminalRecipes.STOCK_LIMIT)
-            .flatMapToInt(entry -> java.util.stream.IntStream.of(entry.getKey(), entry.getValue())).toArray();
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new BookStock(container, summary));
-    }
 
     static void sendPage(ServerPlayer player, ArcaneTerminalMenu menu) {
         List<ItemView> entries = menu.page().stream()

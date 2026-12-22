@@ -108,6 +108,18 @@ public final class TerminalGameTests {
             verify(h, (state != null) == (face == front), "Illegal panel placement on " + face);
             if (state != null) verify(h, state.getValue(ArcaneTerminalBlock.FACING) == front, "Panel orientation differs");
         }
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            var oriented = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, facing);
+            var bounds = oriented.getShape(h.getLevel(), p).bounds();
+            var collision = oriented.getCollisionShape(h.getLevel(), p).bounds();
+            boolean xFace = facing.getAxis() == Direction.Axis.X;
+            verify(h, bounds.equals(collision) && Math.abs(bounds.getYsize() - .9) < 1e-6
+                && Math.abs(bounds.minY - .05) < 1e-6 && Math.abs(bounds.maxY - .95) < 1e-6
+                && Math.abs((xFace ? bounds.getXsize() : bounds.getZsize()) - .1) < 1e-6
+                && Math.abs((xFace ? bounds.minZ : bounds.minX) - .05) < 1e-6
+                && Math.abs((xFace ? bounds.maxZ : bounds.maxX) - .95) < 1e-6,
+                "Panel selection and collision must match the centered 14.4 × 14.4 × 1.6 model at " + facing);
+        }
         var north = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, Direction.NORTH);
         verify(h, !north.canSurvive(h.getLevel(),p.west(2)), "Panel survived in air");
         h.getLevel().setBlock(p.west(2).south(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
@@ -373,28 +385,23 @@ public final class TerminalGameTests {
     }
 
     @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
-    public static void recipeBookUsesBothInventories(GameTestHelper h) {
+    public static void manualCraftUsesNetworkAndPlayerItems(GameTestHelper h) {
         Setup s = setup(h);
-        ArcaneChest store = chest(h,s.connector.getBlockPos().east(),Tier.VAZIO);
-        store.local.setItem(0,new ItemStack(Items.OAK_PLANKS,6));
-        ItemStack named = new ItemStack(Items.OAK_PLANKS,45);
-        named.setHoverName(Component.literal("Não usar na fabricação automática"));
-        store.local.setItem(1,named);
-        s.player.getInventory().setItem(0,new ItemStack(Items.OAK_PLANKS,2));
-        var recipe = h.getLevel().getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("minecraft","stick"))
-            .orElseThrow();
-        verify(h,s.menu.placeRecipe((net.minecraft.world.item.crafting.CraftingRecipe) recipe,true),
-            "Native recipe-book placement did not find network ingredients");
-        int populated = 0;
-        int count = 0;
-        for (int i=0;i<9;i++) if (!craftItem(s,i).isEmpty()) {
-            populated++;
-            count += craftItem(s,i).getCount();
-        }
-        verify(h,populated==2 && count==8 && store.local.getItem(0).isEmpty()
-            && s.player.getInventory().getItem(0).isEmpty() && store.local.getItem(1).getCount()==45
-            && s.menu.getSlot(ArcaneTerminalMenu.RESULT_SLOT).getItem().is(Items.STICK),
-            "Recipe-book placement consumed incorrect or customized stacks");
+        ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
+        store.local.setItem(0, new ItemStack(Items.OAK_PLANKS, 3));
+        s.player.getInventory().setItem(0, new ItemStack(Items.BIRCH_PLANKS, 3));
+        s.menu.broadcastChanges();
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 1, true);
+        int hotbar = ArcaneTerminalMenu.PLAYER_START + 27;
+        s.menu.clicked(hotbar, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.CRAFT_START + 3, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        verify(h, craftItem(s, 0).is(Items.OAK_PLANKS) && craftItem(s, 3).is(Items.BIRCH_PLANKS)
+            && store.local.isEmpty() && s.player.getInventory().getItem(0).isEmpty(),
+            "Ingredients did not move from both inventories");
+        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        verify(h, s.menu.getCarried().is(Items.STICK) && s.menu.getCarried().getCount() == 4
+            && craftItem(s, 0).getCount() == 2 && craftItem(s, 3).getCount() == 2,
+            "The native crafting grid did not consume one ingredient from each stack");
         h.succeed();
     }
 

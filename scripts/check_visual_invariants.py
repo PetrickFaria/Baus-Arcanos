@@ -1,4 +1,4 @@
-"""Check the held item poses and gems, preserving the 1.0.6 world models."""
+"""Check the chest assets and the Central Arcana model boundaries."""
 import argparse
 from itertools import combinations, product
 from io import BytesIO
@@ -14,7 +14,7 @@ from chest_models import ROOT, STONES, STANDARD, PARTS, glow_sheet, sheet, model
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
-PREVIOUS_RELEASE = '4c1b54bc542030e24ca2e1750686d32c28d06cb6'
+PREVIOUS_RELEASE = 'b4cf6169109ee5ff65d55bbb3c3a9bcdbc1618cb'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -34,12 +34,22 @@ def check_scope():
     resources = 'src/main/resources'
     paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', PREVIOUS_RELEASE, resources],
                                     cwd=PROJECT, text=True).splitlines()
-    allowed = {MODELS / f'{part}_{tier}.json' for part in PARTS for tier in STONES if tier != 'vazio'}
-    allowed |= {ROOT / f'textures/block/inlay_{tier}.png' for tier in STANDARD if tier != 'base'}
+    allowed_models = {
+        MODELS / 'central_arcana.json',
+        MODELS.parent / 'item' / 'central_arcana.json',
+        MODELS.parent / 'item' / 'conector_arcano.json',
+    }
     for name in paths:
         path = PROJECT / name
-        if path not in allowed:
-            assert previous_resource(path) == path.read_bytes(), name
+        if path in allowed_models:
+            continue
+        previous = previous_resource(path)
+        if path.parent == ROOT / 'lang':
+            labels = json.loads(previous)
+            del labels['screen.bausarcanos.terminal.recipe_book']
+            assert json.loads(path.read_text()) == labels, name
+        else:
+            assert previous == path.read_bytes(), name
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
 
 
@@ -211,7 +221,7 @@ def check_tier(tier):
         parts[key] = visible_parts(data['elements'])
         source = 'base' if tier in STANDARD else tier
         previous = json.loads(previous_resource(MODELS / f'{key}_{source}.json'))
-        assert parts[key] == previous['elements'], f'{tier} {key} geometry drifted from {source}'
+        assert parts[key] == visible_parts(previous['elements']), f'{tier} {key} geometry drifted from {source}'
         for part in data['elements']:
             for face in part['faces'].values():
                 sprite = data['textures'][face['texture'][1:]].split(':')[1]
@@ -239,12 +249,44 @@ def check_tier(tier):
     print(f"PASS {tier}: {len(parts['full'])} parts, all contacts, opening 0..90°, four facings, item")
 
 
+def check_terminal_art():
+    path = MODELS / 'central_arcana.json'
+    central = json.loads(path.read_text())
+    placed = central['elements']
+    actual = [(min(e['from'][i] for e in placed), max(e['to'][i] for e in placed)) for i in range(3)]
+    assert actual == [(0.8, 15.2), (0.8, 15.2), (14.4, 16)], actual
+
+    for name in ('conector_arcano', 'central_arcana'):
+        item = json.loads((MODELS.parent / 'item' / f'{name}.json').read_text())
+        rotation = item['display']['gui']['rotation']
+        scale = item['display']['gui']['scale']
+        move = item['display']['gui']['translation']
+        assert rotation[2] == 0
+        a, b = map(math.radians, rotation[:2])
+        elements = item.get('elements', json.loads((MODELS / f'{name}.json').read_text())['elements'])
+        projected = [[], []]
+        for element in elements:
+            assert 'rotation' not in element
+            for x, y, z in product(*zip(element['from'], element['to'])):
+                x, y, z = x - 8, y - 8, z - 8
+                dx = x * math.cos(b) + z * math.sin(b)
+                dz = -x * math.sin(b) + z * math.cos(b)
+                dy = y * math.cos(a) - dz * math.sin(a)
+                for axis, value in enumerate((dx, dy)):
+                    projected[axis].append(value * scale[axis] + move[axis])
+        # One model unit equals one unscaled GUI pixel. Allow rounding below 0.02 pixels.
+        for edge in projected:
+            assert abs(min(edge) + max(edge)) < .04, (name, min(edge), max(edge))
+    print('PASS: installed panel measures 14.4 × 14.4 × 1.6, both projected item silhouettes are centered')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sprites-zip', type=Path, help='compare PNG bytes against the supplied ZIP')
     args = parser.parse_args()
     check_scope()
     check_gems(args.sprites_zip)
+    check_terminal_art()
     for tier in STONES:
         check_tier(tier)
     verify_textures(APPROVED)

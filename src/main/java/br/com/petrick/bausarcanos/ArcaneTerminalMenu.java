@@ -5,21 +5,17 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
-import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.RecipeBookMenu;
-import net.minecraft.world.inventory.RecipeBookType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.ClickType;
@@ -27,25 +23,24 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 
-final class ArcaneTerminalMenu extends RecipeBookMenu<CraftingContainer> {
+final class ArcaneTerminalMenu extends AbstractContainerMenu {
     static final int COLUMNS = 9;
     static final int ROWS = 5;
     static final int VISIBLE = COLUMNS * ROWS;
     static final int SLOT_DISPLAY_LIMIT = 999;
     static final int GRID_X = 16;
     static final int GRID_Y = 43;
-    static final int CRAFT_X = 52;
+    static final int CRAFT_X = 48;
     static final int CRAFT_Y = 151;
-    static final int RESULT_X = 145;
+    static final int RESULT_X = 138;
     static final int RESULT_Y = 169;
-    static final int INVENTORY_Y = 221;
-    static final int HOTBAR_Y = 279;
-    static final int HEIGHT = 301;
+    static final int INVENTORY_Y = 217;
+    static final int HOTBAR_Y = 275;
+    static final int HEIGHT = 298;
     static final int RESULT_SLOT = 0;
     static final int CRAFT_START = 1;
     static final int PLAYER_START = 10;
@@ -67,9 +62,6 @@ final class ArcaneTerminalMenu extends RecipeBookMenu<CraftingContainer> {
     private boolean bulkCraft;
     private boolean bulkTransfer;
     private boolean closing;
-    private boolean bookOpen;
-    private boolean stockDirty = true;
-    private int[] clientStock = new int[0];
 
     private String query = "";
     private Set<Integer> localizedMatches = Set.of();
@@ -255,59 +247,9 @@ final class ArcaneTerminalMenu extends RecipeBookMenu<CraftingContainer> {
         result.clearContent();
     }
 
-    @Override
-    public void handlePlacement(boolean all, Recipe<?> recipe, ServerPlayer player) {
-        if (!(recipe instanceof CraftingRecipe crafting) || storage == null || !stillValid(player)
-            || !player.getRecipeBook().contains(crafting)) return;
-        if (!placeRecipe(crafting, all) && player.connection != null) {
-            player.connection.send(new ClientboundPlaceGhostRecipePacket(containerId, crafting));
-        }
-    }
-
-    boolean placeRecipe(CraftingRecipe recipe, boolean all) {
-        boolean placed;
-        bulkCraft = true;
-        try {
-            placed = TerminalRecipes.place(recipe, all, inventory, craft, storage, this::returnGrid);
-            filterDirty = true;
-            stockDirty = true;
-        } finally {
-            bulkCraft = false;
-            slotsChanged(craft);
-        }
-        broadcastChanges();
-        return placed;
-    }
-
-    @Override public void fillCraftSlotsStackedContents(StackedContents contents) {
-        craft.fillStackedContents(contents);
-        if (storage == null) TerminalRecipes.accountStock(contents, clientStock);
-    }
-
-    @Override public void clearCraftingContent() { craft.clearContent(); result.clearContent(); }
-    @Override public boolean recipeMatches(Recipe<? super CraftingContainer> recipe) {
-        return recipe.matches(craft, inventory.player.level);
-    }
-    @Override public int getResultSlotIndex() { return RESULT_SLOT; }
-    @Override public int getGridWidth() { return 3; }
-    @Override public int getGridHeight() { return 3; }
-    @Override public int getSize() { return PLAYER_START; }
-    @Override public RecipeBookType getRecipeBookType() { return RecipeBookType.CRAFTING; }
-    @Override public boolean shouldMoveToInventory(int slot) { return slot != RESULT_SLOT; }
     @Override public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
         return slot.container != result && super.canTakeItemForPickAll(stack, slot);
     }
-
-    void setBookOpen(Player player, boolean open) {
-        if (storage == null || !stillValid(player)) return;
-        if (bookOpen != open) {
-            bookOpen = open;
-            stockDirty = true;
-        }
-        if (bookOpen) broadcastChanges();
-    }
-
-    void receiveStock(int[] counts) { clientStock = counts; }
 
     void setView(Player player, String text, int order, long offset, int[] localIds) {
         if (storage == null || !stillValid(player) || text.length() > QUERY_LIMIT
@@ -363,17 +305,11 @@ final class ArcaneTerminalMenu extends RecipeBookMenu<CraftingContainer> {
                 TerminalPackets.sendPage(player, this);
                 sentRevision = revision;
             }
-            if (bookOpen && stockDirty) {
-                Map<Integer, Integer> stock = TerminalRecipes.stock(storage);
-                TerminalPackets.sendStock(player, containerId, stock);
-                stockDirty = false;
-            }
         }
     }
 
     boolean updatePage() {
         boolean contentsChanged = storage.refresh();
-        if (contentsChanged) stockDirty = true;
         if (contentsChanged || filterDirty) {
             Comparator<NetworkStorage.Group> byId = Comparator.comparing(group -> group.key().id().toString());
             Comparator<NetworkStorage.Group> byCount = Comparator.comparingLong(NetworkStorage.Group::count);
