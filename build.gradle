@@ -81,3 +81,14 @@ tasks.named('processResources', ProcessResources).configure {
     inputs.properties properties
     filesMatching('META-INF/mods.toml') { expand properties }
 }
+
+tasks.register('verifyVisualModels', JavaExec) {
+    group = 'verification'
+    description = 'Verifies arcane chest meshes and item transforms with the Minecraft model parser.'
+    dependsOn tasks.named('classes')
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = layout.projectDirectory.file('scripts/VerifyVisualModels.java').asFile.absolutePath
+    args layout.projectDirectory.asFile.absolutePath
+    workingDir = layout.buildDirectory.asFile.get()
+}

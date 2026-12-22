@@ -1,4 +1,4 @@
-package br.com.petrick.bausarcanos;
+import br.com.petrick.bausarcanos.Tier;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Vector4f;
@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.zip.ZipFile;
 import net.minecraft.client.resources.model.cuboid.CuboidModel;
 import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
 import net.minecraft.client.resources.model.cuboid.ItemTransforms;
@@ -41,14 +40,15 @@ public final class VerifyVisualModels {
   }
   System.out.println("PASS: " + parsed + " chest models and parent references parsed by Minecraft");
   System.out.println("PASS: " + brightFaces + " gem and rune faces emit packed light, every neutral face does not");
-  checkHands(folder.resolveSibling("item"), args[1]);
+  checkHands(folder.resolveSibling("item"));
  }
 
- private static void checkHands(Path items, String client) throws Exception {
+ private static void checkHands(Path items) throws Exception {
   ItemTransforms vanilla;
-  try (var jar = new ZipFile(client)) {
-   var entry = jar.getEntry("assets/minecraft/models/item/template_chest.json");
-   vanilla = CuboidModel.fromStream(new InputStreamReader(jar.getInputStream(entry), StandardCharsets.UTF_8)).transforms();
+  String template = "/assets/minecraft/models/item/template_chest.json";
+  try (var model = VerifyVisualModels.class.getResourceAsStream(template)) {
+   require(model != null, "Missing vanilla chest model: " + template);
+   vanilla = CuboidModel.fromStream(new InputStreamReader(model, StandardCharsets.UTF_8)).transforms();
   }
   int corners = 0;
   for (Tier tier : Tier.values()) {

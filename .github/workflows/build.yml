@@ -27,8 +27,7 @@ jobs:
             8
             25
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build runGameTestServer --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64
-      - run: python -B scripts/run_visual_model_test.py
+      - run: ./gradlew build runGameTestServer verifyVisualModels --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64
       - uses: actions/upload-artifact@v4
         with:
           name: bausarcanos-26.4.1
