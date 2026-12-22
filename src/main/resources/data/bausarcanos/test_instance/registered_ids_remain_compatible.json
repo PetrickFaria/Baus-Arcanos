@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:registered_ids_remain_compatible",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:empty",
+  "max_ticks": 100
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:ender_channels_persist",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:empty",
+  "max_ticks": 100
+}

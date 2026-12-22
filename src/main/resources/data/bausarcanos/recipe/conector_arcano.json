@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SAS",
+    "PCP",
+    "SPS"
+  ],
+  "key": {
+    "S": "minecraft:smooth_stone",
+    "A": "bausarcanos:gema_ametista",
+    "P": "#minecraft:planks",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "bausarcanos:conector_arcano"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:chest_menu_contract",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:empty",
+  "max_ticks": 100
+}

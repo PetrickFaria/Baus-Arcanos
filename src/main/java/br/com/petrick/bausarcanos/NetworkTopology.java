@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /** Server-thread index of loaded connectors, keyed by level and chunk. */
@@ -23,7 +23,7 @@ final class NetworkTopology {
     static void register(ServerLevel level, ArcaneConnector connector) {
         BlockPos pos = connector.getBlockPos();
         LOADED.computeIfAbsent(level, ignored -> new HashMap<>())
-            .computeIfAbsent(new ChunkPos(pos).toLong(), ignored -> new HashMap<>())
+            .computeIfAbsent(ChunkPos.pack(pos), ignored -> new HashMap<>())
             .put(pos, connector);
     }
 
@@ -31,7 +31,7 @@ final class NetworkTopology {
         BlockPos pos = connector.getBlockPos();
         var chunks = LOADED.get(level);
         if (chunks == null) return;
-        long key = new ChunkPos(pos).toLong();
+        long key = ChunkPos.pack(pos);
         var connectors = chunks.get(key);
         if (connectors != null) {
             connectors.remove(pos, connector);
@@ -55,7 +55,7 @@ final class NetworkTopology {
         if (chunks == null) return;
         for (int x = x0 >> 4; x <= (x1 >> 4); x++) {
             for (int z = z0 >> 4; z <= (z1 >> 4); z++) {
-                var connectors = chunks.get(ChunkPos.asLong(x, z));
+                var connectors = chunks.get(ChunkPos.pack(x, z));
                 if (connectors != null) connectors.values().forEach(visit);
             }
         }

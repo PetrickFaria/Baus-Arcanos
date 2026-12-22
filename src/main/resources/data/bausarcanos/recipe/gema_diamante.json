@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "APA",
+    "GCG",
+    "AGA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "bausarcanos:gema_ametista",
+    "C": "minecraft:diamond_block",
+    "P": "bausarcanos:gema_esmeralda"
+  },
+  "result": {
+    "id": "bausarcanos:gema_diamante"
+  }
+}

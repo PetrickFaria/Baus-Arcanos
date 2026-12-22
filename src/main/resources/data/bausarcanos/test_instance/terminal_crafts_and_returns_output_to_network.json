@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:terminal_crafts_and_returns_output_to_network",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:network_empty",
+  "max_ticks": 100
+}

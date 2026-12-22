@@ -1,24 +1,30 @@
 package br.com.petrick.bausarcanos;
 
-import net.minecraft.world.entity.player.StackedContents;
+import java.util.List;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 
 /** Presents the terminal's inventory through Minecraft's 3 × 3 recipe container. */
-final class TerminalCraftingGrid extends CraftingContainer {
+final class TerminalCraftingGrid implements CraftingContainer {
     static final int SIDE = 3;
     static final int SIZE = SIDE * SIDE;
     private final ArcaneTerminalMenu menu;
     private final ArcaneInventory inventory;
 
     TerminalCraftingGrid(ArcaneTerminalMenu menu, ArcaneInventory inventory) {
-        super(menu, SIDE, SIDE);
         this.menu = menu;
         this.inventory = inventory;
     }
 
     ArcaneInventory inventory() { return inventory; }
 
+    @Override public int getWidth() { return SIDE; }
+    @Override public int getHeight() { return SIDE; }
+    @Override public int getContainerSize() { return SIZE; }
+    @Override public List<ItemStack> getItems() { return inventory.getItems(); }
+    @Override public boolean stillValid(Player player) { return menu.stillValid(player); }
     @Override public boolean isEmpty() { return inventory.isEmpty(); }
     @Override public ItemStack getItem(int slot) { return inventory.getItem(slot); }
 
@@ -55,7 +61,7 @@ final class TerminalCraftingGrid extends CraftingContainer {
     }
 
     @Override
-    public void fillStackedContents(StackedContents contents) {
+    public void fillStackedContents(StackedItemContents contents) {
         for (int i = 0; i < SIZE; i++) contents.accountSimpleStack(inventory.getItem(i));
     }
 }

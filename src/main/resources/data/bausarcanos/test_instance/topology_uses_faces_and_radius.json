@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:topology_uses_faces_and_radius",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:network_empty",
+  "max_ticks": 100
+}

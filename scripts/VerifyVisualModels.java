@@ -1,16 +1,18 @@
 package br.com.petrick.bausarcanos;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Vector4f;
+import org.joml.Vector4f;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.ZipFile;
-import net.minecraft.client.renderer.block.model.BlockModel;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.block.model.ItemTransforms.TransformType;
+import net.minecraft.client.resources.model.cuboid.CuboidModel;
+import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
+import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.world.item.ItemDisplayContext;
 
 /** Regression for the Forge model geometry, emissivity and hand transforms; no OpenGL required. */
 public final class VerifyVisualModels {
@@ -19,16 +21,18 @@ public final class VerifyVisualModels {
   int parsed = 0;
   int brightFaces = 0;
   for (Tier tier : Tier.values()) for (String part : List.of("body_", "full_", "lid_")) {
-   var model = BlockModel.fromString(Files.readString(folder.resolve(part + tier.id + ".json")));
-   if (model.getParentLocation() != null) {
-    Path parent = folder.getParent().resolve(model.getParentLocation().getPath() + ".json");
-    model.parent = BlockModel.fromString(Files.readString(parent));
+   var model = CuboidModel.fromStream(new StringReader(Files.readString(folder.resolve(part + tier.id + ".json"))));
+   if (model.geometry() == null && model.parent() != null) {
+    Path parent = folder.getParent().resolve(model.parent().getPath() + ".json");
+    model = CuboidModel.fromStream(new StringReader(Files.readString(parent)));
    }
-   require(!model.getElements().isEmpty(),"Minecraft model parser returned no elements for " + tier);
+   require(model.geometry() instanceof UnbakedCuboidGeometry, "Minecraft model parser returned no geometry for " + tier);
+   var geometry = (UnbakedCuboidGeometry) model.geometry();
+   require(!geometry.elements().isEmpty(), "Minecraft model parser returned no elements for " + tier);
    int local = 0;
-   for (var element : model.getElements()) for (var face : element.faces.values()) {
-    boolean glow = tier != Tier.VAZIO && (face.texture.equals("#accent") || face.texture.equals("#glow"));
-    require(face.emissivity == (glow ? 15 : 0), "Unexpected emissivity for " + face.texture + " on " + tier);
+   for (var element : geometry.elements()) for (var face : element.faces().values()) {
+    boolean glow = tier != Tier.VAZIO && (face.texture().equals("#accent") || face.texture().equals("#glow"));
+    require(element.lightEmission() == (glow ? 15 : 0), "Unexpected emissivity for " + face.texture() + " on " + tier);
     if (glow) local++;
    }
    require(tier == Tier.VAZIO ? local == 0 : local > 0, "Missing localized light");
@@ -43,27 +47,27 @@ public final class VerifyVisualModels {
  private static void checkHands(Path items, String client) throws Exception {
   ItemTransforms vanilla;
   try (var jar = new ZipFile(client)) {
-   var entry = jar.getEntry("assets/minecraft/models/item/chest.json");
-   vanilla = BlockModel.fromStream(new InputStreamReader(jar.getInputStream(entry), StandardCharsets.UTF_8)).getTransforms();
+   var entry = jar.getEntry("assets/minecraft/models/item/template_chest.json");
+   vanilla = CuboidModel.fromStream(new InputStreamReader(jar.getInputStream(entry), StandardCharsets.UTF_8)).transforms();
   }
   int corners = 0;
   for (Tier tier : Tier.values()) {
    String json = Files.readString(items.resolve("bau_" + tier.id + ".json"));
-   var arcane = BlockModel.fromString(json).getTransforms();
-   for (var view : List.of(TransformType.FIRST_PERSON_RIGHT_HAND, TransformType.FIRST_PERSON_LEFT_HAND,
-                          TransformType.THIRD_PERSON_RIGHT_HAND, TransformType.THIRD_PERSON_LEFT_HAND)) {
-    boolean left = view == TransformType.FIRST_PERSON_LEFT_HAND || view == TransformType.THIRD_PERSON_LEFT_HAND;
+   var arcane = CuboidModel.fromStream(new StringReader(json)).transforms();
+   for (var view : List.of(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
+                          ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
+    boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
     var reference = new PoseStack();
     var actual = new PoseStack();
-    vanilla.getTransform(view).apply(left, reference);
-    arcane.getTransform(view).apply(left, actual);
+    vanilla.getTransform(view).apply(left, reference.last());
+    arcane.getTransform(view).apply(left, actual.last());
     // Coordinates relative to the item pivot. Vanilla's clasp is on +Z,
     // ours on -Z. Compare the casing, excluding projecting decorations.
     for (int x : new int[]{-7, 7}) for (int z : new int[]{-7, 7}) for (int y : new int[]{-8, 6}) {
-     var v = new Vector4f(x / 16f, y / 16f, z / 16f, 1);
-     var a = new Vector4f(-x / 16f, (y == 6 ? 6.5f : -8f) / 16f, -z / 16f, 1);
-     v.transform(reference.last().pose());
-     a.transform(actual.last().pose());
+     var v = new Vector4f(0.5f + x / 16f, 0.5f + y / 16f, 0.5f + z / 16f, 1);
+     var a = new Vector4f(0.5f - x / 16f, 0.5f + (y == 6 ? 6.5f : -8f) / 16f, 0.5f - z / 16f, 1);
+     v.mul(reference.last().pose());
+     a.mul(actual.last().pose());
      require(Math.abs(v.x()-a.x()) < 1e-6 && Math.abs(v.y()-a.y()) < 1e-6 && Math.abs(v.z()-a.z()) < 1e-6,
              tier + " " + view + " expected " + v + ", found " + a);
      corners++;

@@ -3,16 +3,15 @@ package br.com.petrick.bausarcanos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -21,14 +20,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.material.Material;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.network.NetworkHooks;
 
 final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements EntityBlock {
     private static final double INSET = 1.16;
@@ -38,8 +34,10 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements En
     private static final VoxelShape SOUTH = box(INSET, INSET, 0, EDGE, EDGE, 1.6);
     private static final VoxelShape WEST = box(14.4, INSET, INSET, 16, EDGE, EDGE);
 
-    ArcaneTerminalBlock() {
-        super(Properties.of(Material.METAL).strength(2).sound(SoundType.METAL).noOcclusion());
+
+
+    ArcaneTerminalBlock(Properties properties) {
+        super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
@@ -64,12 +62,13 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements En
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
-                                  LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks,
+                                  BlockPos pos, Direction direction, BlockPos neighborPos,
+                                  BlockState neighbor, RandomSource random) {
         if (direction == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
     }
 
     @Override
@@ -98,27 +97,18 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements En
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
-        if (!state.is(next.getBlock()) && level instanceof ServerLevel server
-            && level.getBlockEntity(pos) instanceof ArcaneTerminal terminal) {
-            terminal.dropIngredients(server);
-        }
-        super.onRemove(state, level, pos, next, moving);
-    }
-
-    @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                 InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                            BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
             BlockPos support = pos.relative(state.getValue(FACING).getOpposite());
             if (level.hasChunkAt(support) && canSurvive(state, level, pos)
                 && level.getBlockEntity(support) instanceof ArcaneConnector connector
                 && level.getBlockEntity(pos) instanceof ArcaneTerminal terminal) {
-                NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
+                serverPlayer.openMenu(new SimpleMenuProvider(
                     (id, inv, ignored) -> new ArcaneTerminalMenu(id, inv, terminal, connector),
-                    Component.translatable("block.bausarcanos.central_arcana")), pos);
+                    Component.translatable("block.bausarcanos.central_arcana")), buffer -> buffer.writeBlockPos(pos));
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

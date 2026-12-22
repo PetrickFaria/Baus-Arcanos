@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "APA",
+    "GCG",
+    "AGA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "bausarcanos:gema_ametista",
+    "C": "minecraft:netherite_ingot",
+    "P": "bausarcanos:gema_diamante"
+  },
+  "result": {
+    "id": "bausarcanos:gema_netherita"
+  }
+}

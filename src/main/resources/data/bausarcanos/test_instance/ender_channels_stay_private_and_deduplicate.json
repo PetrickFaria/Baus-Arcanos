@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:ender_channels_stay_private_and_deduplicate",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:network_empty",
+  "max_ticks": 100
+}

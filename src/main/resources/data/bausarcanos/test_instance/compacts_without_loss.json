@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:compacts_without_loss",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:empty",
+  "max_ticks": 100
+}

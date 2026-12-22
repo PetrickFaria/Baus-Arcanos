@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:new_recipes_match_specified_patterns",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:network_empty",
+  "max_ticks": 100
+}

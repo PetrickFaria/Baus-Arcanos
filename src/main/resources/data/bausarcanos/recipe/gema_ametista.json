@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "AAA",
+    " A "
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard"
+  },
+  "result": {
+    "id": "bausarcanos:gema_ametista"
+  }
+}

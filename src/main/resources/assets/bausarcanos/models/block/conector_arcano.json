@@ -56,6 +56,7 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 0, -0.025],
       "to": [16, 16, 0],
       "shade": false,
@@ -204,6 +205,7 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 0, 16],
       "to": [16, 16, 16.025],
       "shade": false,
@@ -352,6 +354,7 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.025, 0, 0],
       "to": [0, 16, 16],
       "shade": false,
@@ -500,6 +503,7 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 0, 0],
       "to": [16.025, 16, 16],
       "shade": false,
@@ -648,6 +652,7 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 16, 0],
       "to": [16, 16.025, 16],
       "shade": false,
@@ -796,6 +801,7 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [0, -0.025, 0],
       "to": [16, 0, 16],
       "shade": false,
@@ -900,1155 +906,1299 @@
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 11, -0.006],
       "to": [16, 16, 1.644],
       "shade": false,
       "faces": {
-        "north": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "north", "emissivity": 15}
+        "north": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "north"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 0, -0.006],
       "to": [16, 5, 1.644],
       "shade": false,
       "faces": {
-        "north": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "north", "emissivity": 15}
+        "north": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "north"}
       }
     },
     {
+      "light_emission": 15,
       "from": [11, 5, -0.006],
       "to": [16, 11, 1.644],
       "shade": false,
       "faces": {
-        "north": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "north", "emissivity": 15}
+        "north": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "north"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 5, -0.006],
       "to": [5, 11, 1.644],
       "shade": false,
       "faces": {
-        "north": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "north", "emissivity": 15}
+        "north": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "north"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.5, 13.5, -0.356],
       "to": [8.75, 15, -0.006],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.494, 13.5, -0.35],
       "to": [8.744, 15, 0],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.506, 13.5, -0.35],
       "to": [8.756, 15, 0],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.5, 13.494, -0.35],
       "to": [8.75, 14.994, 0],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.5, 13.506, -0.35],
       "to": [8.75, 15.006, 0],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.5, 1.25, -0.356],
       "to": [8.75, 2.5, -0.006],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.494, 1.25, -0.35],
       "to": [8.744, 2.5, 0],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.506, 1.25, -0.35],
       "to": [8.756, 2.5, 0],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.5, 1.244, -0.35],
       "to": [8.75, 2.494, 0],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.5, 1.256, -0.35],
       "to": [8.75, 2.506, 0],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 7.5, -0.356],
       "to": [15, 8.75, -0.006],
       "shade": false,
       "faces": {
-        "north": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.494, 7.5, -0.35],
       "to": [14.994, 8.75, 0],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.506, 7.5, -0.35],
       "to": [15.006, 8.75, 0],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 7.494, -0.35],
       "to": [15, 8.744, 0],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 7.506, -0.35],
       "to": [15, 8.756, 0],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.25, 7.5, -0.356],
       "to": [2.5, 8.75, -0.006],
       "shade": false,
       "faces": {
-        "north": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.244, 7.5, -0.35],
       "to": [2.494, 8.75, 0],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.256, 7.5, -0.35],
       "to": [2.506, 8.75, 0],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.25, 7.494, -0.35],
       "to": [2.5, 8.744, 0],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.25, 7.506, -0.35],
       "to": [2.5, 8.756, 0],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 11, 14.356],
       "to": [16, 16, 16.006],
       "shade": false,
       "faces": {
-        "south": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "south", "emissivity": 15}
+        "south": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "south"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 0, 14.356],
       "to": [16, 5, 16.006],
       "shade": false,
       "faces": {
-        "south": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "south", "emissivity": 15}
+        "south": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "south"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 5, 14.356],
       "to": [5, 11, 16.006],
       "shade": false,
       "faces": {
-        "south": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "south", "emissivity": 15}
+        "south": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "south"}
       }
     },
     {
+      "light_emission": 15,
       "from": [11, 5, 14.356],
       "to": [16, 11, 16.006],
       "shade": false,
       "faces": {
-        "south": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "south", "emissivity": 15}
+        "south": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "south"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 13.5, 16.006],
       "to": [8.5, 15, 16.356],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.256, 13.5, 16],
       "to": [8.506, 15, 16.35],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.244, 13.5, 16],
       "to": [8.494, 15, 16.35],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 13.494, 16],
       "to": [8.5, 14.994, 16.35],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 13.506, 16],
       "to": [8.5, 15.006, 16.35],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 1.25, 16.006],
       "to": [8.5, 2.5, 16.356],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.256, 1.25, 16],
       "to": [8.506, 2.5, 16.35],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.244, 1.25, 16],
       "to": [8.494, 2.5, 16.35],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 1.244, 16],
       "to": [8.5, 2.494, 16.35],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 1.256, 16],
       "to": [8.5, 2.506, 16.35],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, 7.5, 16.006],
       "to": [2.5, 8.75, 16.356],
       "shade": false,
       "faces": {
-        "south": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.006, 7.5, 16],
       "to": [2.506, 8.75, 16.35],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0.994, 7.5, 16],
       "to": [2.494, 8.75, 16.35],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, 7.494, 16],
       "to": [2.5, 8.744, 16.35],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, 7.506, 16],
       "to": [2.5, 8.756, 16.35],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 7.5, 16.006],
       "to": [14.75, 8.75, 16.356],
       "shade": false,
       "faces": {
-        "south": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.506, 7.5, 16],
       "to": [14.756, 8.75, 16.35],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.494, 7.5, 16],
       "to": [14.744, 8.75, 16.35],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 7.494, 16],
       "to": [14.75, 8.744, 16.35],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 7.506, 16],
       "to": [14.75, 8.756, 16.35],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.006, 11, 0],
       "to": [1.644, 16, 16],
       "shade": false,
       "faces": {
-        "west": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "west", "emissivity": 15}
+        "west": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "west"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.006, 0, 0],
       "to": [1.644, 5, 16],
       "shade": false,
       "faces": {
-        "west": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "west", "emissivity": 15}
+        "west": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "west"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.006, 5, 0],
       "to": [1.644, 11, 5],
       "shade": false,
       "faces": {
-        "west": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "west", "emissivity": 15}
+        "west": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "west"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.006, 5, 11],
       "to": [1.644, 11, 16],
       "shade": false,
       "faces": {
-        "west": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "west", "emissivity": 15}
+        "west": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "west"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.356, 13.5, 7.25],
       "to": [-0.006, 15, 8.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 13.5, 7.256],
       "to": [0, 15, 8.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 13.5, 7.244],
       "to": [0, 15, 8.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 13.494, 7.25],
       "to": [0, 14.994, 8.5],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 13.506, 7.25],
       "to": [0, 15.006, 8.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.356, 1.25, 7.25],
       "to": [-0.006, 2.5, 8.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 1.25, 7.256],
       "to": [0, 2.5, 8.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 1.25, 7.244],
       "to": [0, 2.5, 8.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 1.244, 7.25],
       "to": [0, 2.494, 8.5],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 1.256, 7.25],
       "to": [0, 2.506, 8.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.356, 7.5, 1],
       "to": [-0.006, 8.75, 2.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.5, 1.006],
       "to": [0, 8.75, 2.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.5, 0.994],
       "to": [0, 8.75, 2.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.494, 1],
       "to": [0, 8.744, 2.5],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.506, 1],
       "to": [0, 8.756, 2.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.356, 7.5, 13.5],
       "to": [-0.006, 8.75, 14.75],
       "shade": false,
       "faces": {
-        "west": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.5, 13.506],
       "to": [0, 8.75, 14.756],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.5, 13.494],
       "to": [0, 8.75, 14.744],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.494, 13.5],
       "to": [0, 8.744, 14.75],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [-0.35, 7.506, 13.5],
       "to": [0, 8.756, 14.75],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [14.356, 11, 0],
       "to": [16.006, 16, 16],
       "shade": false,
       "faces": {
-        "east": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "east", "emissivity": 15}
+        "east": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "east"}
       }
     },
     {
+      "light_emission": 15,
       "from": [14.356, 0, 0],
       "to": [16.006, 5, 16],
       "shade": false,
       "faces": {
-        "east": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "east", "emissivity": 15}
+        "east": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "east"}
       }
     },
     {
+      "light_emission": 15,
       "from": [14.356, 5, 11],
       "to": [16.006, 11, 16],
       "shade": false,
       "faces": {
-        "east": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "east", "emissivity": 15}
+        "east": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "east"}
       }
     },
     {
+      "light_emission": 15,
       "from": [14.356, 5, 0],
       "to": [16.006, 11, 5],
       "shade": false,
       "faces": {
-        "east": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "east", "emissivity": 15}
+        "east": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "east"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16.006, 13.5, 7.5],
       "to": [16.356, 15, 8.75],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 13.5, 7.494],
       "to": [16.35, 15, 8.744],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 13.5, 7.506],
       "to": [16.35, 15, 8.756],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 13.494, 7.5],
       "to": [16.35, 14.994, 8.75],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 13.506, 7.5],
       "to": [16.35, 15.006, 8.75],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16.006, 1.25, 7.5],
       "to": [16.356, 2.5, 8.75],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 1.25, 7.494],
       "to": [16.35, 2.5, 8.744],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 1.25, 7.506],
       "to": [16.35, 2.5, 8.756],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 1.244, 7.5],
       "to": [16.35, 2.494, 8.75],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 1.256, 7.5],
       "to": [16.35, 2.506, 8.75],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16.006, 7.5, 13.5],
       "to": [16.356, 8.75, 15],
       "shade": false,
       "faces": {
-        "east": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.5, 13.494],
       "to": [16.35, 8.75, 14.994],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.5, 13.506],
       "to": [16.35, 8.75, 15.006],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.494, 13.5],
       "to": [16.35, 8.744, 15],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.506, 13.5],
       "to": [16.35, 8.756, 15],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16.006, 7.5, 1.25],
       "to": [16.356, 8.75, 2.5],
       "shade": false,
       "faces": {
-        "east": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.5, 1.244],
       "to": [16.35, 8.75, 2.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.5, 1.256],
       "to": [16.35, 8.75, 2.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.494, 1.25],
       "to": [16.35, 8.744, 2.5],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [16, 7.506, 1.25],
       "to": [16.35, 8.756, 2.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 14.356, 0],
       "to": [16, 16.006, 5],
       "shade": false,
       "faces": {
-        "up": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "up", "emissivity": 15}
+        "up": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "up"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 14.356, 11],
       "to": [16, 16.006, 16],
       "shade": false,
       "faces": {
-        "up": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "up", "emissivity": 15}
+        "up": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "up"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, 14.356, 5],
       "to": [5, 16.006, 11],
       "shade": false,
       "faces": {
-        "up": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "up", "emissivity": 15}
+        "up": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "up"}
       }
     },
     {
+      "light_emission": 15,
       "from": [11, 14.356, 5],
       "to": [16, 16.006, 11],
       "shade": false,
       "faces": {
-        "up": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "up", "emissivity": 15}
+        "up": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "up"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 16.006, 1],
       "to": [8.5, 16.356, 2.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.256, 16, 1],
       "to": [8.506, 16.35, 2.5],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.244, 16, 1],
       "to": [8.494, 16.35, 2.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 16, 1.006],
       "to": [8.5, 16.35, 2.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 16, 0.994],
       "to": [8.5, 16.35, 2.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 16.006, 13.5],
       "to": [8.5, 16.356, 14.75],
       "shade": false,
       "faces": {
-        "up": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.256, 16, 13.5],
       "to": [8.506, 16.35, 14.75],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.244, 16, 13.5],
       "to": [8.494, 16.35, 14.75],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 16, 13.506],
       "to": [8.5, 16.35, 14.756],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, 16, 13.494],
       "to": [8.5, 16.35, 14.744],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, 16.006, 7.25],
       "to": [2.5, 16.356, 8.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.006, 16, 7.25],
       "to": [2.506, 16.35, 8.5],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0.994, 16, 7.25],
       "to": [2.494, 16.35, 8.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, 16, 7.256],
       "to": [2.5, 16.35, 8.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, 16, 7.244],
       "to": [2.5, 16.35, 8.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 16.006, 7.25],
       "to": [14.75, 16.356, 8.5],
       "shade": false,
       "faces": {
-        "up": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "up": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.506, 16, 7.25],
       "to": [14.756, 16.35, 8.5],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.494, 16, 7.25],
       "to": [14.744, 16.35, 8.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 16, 7.256],
       "to": [14.75, 16.35, 8.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, 16, 7.244],
       "to": [14.75, 16.35, 8.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, -0.006, 11],
       "to": [16, 1.644, 16],
       "shade": false,
       "faces": {
-        "down": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "down", "emissivity": 15}
+        "down": {"uv": [0, 0, 16, 5], "texture": "#amethyst", "cullface": "down"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, -0.006, 0],
       "to": [16, 1.644, 5],
       "shade": false,
       "faces": {
-        "down": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "down", "emissivity": 15}
+        "down": {"uv": [0, 11, 16, 16], "texture": "#amethyst", "cullface": "down"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0, -0.006, 5],
       "to": [5, 1.644, 11],
       "shade": false,
       "faces": {
-        "down": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "down", "emissivity": 15}
+        "down": {"uv": [0, 5, 5, 11], "texture": "#amethyst", "cullface": "down"}
       }
     },
     {
+      "light_emission": 15,
       "from": [11, -0.006, 5],
       "to": [16, 1.644, 11],
       "shade": false,
       "faces": {
-        "down": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "down", "emissivity": 15}
+        "down": {"uv": [11, 5, 16, 11], "texture": "#amethyst", "cullface": "down"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, -0.356, 13.5],
       "to": [8.5, -0.006, 15],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.25, 1, 8.5, 2.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.256, -0.35, 13.5],
       "to": [8.506, 0, 15],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.244, -0.35, 13.5],
       "to": [8.494, 0, 15],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, -0.35, 13.494],
       "to": [8.5, 0, 14.994],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, -0.35, 13.506],
       "to": [8.5, 0, 15.006],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, -0.356, 1.25],
       "to": [8.5, -0.006, 2.5],
       "shade": false,
       "faces": {
-        "down": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [7.25, 13.5, 8.5, 14.75], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.256, -0.35, 1.25],
       "to": [8.506, 0, 2.5],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.244, -0.35, 1.25],
       "to": [8.494, 0, 2.5],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, -0.35, 1.244],
       "to": [8.5, 0, 2.494],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [7.25, -0.35, 1.256],
       "to": [8.5, 0, 2.506],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, -0.356, 7.5],
       "to": [2.5, -0.006, 8.75],
       "shade": false,
       "faces": {
-        "down": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [1, 7.25, 2.5, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1.006, -0.35, 7.5],
       "to": [2.506, 0, 8.75],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [0.994, -0.35, 7.5],
       "to": [2.494, 0, 8.75],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, -0.35, 7.494],
       "to": [2.5, 0, 8.744],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [1, -0.35, 7.506],
       "to": [2.5, 0, 8.756],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, -0.356, 7.5],
       "to": [14.75, -0.006, 8.75],
       "shade": false,
       "faces": {
-        "down": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst", "emissivity": 15}
+        "down": {"uv": [13.5, 7.25, 14.75, 8.5], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.506, -0.35, 7.5],
       "to": [14.756, 0, 8.75],
       "shade": false,
       "faces": {
-        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "east": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.494, -0.35, 7.5],
       "to": [14.744, 0, 8.75],
       "shade": false,
       "faces": {
-        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "west": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, -0.35, 7.494],
       "to": [14.75, 0, 8.744],
       "shade": false,
       "faces": {
-        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "north": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     },
     {
+      "light_emission": 15,
       "from": [13.5, -0.35, 7.506],
       "to": [14.75, 0, 8.756],
       "shade": false,
       "faces": {
-        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst", "emissivity": 15}
+        "south": {"uv": [7.5, 1, 8.2, 1.8], "texture": "#amethyst"}
       }
     }
   ]

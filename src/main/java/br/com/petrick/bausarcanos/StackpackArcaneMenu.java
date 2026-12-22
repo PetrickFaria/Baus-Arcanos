@@ -32,7 +32,7 @@ final class StackpackArcaneMenu extends ArcaneMenu implements StorageSortAccess 
 
     @Override
     public List<Slot> stackpack$storageSlots() {
-        if (chest == null || !playerInv.player.level.hasChunkAt(pos) || chest.isRemoved() || !stillValid(playerInv.player)) {
+        if (chest == null || !playerInv.player.level().hasChunkAt(pos) || chest.isRemoved() || !stillValid(playerInv.player)) {
             return List.of();
         }
 
@@ -41,7 +41,7 @@ final class StackpackArcaneMenu extends ArcaneMenu implements StorageSortAccess 
         Container inventory = storage();
         List<Slot> physical = new ArrayList<>(tier().capacity());
         for (int index = 0; index < tier().capacity(); index++) {
-            Slot slot = new Slot(inventory, index, 0, 0);
+            Slot slot = new Slot(inventory, index, 0, 0, Slot.Section.CONTAINER);
             if (slot instanceof ContextualSlot contextual) contextual.stackpack$markStorageView();
             physical.add(slot);
         }

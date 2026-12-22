@@ -1,82 +1,109 @@
 package br.com.petrick.bausarcanos;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Vector3f;
+import com.mojang.math.Axis;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.ModelEvent;
 
-public class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest> {
-    private static final RenderType CHEST_LAYER = RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS);
-    private final Map<String, ModelFaces> models = new HashMap<>();
+public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, ArcaneRenderer.State> {
+    private record Parts(BlockState body, BlockState lid) {}
+    private record BakedParts(BlockStateModel source, List<BlockStateModelPart> parts) {}
 
-    record Face(BakedQuad quad, boolean luminous) {
-        int light(int surroundings) { return luminous ? LightTexture.FULL_BRIGHT : surroundings; }
-    }
-
-    private record ModelFaces(BakedModel source, List<Face> faces) {}
+    private static final int[] NO_TINTS = {};
+    private static final EnumMap<Tier, Parts> MODEL_STATES = new EnumMap<>(Tier.class);
+    private final java.util.Map<BlockState, BakedParts> baked = new java.util.IdentityHashMap<>();
 
     public ArcaneRenderer(BlockEntityRendererProvider.Context context) {}
 
-    @Override
-    public void render(ArcaneChest chest, float partial, PoseStack pose, MultiBufferSource buffers,
-                       int light, int overlay) {
-        var modelManager = Minecraft.getInstance().getModelManager();
-        VertexConsumer vertices = buffers.getBuffer(CHEST_LAYER);
-        Tier tier = chest.tier();
+    static void registerModels(ModelEvent.RegisterModelStateDefinitions event) {
+        MODEL_STATES.clear();
+        for (Tier tier : Tier.values()) {
+            MODEL_STATES.put(tier, new Parts(registerPart(event, "body_" + tier.id), registerPart(event, "lid_" + tier.id)));
+        }
+    }
 
+    private static BlockState registerPart(ModelEvent.RegisterModelStateDefinitions event, String name) {
+        var definition = new StateDefinition.Builder<Block, BlockState>(Blocks.AIR).create(Block::defaultBlockState, BlockState::new);
+        event.register(Identifier.fromNamespaceAndPath(ArcaneMod.ID, name), definition);
+        return definition.any();
+    }
+
+    public static final class State extends BlockEntityRenderState {
+        Direction facing;
+        float lidAngle;
+        List<BlockStateModelPart> body = List.of();
+        List<BlockStateModelPart> lid = List.of();
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(ArcaneChest chest, State state, float partial, Vec3 camera, CrumblingOverlay crumbling) {
+        BlockEntityRenderer.super.extractRenderState(chest, state, partial, camera, crumbling);
+        state.facing = chest.getBlockState().getValue(ArcaneBlock.FACING);
+        state.lidAngle = LidMotion.angleDegrees(chest.oldOpenness, chest.openness, partial);
+        Parts models = MODEL_STATES.get(chest.tier());
+        if (models == null) return;
+        state.body = bakedParts(models.body());
+        state.lid = bakedParts(models.lid());
+    }
+
+    private List<BlockStateModelPart> bakedParts(BlockState state) {
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+        BakedParts cached = baked.get(state);
+        if (cached != null && cached.source() == model) return cached.parts();
+        var parts = new ArrayList<BlockStateModelPart>();
+        model.collectParts(RandomSource.create(42), parts);
+        cached = new BakedParts(model, List.copyOf(parts));
+        baked.put(state, cached);
+        return cached.parts();
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector queue, CameraRenderState camera) {
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(Vector3f.YP.rotationDegrees(-chest.getBlockState().getValue(ArcaneBlock.FACING).toYRot() + 180));
+        pose.rotate(Axis.YP.rotationDegrees(-state.facing.toYRot() + 180));
         pose.translate(-0.5, 0, -0.5);
-        String body = "body_" + tier.id;
-        draw(body, modelManager.getModel(new ResourceLocation(ArcaneMod.ID, "block/" + body)), tier,
-            pose.last(), vertices, light, overlay);
+        submitPart(state.body, state, pose, queue);
 
-        // The lid, its gem and the rune overlays share the same rear hinge.
         pose.translate(0, LidMotion.HINGE_Y, LidMotion.HINGE_Z);
-        pose.mulPose(Vector3f.XP.rotationDegrees(LidMotion.angleDegrees(chest.oldOpenness, chest.openness, partial)));
+        pose.rotate(Axis.XP.rotationDegrees(state.lidAngle));
         pose.translate(0, -LidMotion.HINGE_Y, -LidMotion.HINGE_Z);
-        String lid = "lid_" + tier.id;
-        draw(lid, modelManager.getModel(new ResourceLocation(ArcaneMod.ID, "block/" + lid)), tier,
-            pose.last(), vertices, light, overlay);
+        submitPart(state.lid, state, pose, queue);
         pose.popPose();
     }
 
-    static boolean isLuminous(Tier tier, ResourceLocation sprite) {
-        return tier != Tier.VAZIO && sprite.getNamespace().equals(ArcaneMod.ID)
-            && (sprite.getPath().equals("block/accent_" + tier.id)
-                || sprite.getPath().equals("block/inlay_glow_" + tier.id));
-    }
-
-    private void draw(String name, BakedModel model, Tier tier, PoseStack.Pose pose, VertexConsumer vertices,
-                      int light, int overlay) {
-        ModelFaces cached = models.get(name);
-        if (cached == null || cached.source() != model) {
-            var quads = new ArrayList<>(model.getQuads(null, null, RandomSource.create(42)));
-            for (Direction side : Direction.values()) quads.addAll(model.getQuads(null, side, RandomSource.create(42)));
-            cached = new ModelFaces(model, quads.stream().map(quad ->
-                new Face(quad, isLuminous(tier, quad.getSprite().getName()))).toList());
-            models.put(name, cached);
-        }
-        // Supply the light explicitly to the entity batch. The baked UV2 is also kept
-        // for item rendering, but the world renderer does not depend on merging it.
-        for (Face face : cached.faces()) {
-            vertices.putBulkData(pose, face.quad(), 1, 1, 1, face.light(light), overlay);
+    private static void submitPart(List<BlockStateModelPart> parts, State state, PoseStack pose, SubmitNodeCollector queue) {
+        queue.submitBlockModel(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), parts,
+            NO_TINTS, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+        if (state.breakProgress != null) {
+            queue.submitBreakingBlockModel(pose, parts, state.breakProgress.progress(), false);
         }
     }
 }

@@ -15,6 +15,7 @@ from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
 PREVIOUS_RELEASE = 'ad671d0e4343083dc40754f900e22b12ede661a5'
+MIGRATION_BASE = 'bfb0833fff27846102b5b6f66ad006c1b0345d0c'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -31,22 +32,26 @@ def previous_resource(path):
 
 
 def check_scope():
-    resources = 'src/main/resources'
-    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', PREVIOUS_RELEASE, resources],
+    assets = ROOT.relative_to(PROJECT)
+    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', MIGRATION_BASE, str(assets)],
                                     cwd=PROJECT, text=True).splitlines()
-    allowed_art = {MODELS / f'{name}.json' for name in ('central_arcana', 'conector_arcano')}
-    allowed_art |= {ROOT / f'textures/block/conector_{side}.png' for side in ('frente', 'lado', 'tampo')}
     for name in paths:
         path = PROJECT / name
-        if path in allowed_art:
-            continue
-        previous = previous_resource(path)
-        if path.parent == ROOT / 'lang':
-            labels = json.loads(previous)
-            del labels['screen.bausarcanos.terminal.clear']
-            assert json.loads(path.read_text()) == labels, name
-        else:
+        previous = subprocess.check_output(['git', 'show', f'{MIGRATION_BASE}:{name}'], cwd=PROJECT)
+        if path.parent != MODELS:
             assert previous == path.read_bytes(), name
+            continue
+        source = json.loads(previous)
+        target = json.loads(path.read_text())
+        for model in (source, target):
+            for part in model.get('elements', []):
+                part.pop('light_emission', None)
+                for face in part['faces'].values():
+                    face.pop('emissivity', None)
+        assert source == target, f'{name}: model geometry or materials changed'
+    for path in (ROOT / 'models/item').glob('*.json'):
+        definition = json.loads((ROOT / 'items' / path.name).read_text())
+        assert definition['model'] == {'type': 'minecraft:model', 'model': f'bausarcanos:item/{path.stem}'}
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
 
 
@@ -184,6 +189,7 @@ def visible_parts(parts):
     # The glow is a transparent decal hovering immediately over the original surface.
     result = json.loads(json.dumps([part for part in parts if not part['name'].startswith('rune_')]))
     for part in result:
+        part.pop('light_emission', None)
         for face in part['faces'].values():
             face.pop('emissivity', None)
     return result
@@ -229,7 +235,7 @@ def check_tier(tier):
                     assert sprite == 'block/accent_' + tier
                     assert part['name'] in ('setting', 'crown', 'gem')
                 expected = 15 if tier != 'vazio' and face['texture'] in ('#accent', '#glow') else 0
-                assert face.get('emissivity', 0) == expected
+                assert part.get('light_emission', 0) == expected
     assert parts['full'] == parts['body'] + parts['lid']
     item = json.loads((ROOT / f'models/item/bau_{tier}.json').read_text())
     check_hands(item, tier)
@@ -297,7 +303,8 @@ def check_connector_amethyst():
     path = MODELS / 'conector_arcano.json'
     original = json.loads(previous_resource(path))
     current = json.loads(path.read_text())
-    assert current['elements'][:len(original['elements'])] == original['elements']
+    for before, after in zip(original['elements'], current['elements']):
+        assert before == {key: value for key, value in after.items() if key != 'light_emission'}
     for name, key in original['textures'].items():
         assert current['textures'][name] == key
     extra = current['elements'][len(original['elements']):]
@@ -307,7 +314,7 @@ def check_connector_amethyst():
     for part in extra:
         assert len(part['faces']) == 1
         for face in part['faces'].values():
-            assert face['texture'] == '#amethyst' and face['emissivity'] == 15
+            assert face['texture'] == '#amethyst' and part['light_emission'] == 15
     print('PASS: all six connector faces have localized amethyst light and original neutral pixels')
 
 

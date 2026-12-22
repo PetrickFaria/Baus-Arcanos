@@ -100,8 +100,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "south": {
           "texture": "#accent",
@@ -110,8 +109,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "west": {
           "texture": "#accent",
@@ -120,8 +118,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "east": {
           "texture": "#accent",
@@ -130,8 +127,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "up": {
           "texture": "#accent",
@@ -140,10 +136,10 @@
             1,
             15,
             15
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "crown",
@@ -165,8 +161,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "south": {
           "texture": "#accent",
@@ -175,8 +170,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "west": {
           "texture": "#accent",
@@ -185,8 +179,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "east": {
           "texture": "#accent",
@@ -195,8 +188,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "up": {
           "texture": "#accent",
@@ -205,10 +197,10 @@
             1,
             15,
             15
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "hasp",
@@ -401,8 +393,7 @@
             1,
             15,
             15
-          ],
-          "emissivity": 15
+          ]
         },
         "west": {
           "texture": "#accent",
@@ -411,8 +402,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "east": {
           "texture": "#accent",
@@ -421,8 +411,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "up": {
           "texture": "#accent",
@@ -431,8 +420,7 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         },
         "down": {
           "texture": "#accent",
@@ -441,10 +429,10 @@
             10,
             10,
             12
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "eye",
@@ -586,10 +574,10 @@
             13.0,
             7.0,
             15.5
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_lid_east",
@@ -611,10 +599,10 @@
             13.0,
             7.0,
             15.5
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_lid_west",
@@ -636,10 +624,10 @@
             13.0,
             7.0,
             15.5
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_lid_up",
@@ -661,10 +649,10 @@
             0.0,
             7.0,
             7.0
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_lid_south",
@@ -686,10 +674,10 @@
             13.0,
             15.0,
             15.5
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     }
   ]
 }

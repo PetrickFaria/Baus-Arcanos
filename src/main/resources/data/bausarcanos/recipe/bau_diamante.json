@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "SCS",
+    "SSS"
+  ],
+  "key": {
+    "S": "minecraft:smooth_stone",
+    "C": "minecraft:chest",
+    "G": "bausarcanos:gema_diamante"
+  },
+  "result": {
+    "id": "bausarcanos:bau_diamante"
+  }
+}

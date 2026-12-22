@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AGA",
+    "GCG",
+    "AGA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "G": "bausarcanos:gema_ametista",
+    "C": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "bausarcanos:gema_ferro"
+  }
+}

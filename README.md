@@ -1,7 +1,41 @@
-# Baús Arcanos — 1.2.3
+# Baús Arcanos — 2.0.0
 
-Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
-Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+Minecraft Java **26.4.1**, Forge **68.0.1**, Java **25**.
+
+A branch `26.4.1` parte do Baús Arcanos 1.2.3. A branch `main` mantém a linha de
+Minecraft 1.19.2 com Forge 43.5.0 e Java 17.
+
+## Atualizar uma cópia do mundo
+
+1. Feche o mundo ou desligue o servidor 1.19.2. Guarde uma cópia completa da
+   pasta do mundo, da lista de mods e das configurações.
+2. Em uma instalação separada com Forge 68.0.1 e Java 25, abra outra cópia do
+   mundo com a versão 2.0.0 e versões compatíveis dos demais mods.
+3. Confira as contagens nos baús, os cinco canais do Fim e as grades da
+   Central dos jogadores. Salve e reabra a cópia para confirmar a persistência.
+
+O mod mantém os identificadores dos blocos, itens, entidades de bloco e receitas.
+Ele converte os itens de NBT para Data Components ao carregar os inventários
+legados e guarda as contagens de pilhas grandes separadamente. Os canais do Fim
+são importados de `data/bausarcanos_ender.dat` para
+`data/bausarcanos/ender.dat`. O arquivo antigo continua disponível na cópia. As
+capacidades Forge serializadas na versão anterior ficam guardadas em
+`minecraft:custom_data`. A interpretação desses dados depende do mod de origem.
+
+O Stackpack para Minecraft 1.19.2 deve ficar na instalação original. A integração
+opcional nesta branch depende de uma versão do Stackpack para Minecraft 26.4.1
+que ofereça as interfaces esperadas.
+
+## Compilação e testes
+
+Use `./gradlew build` com Java 25. O JAR é gerado em
+`build/libs/bausarcanos-26.4.1-2.0.0.jar`. A suíte
+`./gradlew runGameTestServer` roda o Minecraft em Java 25. O ForgeGradle também
+precisa detectar uma instalação do Java 8 para configurar o lançador de testes.
+
+`python -B scripts/check_visual_invariants.py` verifica as texturas, os modelos,
+a geometria das tampas e a seleção das faces emissivas. O script usa Pillow
+12 e o histórico Git das versões aprovadas.
 
 ## Grade persistente e layout da Central Arcana na 1.2.3
 

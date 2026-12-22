@@ -5,12 +5,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -26,9 +26,7 @@ final class ArcaneTerminal extends BlockEntity {
 
     ArcaneInventory grid(UUID owner) {
         return grids.computeIfAbsent(owner, ignored -> {
-            var inventory = new ArcaneInventory(TerminalCraftingGrid.SIZE);
-            inventory.addListener(changed -> setChanged());
-            return inventory;
+            return new ArcaneInventory(TerminalCraftingGrid.SIZE, this::setChanged);
         });
     }
 
@@ -41,28 +39,30 @@ final class ArcaneTerminal extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
-        var saved = new ListTag();
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        var saved = output.childrenList(GRIDS);
         grids.forEach((owner, inventory) -> {
             if (inventory.isEmpty()) return;
-            var entry = new CompoundTag();
-            entry.putUUID(OWNER, owner);
+            var entry = saved.addChild();
+            entry.store(OWNER, UUIDUtil.CODEC, owner);
             ArcaneInventory.save(inventory, entry);
-            saved.add(entry);
         });
-        tag.put(GRIDS, saved);
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         grids.clear();
-        ListTag saved = tag.getList(GRIDS, Tag.TAG_COMPOUND);
-        for (int i = 0; i < saved.size(); i++) {
-            CompoundTag entry = saved.getCompound(i);
-            if (entry.hasUUID(OWNER)) ArcaneInventory.load(grid(entry.getUUID(OWNER)), entry);
+        for (ValueInput entry : input.childrenListOrEmpty(GRIDS)) {
+            entry.read(OWNER, UUIDUtil.CODEC).ifPresent(owner -> ArcaneInventory.load(grid(owner), entry));
         }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (level instanceof ServerLevel server) dropIngredients(server);
+        super.preRemoveSideEffects(pos, state);
     }
 
     void dropIngredients(ServerLevel level) {
@@ -70,7 +70,7 @@ final class ArcaneTerminal extends BlockEntity {
         // the removal can only see the emptied inventory it previously held.
         var contents = new ArrayList<>(grids.values());
         grids.clear();
-        boolean drops = level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
+        boolean drops = level.getGameRules().get(GameRules.BLOCK_DROPS);
         for (var inventory : contents) {
             if (drops) Containers.dropContents(level, worldPosition, inventory);
             inventory.clearContent();

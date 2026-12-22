@@ -1,14 +1,28 @@
-"""Run the Forge-overload regression without a client window (requires Gradle build cache)."""
+"""Run the Minecraft 26.4.1 cuboid model parser regression after a Gradle build."""
 from pathlib import Path
 import os
-import subprocess,tempfile
-GRADLE_HOME = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle"))
-p=Path(__file__).resolve().parents[1]
-forge=p/'build/fg_cache/net/minecraftforge/forge/1.19.2-43.5.0_mapped_official_1.19.2/forge-1.19.2-43.5.0_mapped_official_1.19.2.jar'
-libs=sorted((GRADLE_HOME/'caches/modules-2/files-2.1').rglob('*.jar'))
-libs+=sorted((GRADLE_HOME/'caches/forge_gradle/maven_downloader').rglob('*universal.jar'))
-cp=':'.join(map(str,[p/'build/classes/java/main',forge,*libs]))
-client=GRADLE_HOME/'caches/forge_gradle/minecraft_repo/versions/1.19.2/client.jar'
-with tempfile.TemporaryDirectory(prefix='arcane-visual-test-') as out:
-    subprocess.run(['java','--add-modules','jdk.compiler','-m','jdk.compiler/com.sun.tools.javac.Main','-cp',cp,'-d',out,str(p/'scripts/VerifyVisualModels.java')],check=True)
-    subprocess.run(['java','-cp',out+':'+cp,'br.com.petrick.bausarcanos.VerifyVisualModels',str(p),str(client)],check=True,cwd=out)
+import shutil
+import subprocess
+import tempfile
+
+project = Path(__file__).resolve().parents[1]
+gradle = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle'))
+properties = dict(line.split('=', 1) for line in (project / 'gradle.properties').read_text().splitlines()
+                  if '=' in line and not line.startswith('#'))
+target = properties['minecraft_version']
+forge_version = target + '-' + properties['forge_version']
+generated = project / '.gradle/mavenizer/repo/net/minecraftforge/forge' / forge_version
+forge = generated / f'forge-{forge_version}.jar'
+client = gradle / 'caches/minecraftforge/forgegradle/mavenizer/caches/minecraft_tasks' / target / 'client.jar'
+java_home = os.environ.get('JAVA_HOME')
+java = str(Path(java_home) / 'bin/java') if java_home else shutil.which('java')
+javac = str(Path(java_home) / 'bin/javac') if java_home else shutil.which('javac')
+for required in (forge, client):
+    if not required.is_file():
+        raise SystemExit(f'Build this branch before running the model test. Missing {required}')
+libs = sorted((gradle / 'caches/modules-2/files-2.1').rglob('*.jar'))
+classpath = os.pathsep.join(map(str, [project / 'build/sourceSets/main', forge, *libs]))
+with tempfile.TemporaryDirectory(prefix='arcane-visual-test-') as output:
+    subprocess.run([javac, '-cp', classpath, '-d', output, str(project / 'scripts/VerifyVisualModels.java')], check=True)
+    subprocess.run([java, '-cp', output + os.pathsep + classpath,
+                    'br.com.petrick.bausarcanos.VerifyVisualModels', str(project), str(client)], check=True)

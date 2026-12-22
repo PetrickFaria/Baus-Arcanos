@@ -251,7 +251,7 @@ def glowing_inlay(elements, tier):
             low[axis] = round(low[axis] + sign * .008, 4)
             high[axis] = round(high[axis] + sign * .008, 4)
             yield box(f"rune_{element['name']}_{direction}", low, high,
-                      {direction: {**face, 'texture': '#glow', 'emissivity': 15}})
+                      {direction: {**face, 'texture': '#glow'}}) | {'light_emission': 15}
 
 
 def resolved_model(tier, part):
@@ -260,9 +260,8 @@ def resolved_model(tier, part):
         return data
     inlay = list(glowing_inlay(data['elements'], tier))
     for element in data['elements']:
-        for face in element['faces'].values():
-            if face['texture'] == '#accent':
-                face['emissivity'] = 15
+        if all(face['texture'] == '#accent' for face in element['faces'].values()):
+            element['light_emission'] = 15
     if part == 'full':
         # Keep the cutout layer in the inventory and in both hand perspectives.
         data['render_type'] = 'minecraft:cutout'

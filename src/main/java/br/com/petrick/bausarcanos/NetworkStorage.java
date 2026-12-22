@@ -5,8 +5,8 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -19,12 +19,9 @@ final class NetworkStorage {
     record Group(Key key, ItemStack icon, long count) {}
     private record Snapshot(int capacity, long revision, List<Group> groups) {}
 
-    record Key(ResourceLocation id, CompoundTag data) {
+    record Key(Identifier id, DataComponentPatch data) {
         static Key of(ItemStack stack) {
-            // Full server data matters, including Forge capabilities and tags invisible to the client.
-            CompoundTag tag = copyWithCount(stack, 1).save(new CompoundTag());
-            tag.remove("Count");
-            return new Key(ForgeRegistries.ITEMS.getKey(stack.getItem()), tag);
+            return new Key(ForgeRegistries.ITEMS.getKey(stack.getItem()), stack.getComponentsPatch());
         }
     }
 
@@ -47,7 +44,7 @@ final class NetworkStorage {
             if (chest.isRemoved()) continue;
             Tier tier = chest.tier();
             SimpleContainer contents = tier == Tier.ENDER
-                ? EnderStorage.get(player.getServer()).inventory(player.getUUID(), chest.channel)
+                ? EnderStorage.get(((net.minecraft.server.level.ServerLevel) player.level()).getServer()).inventory(player.getUUID(), chest.channel)
                 : chest.local;
             if (seen.put(contents, true) == null) result.add(new Source(contents, tier.capacity()));
         }
@@ -165,7 +162,7 @@ final class NetworkStorage {
     }
 
     int withdrawToPlayer(Group item, int requested) {
-        return withdrawTo(item, requested, player.getInventory(), player.getInventory().items.size());
+        return withdrawTo(item, requested, player.getInventory(), player.getInventory().getNonEquipmentItems().size());
     }
 
     int withdrawTo(Group item, int requested, Container target, int slots) {
@@ -180,7 +177,7 @@ final class NetworkStorage {
             ItemStack leftover = copyWithCount(taken, count - inserted);
             int returned = deposit(leftover, leftover.getCount());
             leftover.shrink(returned);
-            if (!leftover.isEmpty()) player.getInventory().placeItemBackInInventory(leftover);
+            if (!leftover.isEmpty()) player.getInventory().placeItemBackInInventory(leftover, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         return inserted;
     }

@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraftforge.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -15,19 +15,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestNamespace;
+import net.minecraftforge.gametest.GameTestDontPrefix;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.GameType;
 import net.minecraftforge.registries.ForgeRegistries;
 import io.netty.buffer.Unpooled;
 
-@GameTestHolder(ArcaneMod.ID)
-@PrefixGameTestTemplate(false)
+@GameTestNamespace(ArcaneMod.ID)
+@GameTestDontPrefix
 public final class TerminalGameTests {
     private static final String ROOM = "network_empty";
     private static final BlockPos START = new BlockPos(4, 2, 6);
@@ -54,7 +58,7 @@ public final class TerminalGameTests {
     }
 
     private static Player player(GameTestHelper h, BlockPos terminal) {
-        Player player = h.makeMockPlayer();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(terminal.getX()+0.5, terminal.getY()+0.5, terminal.getZ()+0.5);
         return player;
     }
@@ -72,10 +76,10 @@ public final class TerminalGameTests {
 
     private static ArcaneTerminalMenu open(int id, Player player, BlockPos pos, ArcaneConnector connector) {
         return new ArcaneTerminalMenu(id, player.getInventory(),
-            (ArcaneTerminal) player.level.getBlockEntity(pos), connector);
+            (ArcaneTerminal) player.level().getBlockEntity(pos), connector);
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void topologyUsesFacesAndRadius(GameTestHelper h) {
         BlockPos p = h.absolutePos(START);
         ArcaneConnector c = connector(h, p, Direction.NORTH);
@@ -99,7 +103,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void terminalRequiresFrontAndDrops(GameTestHelper h) {
         BlockPos p = h.absolutePos(START);
         Direction front = Direction.EAST;
@@ -144,7 +148,7 @@ public final class TerminalGameTests {
         });
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void groupsExactStacksAndSorts(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest left = chest(h, s.connector.getBlockPos().west(), Tier.FERRO);
@@ -152,7 +156,7 @@ public final class TerminalGameTests {
         for (int i = 0; i < 24; i++) left.local.setItem(i, new ItemStack(Items.DIRT, 50));
         right.local.setItem(0, new ItemStack(Items.DIRT, 50));
         ItemStack named = new ItemStack(Items.DIRT, 9);
-        named.setHoverName(Component.literal("Terreno Arcano"));
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Terreno Arcano"));
         right.local.setItem(1, named);
         ItemStack damaged = new ItemStack(Items.IRON_PICKAXE);
         damaged.setDamageValue(10);
@@ -162,7 +166,7 @@ public final class TerminalGameTests {
         var page = s.menu.page();
         verify(h, page.size() == 5 && page.get(0).count() == 999 && page.get(1).count() == 251,
             "1250 items did not split into 999 and 251");
-        verify(h, page.get(2).group().icon().hasCustomHoverName(), "Named item merged into plain dirt");
+        verify(h, page.get(2).group().icon().has(DataComponents.CUSTOM_NAME), "Named item merged into plain dirt");
         verify(h, !page.get(3).group().key().equals(page.get(4).group().key()), "Damage data merged");
         s.menu.setView(s.player, "terreno", ArcaneTerminalMenu.ID_ASC, 0, new int[0]);
         verify(h, s.menu.page().size() == 1 && s.menu.page().get(0).count() == 9, "Search did not match the custom name");
@@ -173,7 +177,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void paginationAndPacketRoundTrip(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.NETHERITA);
@@ -188,7 +192,7 @@ public final class TerminalGameTests {
             "Scroll did not select the correct rows");
         s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_DESC, 0, new int[0]);
         verify(h, s.menu.page().get(0).group().icon().is(choices.get(57)), "Descending ID sort failed");
-        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         try {
             var entries = List.of(new TerminalPackets.ItemView(new ItemStack(Items.DIRT), 999));
             new TerminalPackets.Page(1, 12, 2, 5, 7, entries).encode(buf);
@@ -201,7 +205,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void twoViewersAndPartialTransfers(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
@@ -234,7 +238,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void shiftClickPrefersExistingStacks(GameTestHelper h) {
         Setup s = setup(h);
         BlockPos p = s.connector.getBlockPos();
@@ -246,13 +250,13 @@ public final class TerminalGameTests {
         verify(h, s.player.getInventory().getItem(9).isEmpty() && b.local.getItem(0).getCount() == 64
             && a.local.getItem(0).getCount() == 8, "Transfer used empty slots before existing equivalents");
         s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, true);
-        int received = s.player.getInventory().items.stream().filter(stack -> stack.is(Items.IRON_INGOT))
+        int received = s.player.getInventory().getNonEquipmentItems().stream().filter(stack -> stack.is(Items.IRON_INGOT))
             .mapToInt(ItemStack::getCount).sum();
         verify(h, received == 72 && a.local.isEmpty() && b.local.isEmpty(), "Shift withdraw did not conserve inventory");
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void enderChannelsStayPrivateAndDeduplicate(GameTestHelper h) {
         Setup s = setup(h);
         BlockPos p = s.connector.getBlockPos();
@@ -277,7 +281,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void reinstallAndPersistLargeStacks(GameTestHelper h) {
         Setup s = setup(h);
         BlockPos p = s.connector.getBlockPos();
@@ -285,7 +289,7 @@ public final class TerminalGameTests {
         chest.local.setItem(0, new ItemStack(Items.EMERALD));
         chest.local.getItem(0).setCount(300);
         chest.local.setChanged();
-        CompoundTag saved = chest.saveWithFullMetadata();
+        CompoundTag saved = chest.saveWithFullMetadata(h.getLevel().registryAccess());
         air(h, s.terminal);
         verify(h, !s.menu.stillValid(s.player) && chest.local.getItem(0).getCount() == 300,
             "Breaking the terminal changed storage");
@@ -294,7 +298,7 @@ public final class TerminalGameTests {
         h.getLevel().setBlock(s.terminal, ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         var menu = open(3, s.player, s.terminal, replacement);
         chest.local.clearContent();
-        chest.load(saved);
+        chest.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), saved));
         menu.broadcastChanges();
         verify(h, !s.menu.stillValid(s.player) && menu.stillValid(s.player) && menu.page().get(0).count() == 300,
             "Reloaded large stack or replaced connector was not restored safely");
@@ -309,7 +313,7 @@ public final class TerminalGameTests {
         setup.menu.getSlot(ArcaneTerminalMenu.CRAFT_START + cell).set(stack);
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void terminalCraftsAndReturnsOutputToNetwork(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.FERRO);
@@ -318,20 +322,20 @@ public final class TerminalGameTests {
         int result = ArcaneTerminalMenu.RESULT_SLOT;
         verify(h, s.menu.getSlot(result).getItem().is(Items.STICK)
             && s.menu.getSlot(result).getItem().getCount() == 4, "Vanilla stick output was not computed");
-        s.menu.clicked(result, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(result, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
         verify(h, s.menu.getCarried().is(Items.STICK) && s.menu.getCarried().getCount() == 4
             && craftItem(s, 0).getCount() == 2 && craftItem(s, 3).getCount() == 2, "Pickup did not consume one recipe");
         s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
         verify(h, s.menu.getCarried().isEmpty() && store.local.getItem(0).getCount() == 4, "Result deposit failed");
-        s.menu.clicked(result, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, s.player);
-        int sticks = s.player.getInventory().items.stream().filter(item -> item.is(Items.STICK))
+        s.menu.clicked(result, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, s.player);
+        int sticks = s.player.getInventory().getNonEquipmentItems().stream().filter(item -> item.is(Items.STICK))
             .mapToInt(ItemStack::getCount).sum();
         verify(h, sticks == 8 && craftItem(s, 0).isEmpty() && craftItem(s, 3).isEmpty()
             && s.menu.getSlot(result).getItem().isEmpty(), "Shift did not repeat crafting correctly");
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void craftingReturnsVanillaRemainders(GameTestHelper h) {
         Setup s = setup(h);
         for (int c = 0; c < 3; c++) {
@@ -341,7 +345,7 @@ public final class TerminalGameTests {
         setCraft(s, 3, new ItemStack(Items.SUGAR));
         setCraft(s, 4, new ItemStack(Items.EGG));
         setCraft(s, 5, new ItemStack(Items.SUGAR));
-        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
         verify(h, s.menu.getCarried().is(Items.CAKE), "Cake recipe did not craft");
         for (int c = 0; c < 3; c++) {
             verify(h, craftItem(s, c).is(Items.BUCKET) && craftItem(s, c).getCount() == 1,
@@ -351,7 +355,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void craftingGridsPersistAndStayPrivate(GameTestHelper h) {
         Setup s = setup(h);
         var chestPos = s.connector.getBlockPos().east();
@@ -362,7 +366,7 @@ public final class TerminalGameTests {
         setCraft(s, 0, new ItemStack(Items.OAK_PLANKS, 4));
         setCraft(s, 3, new ItemStack(Items.OAK_PLANKS, 2));
         ItemStack customized = new ItemStack(Items.BIRCH_PLANKS, 5);
-        customized.setHoverName(Component.literal("Private stack"));
+        customized.set(DataComponents.CUSTOM_NAME, Component.literal("Private stack"));
         other.getSlot(ArcaneTerminalMenu.CRAFT_START + 8).set(customized.copy());
         verify(h, other.getSlot(ArcaneTerminalMenu.CRAFT_START).getItem().isEmpty(), "Players share a crafting grid");
         verify(h, !s.menu.clickMenuButton(s.player, 1), "The removed clear action is still reachable");
@@ -374,7 +378,7 @@ public final class TerminalGameTests {
         air(h, chestPos);
         var before = (ArcaneTerminal) h.getLevel().getBlockEntity(s.terminal);
         var reloaded = new ArcaneTerminal(s.terminal, before.getBlockState());
-        reloaded.load(before.saveWithFullMetadata());
+        reloaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), before.saveWithFullMetadata(h.getLevel().registryAccess())));
         h.getLevel().setBlockEntity(reloaded);
 
         ArcaneTerminalMenu ownerReopened = open(3, s.player, s.terminal, s.connector);
@@ -398,12 +402,12 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void breakingPanelDropsPrivateGridsOnce(GameTestHelper h) {
         checkPrivateGridDrops(h, false);
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void breakingConnectorDropsPrivateGridsOnce(GameTestHelper h) {
         checkPrivateGridDrops(h, true);
     }
@@ -420,7 +424,7 @@ public final class TerminalGameTests {
 
         h.getLevel().destroyBlock(breakConnector ? s.connector.getBlockPos() : s.terminal, true);
         verify(h, !s.menu.stillValid(s.player), "Removed panel accepted changes from an open menu");
-        s.menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
         s.menu.removed(s.player);
         var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(2));
         int planks = drops.stream().filter(e -> e.getItem().is(Items.OAK_PLANKS)).mapToInt(e -> e.getItem().getCount()).sum();
@@ -430,24 +434,24 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID, batch = "terminalBlockDropsRule")
+    @GameTest(structure = ROOM)
     public static void breakingPanelRespectsBlockDropsRule(GameTestHelper h) {
         Setup s = setup(h);
         setCraft(s, 1, new ItemStack(Items.IRON_INGOT, 9));
-        var rule = h.getLevel().getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
-        boolean old = rule.get();
+        var rules = h.getLevel().getGameRules();
+        boolean old = rules.get(GameRules.BLOCK_DROPS);
         try {
-            rule.set(false, h.getLevel().getServer());
+            rules.set(GameRules.BLOCK_DROPS, false, h.getLevel().getServer());
             h.getLevel().destroyBlock(s.terminal, true);
         } finally {
-            rule.set(old, h.getLevel().getServer());
+            rules.set(GameRules.BLOCK_DROPS, old, h.getLevel().getServer());
         }
         verify(h, h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(2)).isEmpty()
             && craftItem(s, 1).isEmpty(), "Ingredient drops ignored the world's block drops rule");
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void manualCraftUsesNetworkAndPlayerItems(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
@@ -456,19 +460,19 @@ public final class TerminalGameTests {
         s.menu.broadcastChanges();
         s.menu.clickVirtual(s.player, s.menu.revision(), 0, 1, true);
         int hotbar = ArcaneTerminalMenu.PLAYER_START + 27;
-        s.menu.clicked(hotbar, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
-        s.menu.clicked(ArcaneTerminalMenu.CRAFT_START + 3, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(hotbar, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.CRAFT_START + 3, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
         verify(h, craftItem(s, 0).is(Items.OAK_PLANKS) && craftItem(s, 3).is(Items.BIRCH_PLANKS)
             && store.local.isEmpty() && s.player.getInventory().getItem(0).isEmpty(),
             "Ingredients did not move from both inventories");
-        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
         verify(h, s.menu.getCarried().is(Items.STICK) && s.menu.getCarried().getCount() == 4
             && craftItem(s, 0).getCount() == 2 && craftItem(s, 3).getCount() == 2,
             "The native crafting grid did not consume one ingredient from each stack");
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void shiftRightPopulatesCraftingAndFullResultStays(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h,s.connector.getBlockPos().east(),Tier.VAZIO);
@@ -485,7 +489,7 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = ROOM)
     public static void newRecipesMatchSpecifiedPatterns(GameTestHelper h) {
         Setup s = setup(h);
         var gem = Tier.BASE.gem();

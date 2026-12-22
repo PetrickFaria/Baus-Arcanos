@@ -1,11 +1,9 @@
 pluginManagement {
     repositories {
+        maven { url = 'https://maven.minecraftforge.net' }
         gradlePluginPortal()
-        maven {
-            name = 'MinecraftForge'
-            url = 'https://maven.minecraftforge.net/'
-        }
+        mavenCentral()
     }
 }
 
-rootProject.name = "baus-arcanos"
+rootProject.name = 'bausarcanos'

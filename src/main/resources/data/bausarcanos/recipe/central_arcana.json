@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PAP",
+    "PTP",
+    "PCP"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "A": "bausarcanos:gema_ametista",
+    "T": "minecraft:crafting_table",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "bausarcanos:central_arcana"
+  }
+}

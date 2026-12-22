@@ -506,10 +506,10 @@
             8.0,
             6.0,
             12.0
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_south_south",
@@ -531,10 +531,10 @@
             8.0,
             6.0,
             12.0
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_west_west",
@@ -556,10 +556,10 @@
             8.0,
             14.0,
             12.0
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     },
     {
       "name": "rune_east_east",
@@ -581,10 +581,10 @@
             8.0,
             14.0,
             12.0
-          ],
-          "emissivity": 15
+          ]
         }
-      }
+      },
+      "light_emission": 15
     }
   ]
 }

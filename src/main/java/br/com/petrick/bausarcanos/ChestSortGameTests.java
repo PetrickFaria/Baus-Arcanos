@@ -1,6 +1,6 @@
 package br.com.petrick.bausarcanos;
 
-import net.minecraft.gametest.framework.GameTest;
+import net.minecraftforge.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -11,17 +11,21 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestNamespace;
+import net.minecraftforge.gametest.GameTestDontPrefix;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.GameType;
 
-@GameTestHolder(ArcaneMod.ID)
-@PrefixGameTestTemplate(false)
+@GameTestNamespace(ArcaneMod.ID)
+@GameTestDontPrefix
 public final class ChestSortGameTests {
-    @GameTest(template = "empty", templateNamespace = ArcaneMod.ID)
+    @GameTest(structure = "empty")
     public static void chestMenuContract(GameTestHelper test) throws ReflectiveOperationException {
-        boolean stackpack = ModList.get().isLoaded("stackpack");
+        boolean stackpack = ModList.isLoaded("stackpack");
         BlockPos pos = test.absolutePos(new BlockPos(1, 1, 1));
-        Player player = test.makeMockPlayer();
+        Player player = test.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 
         for (Tier tier : Tier.values()) {
@@ -74,7 +78,7 @@ public final class ChestSortGameTests {
         check(test, topRight.invoke(null, menu, player) == menu.getSlot(8), "Stackpack did not recognize " + menu.tier());
         Container inventory = menu.storage();
         if (menu.tier() == Tier.ENDER) {
-            var other = EnderStorage.get(player.getServer()).inventory(player.getUUID(), 2);
+            var other = EnderStorage.get(((net.minecraft.server.level.ServerLevel) player.level()).getServer()).inventory(player.getUUID(), 2);
             other.setItem(0, new ItemStack(Items.GOLD_INGOT, 9));
             check(test, menu.clickMenuButton(player, 1), "Could not change Ender channel");
             check(test, menu.storage() == other, "Wrong private Ender channel");
@@ -86,7 +90,7 @@ public final class ChestSortGameTests {
         inventory.setItem(0, new ItemStack(Items.DIRT, 30));
         inventory.setItem(last, new ItemStack(Items.DIRT, 35));
         ItemStack named = new ItemStack(Items.DIRT, 5);
-        named.setHoverName(Component.literal("Marca"));
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Marca"));
         inventory.setItem(4, named);
         player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 2));
 
@@ -97,7 +101,7 @@ public final class ChestSortGameTests {
         for (int i = 0; i <= last; i++) {
             ItemStack stack = inventory.getItem(i);
             if (!stack.is(Items.DIRT)) continue;
-            if (stack.hasCustomHoverName()) tagged += stack.getCount();
+            if (stack.has(DataComponents.CUSTOM_NAME)) tagged += stack.getCount();
             else {
                 total += stack.getCount();
                 largest = Math.max(largest, stack.getCount());
@@ -108,7 +112,7 @@ public final class ChestSortGameTests {
         check(test, player.getInventory().getItem(0).is(Items.DIAMOND)
             && player.getInventory().getItem(0).getCount() == 2, "Sort changed the player inventory");
         if (menu.tier() == Tier.ENDER) {
-            var other = EnderStorage.get(player.getServer()).inventory(player.getUUID(), 2);
+            var other = EnderStorage.get(((net.minecraft.server.level.ServerLevel) player.level()).getServer()).inventory(player.getUUID(), 2);
             check(test, other.getItem(0).is(Items.GOLD_INGOT) && other.getItem(0).getCount() == 9,
                 "Sort changed a channel other than the selected channel");
         }
