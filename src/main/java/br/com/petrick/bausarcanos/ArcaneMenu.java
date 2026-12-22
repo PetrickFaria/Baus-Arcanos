@@ -1,5 +1,6 @@
 package br.com.petrick.bausarcanos;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
  public final BlockPos pos; public final Inventory playerInv;public final ArcaneChest chest;
  private final SimpleContainer dummy=new SimpleContainer(135),gem=new SimpleContainer(1);
  private final ContainerData data;
+ private boolean applyingServerSnapshot;
  private int scroll=0,viewport=9;
  public static ArcaneMenu client(int id,Inventory inv,FriendlyByteBuf b){return create(id,inv,b.readBlockPos(),b.readInt(),b.readInt(),null);}
  public ArcaneMenu(int id,Inventory inv,ArcaneChest c){this(id,inv,c.getBlockPos(),c.tier().ordinal(),c.channel,c);c.open();}
@@ -62,6 +64,24 @@ public class ArcaneMenu extends AbstractContainerMenu {
  public int height(){return inventoryY()+82+(tier()==Tier.ENDER?32:0);}
  public void layout(){int y=inventoryY();for(int i=0;i<36;i++)slots.get(PLAYER+i).y=i<27?y+i/9*18:y+58;}
  public void setData(int id,int value){super.setData(id,value);layout();}
+ @Override
+ public void initializeContents(int stateId, List<ItemStack> items, ItemStack carried) {
+  applyingServerSnapshot = true;
+  try {
+   super.initializeContents(stateId, items, carried);
+  } finally {
+   applyingServerSnapshot = false;
+  }
+ }
+ @Override
+ public void setItem(int slot, int stateId, ItemStack stack) {
+  applyingServerSnapshot = true;
+  try {
+   super.setItem(slot, stateId, stack);
+  } finally {
+   applyingServerSnapshot = false;
+  }
+ }
  protected final Container storage(){if(chest==null)return dummy;return chest.tier()==Tier.ENDER?EnderStorage.get(((net.minecraft.server.level.ServerLevel) playerInv.player.level()).getServer()).inventory(playerInv.player.getUUID(),chest.channel):chest.local;}
  private class ViewSlot extends Slot {
   final int view;
@@ -71,7 +91,19 @@ public class ArcaneMenu extends AbstractContainerMenu {
   public boolean mayPlace(ItemStack s){return isActive()&&actual()<tier().capacity();}
   public boolean mayPickup(Player p){return isActive();}
   public ItemStack getItem(){return isActive()?storage().getItem(chest==null?view:actual()):ItemStack.EMPTY;}
-  public void set(ItemStack s){if(chest==null)dummy.setItem(view,s);else if(isActive())storage().setItem(actual(),s);setChanged();}
+  public void set(ItemStack stack) {
+   if (chest == null) {
+    if (applyingServerSnapshot) {
+     // The server may already hold a legacy stack above today's insertion limit.
+     dummy.getItems().set(view, stack.copy());
+    } else {
+     dummy.setItem(view, stack);
+    }
+   } else if (isActive()) {
+    storage().setItem(actual(), stack);
+   }
+   setChanged();
+  }
   public ItemStack remove(int count){return isActive()?storage().removeItem(actual(),count):ItemStack.EMPTY;}
   public void setChanged(){storage().setChanged();}
  }

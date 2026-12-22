@@ -1,4 +1,5 @@
 package br.com.petrick.bausarcanos;
+import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.*;
 import net.minecraftforge.gametest.GameTest;
 import net.minecraftforge.gametest.GameTestNamespace;
@@ -9,8 +10,12 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.*;
 @GameTestNamespace(ArcaneMod.ID)
 @GameTestDontPrefix
@@ -28,6 +33,47 @@ public class ArcaneGameTests {
  public static void enderChannelsPersist(GameTestHelper h){EnderStorage d=new EnderStorage();var owner=java.util.UUID.randomUUID();var other=java.util.UUID.randomUUID();d.inventory(owner,1).setItem(80,new ItemStack(Items.EMERALD,23));check(h,d.inventory(owner,1)==d.inventory(owner,1),"Same owner/channel must share");check(h,d.inventory(owner,2).isEmpty()&&d.inventory(other,1).isEmpty(),"Channels and owners must be isolated");var ops=h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);EnderStorage copy=EnderStorage.CODEC.parse(ops,EnderStorage.CODEC.encodeStart(ops,d).getOrThrow()).getOrThrow();check(h,copy.inventory(owner,1).getItem(80).getCount()==23,"Last slot must survive save/load");h.succeed();}
  @GameTest(structure = "empty")
  public static void scrollLastRow(GameTestHelper h){ArcaneChest c=place(h,Tier.NETHERITA);Player p=h.makeMockPlayer(GameType.SURVIVAL);p.setPos(c.getBlockPos().getX()+.5,c.getBlockPos().getY()+.5,c.getBlockPos().getZ()+.5);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);check(h,m.clickMenuButton(p,106),"Scroll packet refused");m.slots.get(80).set(new ItemStack(Items.GOLD_INGOT,64));check(h,c.local.getItem(134).getCount()==64,"Last visible slot must map to storage slot 134");m.removed(p);h.succeed();}
+
+ @GameTest(structure = "empty")
+ public static void legacyCountSurvivesMenuSync(GameTestHelper h) {
+  ArcaneChest chest = place(h, Tier.NETHERITA);
+  Player player = h.makeMockPlayer(GameType.SURVIVAL);
+  ArcaneInventory.restore(chest.local, 0, new ItemStack(Items.IRON_INGOT), 300);
+  chest.local.setItem(1, new ItemStack(Items.GOLD_INGOT, 23));
+  ArcaneMenu server = new ArcaneMenu(1, player.getInventory(), chest);
+  ArcaneMenu client = new ArcaneMenu(1, player.getInventory(), chest.getBlockPos(), Tier.NETHERITA.ordinal(), 1, null);
+  var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+  try {
+   var snapshot = new ClientboundContainerSetContentPacket(1, 1,
+       server.slots.stream().map(Slot::getItem).toList(), ItemStack.EMPTY);
+   ClientboundContainerSetContentPacket.STREAM_CODEC.encode(buffer, snapshot);
+   var received = ClientboundContainerSetContentPacket.STREAM_CODEC.decode(buffer);
+   client.initializeContents(received.stateId(), received.items(), received.carriedItem());
+   check(h, client.getSlot(0).getItem().getCount() == 300, "Opening the chest must display all 300 ingots");
+   check(h, client.getSlot(1).getItem().getCount() == 23, "Normal stacks must keep their counts");
+   check(h, chest.local.getItem(0).getCount() == 300, "Synchronizing the menu must not change the stored stack");
+
+   buffer.clear();
+   ItemStack updated = chest.local.getItem(0).copyWithCount(236);
+   var update = new ClientboundContainerSetSlotPacket(1, 2, 0, updated);
+   ClientboundContainerSetSlotPacket.STREAM_CODEC.encode(buffer, update);
+   var receivedUpdate = ClientboundContainerSetSlotPacket.STREAM_CODEC.decode(buffer);
+   client.setItem(receivedUpdate.getSlot(), receivedUpdate.getStateId(), receivedUpdate.getItem());
+   check(h, client.getSlot(0).getItem().getCount() == 236, "Slot updates must preserve counts above the insertion limit");
+   client.setItem(0, 3, ItemStack.EMPTY);
+   check(h, client.getSlot(0).getItem().isEmpty(), "Empty slot updates must clear the displayed stack");
+
+   int limit = updated.getMaxStackSize();
+   client.getSlot(0).set(updated.copy());
+   server.getSlot(1).set(updated.copy());
+   check(h, client.getSlot(0).getItem().getCount() == limit && chest.local.getItem(1).getCount() == limit,
+       "Ordinary slot writes must still apply the insertion limit");
+  } finally {
+   buffer.release();
+   server.removed(player);
+  }
+  h.succeed();
+ }
 
  @GameTest(structure = "empty")
  public static void lightVariantsAndGemChanges(GameTestHelper h){
