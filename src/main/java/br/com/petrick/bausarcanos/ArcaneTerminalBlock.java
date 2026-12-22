@@ -3,6 +3,7 @@ package br.com.petrick.bausarcanos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -14,6 +15,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -27,8 +30,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.network.NetworkHooks;
 
-final class ArcaneTerminalBlock extends HorizontalDirectionalBlock {
-    private static final double INSET = 0.8;
+final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements EntityBlock {
+    private static final double INSET = 1.16;
     private static final double EDGE = 16 - INSET;
     private static final VoxelShape NORTH = box(INSET, INSET, 14.4, EDGE, EDGE, 16);
     private static final VoxelShape EAST = box(0, INSET, INSET, 1.6, EDGE, EDGE);
@@ -90,14 +93,29 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ArcaneTerminal(pos, state);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level instanceof ServerLevel server
+            && level.getBlockEntity(pos) instanceof ArcaneTerminal terminal) {
+            terminal.dropIngredients(server);
+        }
+        super.onRemove(state, level, pos, next, moving);
+    }
+
+    @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
                                  InteractionHand hand, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
             BlockPos support = pos.relative(state.getValue(FACING).getOpposite());
             if (level.hasChunkAt(support) && canSurvive(state, level, pos)
-                && level.getBlockEntity(support) instanceof ArcaneConnector connector) {
+                && level.getBlockEntity(support) instanceof ArcaneConnector connector
+                && level.getBlockEntity(pos) instanceof ArcaneTerminal terminal) {
                 NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
-                    (id, inv, ignored) -> new ArcaneTerminalMenu(id, inv, pos, connector),
+                    (id, inv, ignored) -> new ArcaneTerminalMenu(id, inv, terminal, connector),
                     Component.translatable("block.bausarcanos.central_arcana")), pos);
             }
         }

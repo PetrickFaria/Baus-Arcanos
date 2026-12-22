@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -66,7 +67,12 @@ public final class TerminalGameTests {
         BlockPos terminal = origin.north();
         h.getLevel().setBlock(terminal, ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
         Player player = player(h, terminal);
-        return new Setup(connector, terminal, player, new ArcaneTerminalMenu(1, player.getInventory(), terminal, connector));
+        return new Setup(connector, terminal, player, open(1, player, terminal, connector));
+    }
+
+    private static ArcaneTerminalMenu open(int id, Player player, BlockPos pos, ArcaneConnector connector) {
+        return new ArcaneTerminalMenu(id, player.getInventory(),
+            (ArcaneTerminal) player.level.getBlockEntity(pos), connector);
     }
 
     @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
@@ -113,12 +119,12 @@ public final class TerminalGameTests {
             var bounds = oriented.getShape(h.getLevel(), p).bounds();
             var collision = oriented.getCollisionShape(h.getLevel(), p).bounds();
             boolean xFace = facing.getAxis() == Direction.Axis.X;
-            verify(h, bounds.equals(collision) && Math.abs(bounds.getYsize() - .9) < 1e-6
-                && Math.abs(bounds.minY - .05) < 1e-6 && Math.abs(bounds.maxY - .95) < 1e-6
+            verify(h, bounds.equals(collision) && Math.abs(bounds.getYsize() - .855) < 1e-6
+                && Math.abs(bounds.minY - .0725) < 1e-6 && Math.abs(bounds.maxY - .9275) < 1e-6
                 && Math.abs((xFace ? bounds.getXsize() : bounds.getZsize()) - .1) < 1e-6
-                && Math.abs((xFace ? bounds.minZ : bounds.minX) - .05) < 1e-6
-                && Math.abs((xFace ? bounds.maxZ : bounds.maxX) - .95) < 1e-6,
-                "Panel selection and collision must match the centered 14.4 × 14.4 × 1.6 model at " + facing);
+                && Math.abs((xFace ? bounds.minZ : bounds.minX) - .0725) < 1e-6
+                && Math.abs((xFace ? bounds.maxZ : bounds.maxX) - .9275) < 1e-6,
+                "Panel selection and collision must match the centered 13.68 × 13.68 × 1.6 model at " + facing);
         }
         var north = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, Direction.NORTH);
         verify(h, !north.canSurvive(h.getLevel(),p.west(2)), "Panel survived in air");
@@ -199,7 +205,7 @@ public final class TerminalGameTests {
         ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
         c.local.setItem(0, new ItemStack(Items.DIRT, 50));
         Player other = player(h, s.terminal);
-        var second = new ArcaneTerminalMenu(2, other.getInventory(), s.terminal, s.connector);
+        var second = open(2, other, s.terminal, s.connector);
         s.menu.broadcastChanges();
         second.broadcastChanges();
 
@@ -259,7 +265,7 @@ public final class TerminalGameTests {
         verify(h, s.menu.inventoryCount() == 2 && s.menu.page().get(0).count() == 75,
             "Same-channel Ender chests counted twice");
         Player other = player(h, s.terminal);
-        var privateMenu = new ArcaneTerminalMenu(2, other.getInventory(), s.terminal, s.connector);
+        var privateMenu = open(2, other, s.terminal, s.connector);
         privateMenu.broadcastChanges();
         verify(h, privateMenu.page().isEmpty(), "Other player's Ender contents leaked");
         second.channel = 3;
@@ -284,7 +290,7 @@ public final class TerminalGameTests {
         air(h, p);
         ArcaneConnector replacement = connector(h, p, Direction.NORTH);
         h.getLevel().setBlock(s.terminal, ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState(), Block.UPDATE_ALL);
-        var menu = new ArcaneTerminalMenu(3, s.player.getInventory(), s.terminal, replacement);
+        var menu = open(3, s.player, s.terminal, replacement);
         chest.local.clearContent();
         chest.load(saved);
         menu.broadcastChanges();
@@ -344,43 +350,98 @@ public final class TerminalGameTests {
     }
 
     @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
-    public static void clearFillsNetworkThenPlayerAndRetainsRest(GameTestHelper h) {
+    public static void craftingGridsPersistAndStayPrivate(GameTestHelper h) {
         Setup s = setup(h);
-        ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
-        var inventory = s.player.getInventory();
-        int chestLimit = Math.min(store.local.getMaxStackSize(), Items.DIRT.getMaxStackSize());
-        int playerLimit = Math.min(inventory.getMaxStackSize(), Items.DIRT.getMaxStackSize());
-        for (int i = 0; i < 9; i++) store.local.setItem(i,new ItemStack(Items.STONE,chestLimit));
-        store.local.setItem(8,new ItemStack(Items.DIRT,chestLimit-1));
-        for (int slot = 0; slot < 36; slot++) inventory.setItem(slot,new ItemStack(Items.COBBLESTONE,playerLimit));
-        inventory.setItem(0,new ItemStack(Items.DIRT,playerLimit-1));
-        setCraft(s, 2, new ItemStack(Items.DIRT,5));
-        verify(h, s.menu.clickMenuButton(s.player, ArcaneTerminalMenu.CLEAR_BUTTON), "Clear request rejected");
-        verify(h, store.local.getItem(8).getCount()==chestLimit && inventory.getItem(0).getCount()==playerLimit
-            && craftItem(s,2).getCount()==3,"Clear did not conserve overflow in the grid");
-        int received = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(3)).size();
-        verify(h, received==0,"Clear action dropped items");
+        var chestPos = s.connector.getBlockPos().east();
+        ArcaneChest chest = chest(h, chestPos, Tier.VAZIO);
+        Player neighbor = player(h, s.terminal);
+        ArcaneTerminalMenu other = open(2, neighbor, s.terminal, s.connector);
+
+        setCraft(s, 0, new ItemStack(Items.OAK_PLANKS, 4));
+        setCraft(s, 3, new ItemStack(Items.OAK_PLANKS, 2));
+        ItemStack customized = new ItemStack(Items.BIRCH_PLANKS, 5);
+        customized.setHoverName(Component.literal("Private stack"));
+        other.getSlot(ArcaneTerminalMenu.CRAFT_START + 8).set(customized.copy());
+        verify(h, other.getSlot(ArcaneTerminalMenu.CRAFT_START).getItem().isEmpty(), "Players share a crafting grid");
+        verify(h, !s.menu.clickMenuButton(s.player, 1), "The removed clear action is still reachable");
+        s.menu.removed(s.player);
+        other.removed(neighbor);
+        verify(h, chest.local.isEmpty() && s.player.getInventory().isEmpty() && neighbor.getInventory().isEmpty(),
+            "Closing a grid moved ingredients out of storage");
+
+        air(h, chestPos);
+        var before = (ArcaneTerminal) h.getLevel().getBlockEntity(s.terminal);
+        var reloaded = new ArcaneTerminal(s.terminal, before.getBlockState());
+        reloaded.load(before.saveWithFullMetadata());
+        h.getLevel().setBlockEntity(reloaded);
+
+        ArcaneTerminalMenu ownerReopened = open(3, s.player, s.terminal, s.connector);
+        ArcaneTerminalMenu neighborReopened = open(4, neighbor, s.terminal, s.connector);
+        verify(h, ownerReopened.getSlot(1).getItem().is(Items.OAK_PLANKS)
+                && ownerReopened.getSlot(1).getItem().getCount() == 4
+                && ownerReopened.getSlot(4).getItem().getCount() == 2
+                && ownerReopened.getSlot(0).getItem().is(Items.STICK)
+                && ownerReopened.getSlot(9).getItem().isEmpty(),
+            "Reload did not restore the owner's recipe and slot counts");
+        verify(h, ItemStack.matches(customized, neighborReopened.getSlot(9).getItem()),
+            "Reload did not restore the second player's exact stack");
+        ownerReopened.broadcastChanges();
+        verify(h, ownerReopened.page().isEmpty(), "Private ingredients leaked into the network");
+
+        BlockPos secondPos = s.terminal.above(3);
+        var secondConnector = connector(h, secondPos.south(), Direction.NORTH);
+        h.getLevel().setBlockAndUpdate(secondPos, ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState());
+        verify(h, open(5, s.player, secondPos, secondConnector).getSlot(1).getItem().isEmpty(),
+            "The same player's ingredients leaked to another terminal");
         h.succeed();
     }
 
     @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
-    public static void craftingSessionsAndClosingAreIndependent(GameTestHelper h) {
+    public static void breakingPanelDropsPrivateGridsOnce(GameTestHelper h) {
+        checkPrivateGridDrops(h, false);
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void breakingConnectorDropsPrivateGridsOnce(GameTestHelper h) {
+        checkPrivateGridDrops(h, true);
+    }
+
+    private static void checkPrivateGridDrops(GameTestHelper h, boolean breakConnector) {
         Setup s = setup(h);
-        ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
         Player neighbor = player(h, s.terminal);
-        ArcaneTerminalMenu other = new ArcaneTerminalMenu(2, neighbor.getInventory(), s.terminal, s.connector);
-        setCraft(s, 0, new ItemStack(Items.OAK_PLANKS, 4));
-        other.getSlot(ArcaneTerminalMenu.CRAFT_START+8).set(new ItemStack(Items.BIRCH_PLANKS, 2));
-        verify(h, other.getSlot(ArcaneTerminalMenu.CRAFT_START).getItem().isEmpty(), "Craft grid leaked across players");
-        s.menu.removed(s.player);
-        verify(h, store.local.getItem(0).getCount()==4 && craftItem(s,0).isEmpty()
-            && other.getSlot(ArcaneTerminalMenu.CRAFT_START+8).getItem().getCount()==2,
-            "Closing one menu changed the other grid");
-        air(h,s.terminal);
+        var other = open(2, neighbor, s.terminal, s.connector);
+        other.getSlot(ArcaneTerminalMenu.CRAFT_START + 8).set(new ItemStack(Items.IRON_INGOT, 13));
         other.removed(neighbor);
-        int returned = neighbor.getInventory().items.stream().filter(stack -> stack.is(Items.BIRCH_PLANKS))
-            .mapToInt(ItemStack::getCount).sum();
-        verify(h, returned == 2, "Closing an invalidated menu lost ingredients");
+        setCraft(s, 0, new ItemStack(Items.OAK_PLANKS, 5));
+        setCraft(s, 3, new ItemStack(Items.OAK_PLANKS, 3));
+        verify(h, s.menu.getSlot(0).getItem().is(Items.STICK), "Missing recipe before breaking the block");
+
+        h.getLevel().destroyBlock(breakConnector ? s.connector.getBlockPos() : s.terminal, true);
+        verify(h, !s.menu.stillValid(s.player), "Removed panel accepted changes from an open menu");
+        s.menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.removed(s.player);
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(2));
+        int planks = drops.stream().filter(e -> e.getItem().is(Items.OAK_PLANKS)).mapToInt(e -> e.getItem().getCount()).sum();
+        int iron = drops.stream().filter(e -> e.getItem().is(Items.IRON_INGOT)).mapToInt(e -> e.getItem().getCount()).sum();
+        verify(h, planks == 8 && iron == 13 && s.player.getInventory().isEmpty(),
+            "Expected exactly one drop of every online and offline ingredient stack");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void breakingPanelRespectsBlockDropsRule(GameTestHelper h) {
+        Setup s = setup(h);
+        setCraft(s, 1, new ItemStack(Items.IRON_INGOT, 9));
+        var rule = h.getLevel().getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS);
+        boolean old = rule.get();
+        try {
+            rule.set(false, h.getLevel().getServer());
+            h.getLevel().destroyBlock(s.terminal, true);
+        } finally {
+            rule.set(old, h.getLevel().getServer());
+        }
+        verify(h, h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(2)).isEmpty()
+            && craftItem(s, 1).isEmpty(), "Ingredient drops ignored the world's block drops rule");
         h.succeed();
     }
 

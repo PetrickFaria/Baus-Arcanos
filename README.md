@@ -1,7 +1,22 @@
-# Baús Arcanos — 1.2.2
+# Baús Arcanos — 1.2.3
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Grade persistente e layout da Central Arcana na 1.2.3
+
+A Central mostra o armazenamento à esquerda, a fabricação à direita e o
+inventário centralizado abaixo. Os slots usam o tamanho vanilla nas escalas
+de GUI que o Minecraft oferece por padrão. Os botões de ID e quantidade
+mantêm as duas direções de ordenação.
+
+Cada jogador tem uma grade por Central Arcana. Os ingredientes ficam nos
+slots em que foram deixados, inclusive ao sair do mundo. Retire-os manualmente
+ou use-os em uma receita. Se a Central ou seu Conector for destruído, os
+ingredientes de todas as grades caem conforme a regra de drops do mundo.
+
+O painel instalado mede 13,68 × 13,68 × 1,6 unidades. As ametistas do Conector
+têm facetas mais definidas e uma máscara emissiva própria.
 
 ## Iluminação e Central Arcana na 1.2.2
 
@@ -57,10 +72,6 @@ Minecraft. Retire ingredientes com o cursor ou use Shift + clique direito no
 estoque para preencher a grade. Clique no resultado para pegá-lo no cursor e
 depositá-lo na rede. Shift + clique no resultado fabrica enquanto houver
 ingredientes e espaço no inventário do jogador.
-
-O botão **X** devolve os ingredientes primeiro à rede e depois ao inventário.
-Se ambos estiverem cheios, o excedente fica na grade. Ao fechar a Central,
-o mecanismo de devolução do jogo cuida dos itens restantes.
 
 Pesquise por ID ou pelo nome do item. Clique em **ID** ou **Qtd** para escolher
 o critério de ordenação e clique de novo para inverter a ordem. Use a roda ou
@@ -236,7 +247,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.2.2.jar`.
+O JAR fica em `build/libs/bausarcanos-1.2.3.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 

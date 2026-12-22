@@ -14,7 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
@@ -34,17 +33,18 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
     static final int SLOT_DISPLAY_LIMIT = 999;
     static final int GRID_X = 16;
     static final int GRID_Y = 43;
-    static final int CRAFT_X = 48;
-    static final int CRAFT_Y = 151;
-    static final int RESULT_X = 138;
-    static final int RESULT_Y = 169;
-    static final int INVENTORY_Y = 217;
-    static final int HOTBAR_Y = 275;
-    static final int HEIGHT = 298;
+    static final int CRAFT_X = 208;
+    static final int CRAFT_Y = GRID_Y + 18;
+    static final int RESULT_X = 284;
+    static final int RESULT_Y = CRAFT_Y + 18;
+    static final int WIDTH = 308;
+    static final int HEIGHT = 232;
+    static final int INVENTORY_X = (WIDTH - COLUMNS * 18) / 2 + 1;
+    static final int INVENTORY_Y = 151;
+    static final int HOTBAR_Y = INVENTORY_Y + 58;
     static final int RESULT_SLOT = 0;
     static final int CRAFT_START = 1;
     static final int PLAYER_START = 10;
-    static final int CLEAR_BUTTON = 1;
     static final int QUERY_LIMIT = 48;
     static final int ID_ASC = 0;
     static final int ID_DESC = 1;
@@ -56,8 +56,9 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
     private final Inventory inventory;
     private final BlockPos pos;
     private final ArcaneConnector connector;
+    private final ArcaneTerminal terminal;
     private final NetworkStorage storage;
-    private final CraftingContainer craft = new CraftingContainer(this, 3, 3);
+    private final TerminalCraftingGrid craft;
     private final ResultContainer result = new ResultContainer();
     private boolean bulkCraft;
     private boolean bulkTransfer;
@@ -78,14 +79,23 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
     private boolean pageDirty = true;
 
     static ArcaneTerminalMenu client(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        return new ArcaneTerminalMenu(id, inventory, buffer.readBlockPos(), null);
+        return new ArcaneTerminalMenu(id, inventory, buffer.readBlockPos(), null, null);
     }
 
-    ArcaneTerminalMenu(int id, Inventory inventory, BlockPos pos, ArcaneConnector connector) {
+    ArcaneTerminalMenu(int id, Inventory inventory, ArcaneTerminal terminal, ArcaneConnector connector) {
+        this(id, inventory, terminal.getBlockPos(), terminal, connector);
+    }
+
+    private ArcaneTerminalMenu(int id, Inventory inventory, BlockPos pos, ArcaneTerminal terminal,
+                               ArcaneConnector connector) {
         super(ArcaneMod.TERMINAL_MENU.get(), id);
         this.pos = pos.immutable();
         this.inventory = inventory;
         this.connector = connector;
+        this.terminal = terminal;
+        var ingredients = terminal == null ? new ArcaneInventory(TerminalCraftingGrid.SIZE)
+            : terminal.grid(inventory.player.getUUID());
+        this.craft = new TerminalCraftingGrid(this, ingredients);
         this.storage = connector == null ? null : new NetworkStorage(connector, inventory.player);
         addSlot(new ResultSlot(inventory.player, craft, result, 0, RESULT_X, RESULT_Y));
         for (int r = 0; r < 3; r++) {
@@ -95,21 +105,24 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < COLUMNS; c++) {
                 addSlot(new Slot(inventory, COLUMNS + r * COLUMNS + c,
-                    GRID_X + c * 18, INVENTORY_Y + r * 18));
+                    INVENTORY_X + c * 18, INVENTORY_Y + r * 18));
             }
         }
         for (int c = 0; c < COLUMNS; c++) {
-            addSlot(new Slot(inventory, c, GRID_X + c * 18, HOTBAR_Y));
+            addSlot(new Slot(inventory, c, INVENTORY_X + c * 18, HOTBAR_Y));
         }
+        if (!craft.isEmpty()) slotsChanged(craft);
     }
 
     @Override
     public boolean stillValid(Player player) {
-        if (player != inventory.player) return false;
+        if (closing || player != inventory.player) return false;
         if (connector == null) return player.level.isClientSide;
         BlockPos anchor = connector.getBlockPos();
-        if (connector.isRemoved() || player.distanceToSqr(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5) > 64
+        if (terminal == null || terminal.isRemoved() || connector.isRemoved()
+            || !terminal.ownsGrid(player.getUUID(), craft.inventory()) || player.distanceToSqr(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()+0.5) > 64
             || !player.level.hasChunkAt(pos) || !player.level.hasChunkAt(anchor)
+            || player.level.getBlockEntity(pos) != terminal
             || player.level.getBlockEntity(anchor) != connector) return false;
         BlockState state = player.level.getBlockState(pos);
         return state.is(ArcaneMod.TERMINAL_BLOCK.get())
@@ -180,7 +193,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
 
     @Override
     public void slotsChanged(Container container) {
-        if (container != craft || storage == null || bulkCraft || closing) return;
+        if (container != craft || storage == null || bulkCraft || !stillValid(inventory.player)) return;
         Player player = inventory.player;
         var recipe = player.level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, craft, player.level);
         ItemStack output = ItemStack.EMPTY;
@@ -213,37 +226,11 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         }
     }
 
-    private void returnGrid() { returnGrid(true); }
-
-    private void returnGrid(boolean toNetwork) {
-        for (int i = 0; i < craft.getContainerSize(); i++) {
-            ItemStack stack = craft.getItem(i);
-            if (stack.isEmpty()) continue;
-            ItemStack remainder = stack.copy();
-            if (toNetwork) remainder.shrink(storage.deposit(remainder, remainder.getCount()));
-            remainder.shrink(NetworkStorage.store(inventory, inventory.items.size(), remainder));
-            craft.setItem(i, remainder.isEmpty() ? ItemStack.EMPTY : remainder);
-        }
-    }
-
-    @Override
-    public boolean clickMenuButton(Player player, int button) {
-        if (button != CLEAR_BUTTON || storage == null || !stillValid(player)) return false;
-        inBatch(this::returnGrid);
-        broadcastChanges();
-        return true;
-    }
-
     @Override
     public void removed(Player player) {
-        super.removed(player);
         closing = true;
-        if (storage != null) {
-            if (player.isAlive() && (!(player instanceof ServerPlayer server) || !server.hasDisconnected())) {
-                returnGrid(stillValid(player));
-            }
-            clearContainer(player, craft);
-        }
+        super.removed(player);
+        if (terminal != null) terminal.discardEmpty(player.getUUID(), craft.inventory());
         result.clearContent();
     }
 

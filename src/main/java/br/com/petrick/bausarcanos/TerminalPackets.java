@@ -16,7 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 final class TerminalPackets {
     static final int LOCALIZED_LIMIT = 4096;
     private static final int ICON_BYTES_LIMIT = 20 * 1024;
-    private static final String PROTOCOL = "3";
+    private static final String PROTOCOL = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(ArcaneMod.ID, "terminal"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 

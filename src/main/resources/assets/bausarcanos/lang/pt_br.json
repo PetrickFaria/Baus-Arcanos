@@ -22,6 +22,5 @@
   "screen.bausarcanos.terminal.sort_id": "Ordenar por ID",
   "screen.bausarcanos.terminal.sort_count": "Ordenar por quantidade total",
   "screen.bausarcanos.terminal.sources": "%s inventários",
-  "screen.bausarcanos.terminal.crafting": "Fabricação",
-  "screen.bausarcanos.terminal.clear": "Devolver ingredientes à rede ou ao inventário"
+  "screen.bausarcanos.terminal.crafting": "Fabricação"
 }

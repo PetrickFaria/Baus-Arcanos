@@ -14,7 +14,7 @@ from chest_models import ROOT, STONES, STANDARD, PARTS, glow_sheet, sheet, model
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
-PREVIOUS_RELEASE = 'b4cf6169109ee5ff65d55bbb3c3a9bcdbc1618cb'
+PREVIOUS_RELEASE = 'ad671d0e4343083dc40754f900e22b12ede661a5'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -34,19 +34,16 @@ def check_scope():
     resources = 'src/main/resources'
     paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', PREVIOUS_RELEASE, resources],
                                     cwd=PROJECT, text=True).splitlines()
-    allowed_models = {
-        MODELS / 'central_arcana.json',
-        MODELS.parent / 'item' / 'central_arcana.json',
-        MODELS.parent / 'item' / 'conector_arcano.json',
-    }
+    allowed_art = {MODELS / f'{name}.json' for name in ('central_arcana', 'conector_arcano')}
+    allowed_art |= {ROOT / f'textures/block/conector_{side}.png' for side in ('frente', 'lado', 'tampo')}
     for name in paths:
         path = PROJECT / name
-        if path in allowed_models:
+        if path in allowed_art:
             continue
         previous = previous_resource(path)
         if path.parent == ROOT / 'lang':
             labels = json.loads(previous)
-            del labels['screen.bausarcanos.terminal.recipe_book']
+            del labels['screen.bausarcanos.terminal.clear']
             assert json.loads(path.read_text()) == labels, name
         else:
             assert previous == path.read_bytes(), name
@@ -254,7 +251,7 @@ def check_terminal_art():
     central = json.loads(path.read_text())
     placed = central['elements']
     actual = [(min(e['from'][i] for e in placed), max(e['to'][i] for e in placed)) for i in range(3)]
-    assert actual == [(0.8, 15.2), (0.8, 15.2), (14.4, 16)], actual
+    assert actual == [(1.16, 14.84), (1.16, 14.84), (14.4, 16)], actual
 
     for name in ('conector_arcano', 'central_arcana'):
         item = json.loads((MODELS.parent / 'item' / f'{name}.json').read_text())
@@ -277,7 +274,41 @@ def check_terminal_art():
         # One model unit equals one unscaled GUI pixel. Allow rounding below 0.02 pixels.
         for edge in projected:
             assert abs(min(edge) + max(edge)) < .04, (name, min(edge), max(edge))
-    print('PASS: installed panel measures 14.4 × 14.4 × 1.6, both projected item silhouettes are centered')
+    print('PASS: installed panel measures 13.68 × 13.68 × 1.6, both projected item silhouettes are centered')
+
+
+def check_connector_amethyst():
+    textures = ROOT / 'textures/block'
+    mask = Image.open(textures / 'conector_ametista_luz.png')
+    assert mask.size == (64, 64) and mask.mode == 'RGBA'
+    original_amethyst = {tuple(bytes.fromhex(c)) for c in ('2e1450', '7425ab', 'd883fe', '952edf', 'f1cbff')}
+    for face in ('frente', 'lado', 'tampo'):
+        path = textures / f'conector_{face}.png'
+        original = Image.open(BytesIO(previous_resource(path)))
+        current = Image.open(path)
+        assert current.size == original.size == mask.size
+        for before, after, glow in zip(original.get_flattened_data(), current.get_flattened_data(),
+                                       mask.get_flattened_data()):
+            if before in original_amethyst:
+                assert glow == (*after, 255)
+            else:
+                assert after == before and glow[3] == 0
+    assert len(set(px[:3] for px in mask.get_flattened_data() if px[3])) > len(original_amethyst)
+    path = MODELS / 'conector_arcano.json'
+    original = json.loads(previous_resource(path))
+    current = json.loads(path.read_text())
+    assert current['elements'][:len(original['elements'])] == original['elements']
+    for name, key in original['textures'].items():
+        assert current['textures'][name] == key
+    extra = current['elements'][len(original['elements']):]
+    assert extra and {direction for part in extra for direction in part['faces']} == {
+        direction for pair in AXES for direction in pair
+    }
+    for part in extra:
+        assert len(part['faces']) == 1
+        for face in part['faces'].values():
+            assert face['texture'] == '#amethyst' and face['emissivity'] == 15
+    print('PASS: all six connector faces have localized amethyst light and original neutral pixels')
 
 
 if __name__ == '__main__':
@@ -287,6 +318,7 @@ if __name__ == '__main__':
     check_scope()
     check_gems(args.sprites_zip)
     check_terminal_art()
+    check_connector_amethyst()
     for tier in STONES:
         check_tier(tier)
     verify_textures(APPROVED)

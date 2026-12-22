@@ -30,7 +30,6 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
     private EditBox search;
     private SortButton byId;
     private SortButton byCount;
-    private Button clear;
     private float scale;
     private int sort = ArcaneTerminalMenu.ID_ASC;
     private int searchDelay;
@@ -41,7 +40,7 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
 
     ArcaneTerminalScreen(ArcaneTerminalMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 205;
+        imageWidth = ArcaneTerminalMenu.WIDTH;
         imageHeight = ArcaneTerminalMenu.HEIGHT;
     }
 
@@ -68,11 +67,8 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
         search.setValue(text);
         search.setResponder(ignored -> searchDelay = 3);
         addRenderableWidget(search);
-        byId = addRenderableWidget(new SortButton(119, 31, true));
-        byCount = addRenderableWidget(new SortButton(154, 44, false));
-        clear = addRenderableWidget(new Button(leftPos + 110, topPos + ArcaneTerminalMenu.CRAFT_Y - 1,
-            16, 16, Component.literal("X"), pressed ->
-            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ArcaneTerminalMenu.CLEAR_BUTTON)));
+        byId = addRenderableWidget(new SortButton(119, true));
+        byCount = addRenderableWidget(new SortButton(160, false));
     }
 
     @Override
@@ -129,8 +125,6 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
                 boolean id = byId.isHoveredOrFocused();
                 renderTooltip(pose, Component.translatable(id ? "screen.bausarcanos.terminal.sort_id"
                     : "screen.bausarcanos.terminal.sort_count"), mouseX, mouseY);
-            } else if (clear.isHoveredOrFocused()) {
-                renderTooltip(pose, Component.translatable("screen.bausarcanos.terminal.clear"), mouseX, mouseY);
             } else {
                 renderTooltip(pose, mouseX, mouseY);
             }
@@ -147,11 +141,11 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             Component status = Component.translatable("screen.bausarcanos.terminal.sources", page.sources());
             font.draw(pose, status, 198 - font.width(status), 9, INK);
         }
-        font.draw(pose, Component.translatable("screen.bausarcanos.terminal.crafting"), 16, 140, INK);
-        font.draw(pose, playerInventoryTitle, 16, ArcaneTerminalMenu.INVENTORY_Y - 12, INK);
+        font.draw(pose, Component.translatable("screen.bausarcanos.terminal.crafting"), ArcaneTerminalMenu.CRAFT_X, 9, INK);
+        font.draw(pose, playerInventoryTitle, ArcaneTerminalMenu.INVENTORY_X, ArcaneTerminalMenu.INVENTORY_Y - 12, INK);
         if (page != null && page.maxRow() > 0) {
             String scroll = (page.row() + 1) + "/" + (page.maxRow() + 1);
-            font.draw(pose, scroll, 198 - font.width(scroll), 140, INK);
+            font.draw(pose, scroll, TRACK_X + TRACK_W - font.width(scroll), GRID_Y + TRACK_H + 5, INK);
         }
     }
 
@@ -175,9 +169,10 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             slot(pose, x + slot.x, y + slot.y);
         }
         int arrowY = y + ArcaneTerminalMenu.RESULT_Y + 8;
-        fill(pose, x + 110, arrowY - 1, x + 125, arrowY + 2, SLOT);
+        int arrowHead = x + ArcaneTerminalMenu.RESULT_X - 8;
+        fill(pose, arrowHead - 10, arrowY - 1, arrowHead, arrowY + 2, SLOT);
         for (int i = 0; i < 5; i++) {
-            fill(pose, x + 125 + i, arrowY - 4 + i, x + 126 + i, arrowY + 5 - i, SLOT);
+            fill(pose, arrowHead + i, arrowY - 4 + i, arrowHead + 1 + i, arrowY + 5 - i, SLOT);
         }
 
         List<TerminalPackets.ItemView> shown = entries();
@@ -186,15 +181,8 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             int cellX = x + GRID_X + i % 9 * 18;
             int cellY = y + GRID_Y + i / 9 * 18;
             itemRenderer.renderAndDecorateItem(item.icon(), cellX, cellY);
-            itemRenderer.renderGuiItemDecorations(font, item.icon(), cellX, cellY);
-            if (item.count() > 1) {
-                String count = Integer.toString(item.count());
-                pose.pushPose();
-                pose.translate(cellX + 15, cellY + 10, 300);
-                pose.scale(.82f, .82f, 1);
-                font.drawShadow(pose, count, -font.width(count), 0, 0xffffffff);
-                pose.popPose();
-            }
+            String count = item.count() > 1 ? Integer.toString(item.count()) : null;
+            itemRenderer.renderGuiItemDecorations(font, item.icon(), cellX, cellY, count);
         }
         scrollbar(pose);
     }
@@ -260,7 +248,7 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
     public boolean mouseScrolled(double x, double y, double delta) {
         x /= scale;
         y /= scale;
-        if (page != null && page.maxRow() > 0 && isHovering(GRID_X-1, GRID_Y, 184, TRACK_H, x, y) && delta != 0) {
+        if (page != null && page.maxRow() > 0 && isHovering(GRID_X - 1, GRID_Y, TRACK_X + TRACK_W - GRID_X + 1, TRACK_H, x, y) && delta != 0) {
             long newRow = Math.max(0, Math.min(page.maxRow(), requestedRow + (delta < 0 ? 1 : -1)));
             if (newRow != requestedRow) request(newRow);
             return true;
@@ -306,8 +294,8 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
     private final class SortButton extends Button {
         private final boolean id;
 
-        SortButton(int x, int width, boolean id) {
-            super(leftPos + x, topPos + 22, width, 15, Component.empty(), button -> sortBy(id));
+        SortButton(int x, boolean id) {
+            super(leftPos + x, topPos + 22, 38, 15, Component.empty(), button -> sortBy(id));
             this.id = id;
         }
 
@@ -317,8 +305,15 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             boolean descending = id ? sort == ArcaneTerminalMenu.ID_DESC : sort != ArcaneTerminalMenu.COUNT_ASC;
             String label = id ? "ID" : Component.translatable("screen.bausarcanos.terminal.short_count").getString();
             setMessage(Component.literal(label + " " + (descending ? "↓" : "↑")));
-            super.renderButton(pose, mouseX, mouseY, partial);
-            if (selected) fill(pose, x + 3, y + height - 3, x + width - 3, y + height - 2, HIGHLIGHT);
+            int right = x + width;
+            int bottom = y + height;
+            fill(pose, x, y, right, bottom, 0xff222222);
+            fill(pose, x + 1, y + 1, right - 1, bottom - 1, SHADOW);
+            fill(pose, x + 1, y + 1, right - 2, bottom - 2, 0xffdddddd);
+            int face = isHoveredOrFocused() ? 0xffdddddd : selected ? 0xffadadad : PANEL;
+            fill(pose, x + 2, y + 2, right - 2, bottom - 2, face);
+            int labelX = x + (width - font.width(getMessage())) / 2;
+            font.draw(pose, getMessage(), labelX, y + (height - font.lineHeight) / 2, INK);
         }
     }
 }

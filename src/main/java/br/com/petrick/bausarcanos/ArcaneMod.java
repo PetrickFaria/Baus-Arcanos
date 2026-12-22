@@ -36,6 +36,8 @@ public class ArcaneMod {
      () -> new BlockItem(TERMINAL_BLOCK.get(), new Item.Properties().tab(TAB)));
  public static final RegistryObject<BlockEntityType<ArcaneConnector>> CONNECTOR_ENTITY = BE_REG.register("conector_arcano",
      () -> BlockEntityType.Builder.of(ArcaneConnector::new, CONNECTOR_BLOCK.get()).build(null));
+ public static final RegistryObject<BlockEntityType<ArcaneTerminal>> TERMINAL_ENTITY = BE_REG.register("central_arcana",
+     () -> BlockEntityType.Builder.of(ArcaneTerminal::new, TERMINAL_BLOCK.get()).build(null));
  public static final RegistryObject<MenuType<ArcaneTerminalMenu>> TERMINAL_MENU = MENU_REG.register("central_arcana",
      () -> IForgeMenuType.create(ArcaneTerminalMenu::client));
  public ArcaneMod(){var bus=FMLJavaModLoadingContext.get().getModEventBus();BLOCK_REG.register(bus);ITEM_REG.register(bus);BE_REG.register(bus);MENU_REG.register(bus);TerminalPackets.register();}

@@ -14,9 +14,10 @@ import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.QuadTransformers;
 import net.minecraftforge.client.model.data.ModelData;
 
-/** Brightens the separate cyan rune material while leaving oak, stone and crystals shaded normally. */
+/** Applies maximum light to the separate rune and amethyst masks. */
 final class TerminalModelLight extends BakedModelWrapper<BakedModel> {
     private static final ResourceLocation CONNECTOR_RUNES = new ResourceLocation(ArcaneMod.ID, "block/conector_luz");
+    private static final ResourceLocation CONNECTOR_AMETHYST = new ResourceLocation(ArcaneMod.ID, "block/conector_ametista_luz");
     private static final ResourceLocation TERMINAL_RUNES = new ResourceLocation(ArcaneMod.ID, "block/central_luz");
     private final Map<BakedQuad, BakedQuad> lit = new ConcurrentHashMap<>();
 
@@ -46,7 +47,8 @@ final class TerminalModelLight extends BakedModelWrapper<BakedModel> {
     private List<BakedQuad> light(List<BakedQuad> quads) {
         return quads.stream().map(quad -> {
             ResourceLocation material = quad.getSprite().getName();
-            if (!material.equals(CONNECTOR_RUNES) && !material.equals(TERMINAL_RUNES)) return quad;
+            if (!material.equals(CONNECTOR_RUNES) && !material.equals(TERMINAL_RUNES)
+                && !material.equals(CONNECTOR_AMETHYST)) return quad;
             return lit.computeIfAbsent(quad, QuadTransformers.settingMaxEmissivity()::process);
         }).toList();
     }
