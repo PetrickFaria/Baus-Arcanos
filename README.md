@@ -1,19 +1,47 @@
-# Baús Arcanos — 1.1.0
+# Baús Arcanos — 1.2.0
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
 
-## Armazenamento integrado na 1.1.0
+## Armazenamento e fabricação na 1.2.0
 
-1. Fabrique o **Conector Arcano** com ferro, ouro, redstone e uma Gema de
-   Ametista. Ponha o conector ao lado dos baús. A face com o cristal roxo é
-   a frente.
-2. Fabrique a **Central Arcana** com ferro, ouro, redstone, um painel de vidro
-   e pó de pedra luminosa. Instale a central na frente do conector e abra-a
-   com o botão direito.
-3. Pesquise pelo ID ou pelo nome do item. Os botões **ID** e
-   **Qtd** selecionam o critério. Clique de novo no mesmo botão para inverter
-   a ordem. Use a roda ou a barra lateral para percorrer a lista.
+O **Conector Arcano** tem um encaixe de pedra na frente. Instale a **Central
+Arcana** nessa face e clique no painel com o botão direito. O Conector usa
+carvalho, pedra e cristais roxos. As runas ciano recebem luz no próprio material.
+
+As receitas precisam de uma mesa de trabalho. Qualquer variedade de tábua
+aceita pela tag `minecraft:planks` funciona.
+
+| Conector | | |
+|---|---|---|
+| Pedra lisa | Gema de Ametista | Pedra lisa |
+| Tábua | Baú comum | Tábua |
+| Pedra lisa | Tábua | Pedra lisa |
+
+| Central | | |
+|---|---|---|
+| Tábua | Gema de Ametista | Tábua |
+| Tábua | Mesa de trabalho | Tábua |
+| Tábua | Baú comum | Tábua |
+
+A grade 3 × 3 de cada jogador usa as receitas de fabricação registradas no
+Minecraft. Retire ingredientes com o cursor ou use Shift + clique direito no
+estoque para preencher a grade. Clique no resultado para pegá-lo no cursor e
+depositá-lo na rede. Shift + clique no resultado fabrica enquanto houver
+ingredientes e espaço no inventário do jogador.
+
+O botão **X** devolve os ingredientes primeiro à rede e depois ao inventário.
+Se ambos estiverem cheios, o excedente fica na grade. Ao fechar a Central,
+o mecanismo de devolução do jogo cuida dos itens restantes.
+
+Abra o livro de receitas no botão à esquerda da grade. O preenchimento das
+receitas desbloqueadas com ingredientes comuns usa o inventário e a rede.
+Receitas com regras especiais de seleção de ingredientes podem ser montadas
+manualmente na grade.
+
+Pesquise por ID ou pelo nome do item. Clique em **ID** ou **Qtd** para escolher
+o critério de ordenação e clique de novo para inverter a ordem. Use a roda ou
+a barra lateral para percorrer a lista.
 
 A rede percorre apenas baús que se tocam por uma face e estão dentro da caixa
 de 15 × 15 × 15 centrada no conector. A central lista somente baús em chunks
@@ -185,7 +213,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.1.0.jar`.
+O JAR fica em `build/libs/bausarcanos-1.2.0.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 

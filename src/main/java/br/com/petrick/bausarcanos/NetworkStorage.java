@@ -165,28 +165,44 @@ final class NetworkStorage {
     }
 
     int withdrawToPlayer(Group item, int requested) {
-        var inventory = player.getInventory();
-        int capacity = inventory.items.size();
-        int space = 0;
-        for (int slot = 0; slot < capacity && space < requested; slot++) {
-            int room = room(inventory, inventory.getItem(slot), item.icon(), item.key());
-            space += Math.min(requested - space, room);
-        }
-        if (space == 0) return 0;
+        return withdrawTo(item, requested, player.getInventory(), player.getInventory().items.size());
+    }
 
+    int withdrawTo(Group item, int requested, Container target, int slots) {
+        int space = availableSpace(target, slots, item.icon(), item.key(), requested);
+        if (space == 0) return 0;
         ItemStack taken = withdraw(item, space);
         if (taken.isEmpty()) return 0;
         int count = taken.getCount();
-        int inserted = offer(inventory, capacity, taken, item.key(), count, false);
-        inserted += offer(inventory, capacity, taken, item.key(), count - inserted, true);
-        if (inserted > 0) inventory.setChanged();
+        int inserted = store(target, slots, taken);
         if (inserted < count) {
-            // Real player slots accept the computed amount. Return any leftover if a hook changed that.
+            // Hook-modified destinations may accept less than the computed amount.
             ItemStack leftover = copyWithCount(taken, count - inserted);
             int returned = deposit(leftover, leftover.getCount());
             leftover.shrink(returned);
-            if (!leftover.isEmpty()) inventory.placeItemBackInInventory(leftover);
+            if (!leftover.isEmpty()) player.getInventory().placeItemBackInInventory(leftover);
         }
+        return inserted;
+    }
+
+    static int availableSpace(Container target, int slots, ItemStack stack, Key key, int requested) {
+        int space = 0;
+        for (int slot = 0; slot < slots && space < requested; slot++) {
+            if (target.canPlaceItem(slot, stack)) {
+                int room = room(target, target.getItem(slot), stack, key);
+                space += Math.min(requested - space, room);
+            }
+        }
+        return space;
+    }
+
+    static int store(Container target, int slots, ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        Key key = Key.of(stack);
+        int count = stack.getCount();
+        int inserted = offer(target, slots, stack, key, count, false);
+        inserted += offer(target, slots, stack, key, count - inserted, true);
+        if (inserted > 0) target.setChanged();
         return inserted;
     }
 

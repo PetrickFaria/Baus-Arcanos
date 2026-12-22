@@ -1,25 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IPI",
-    "GRG",
-    "ILI"
+    "PAP",
+    "PTP",
+    "PCP"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
     "P": {
-      "item": "minecraft:glass_pane"
+      "tag": "minecraft:planks"
     },
-    "L": {
-      "item": "minecraft:glowstone_dust"
+    "A": {
+      "item": "bausarcanos:gema_ametista"
+    },
+    "T": {
+      "item": "minecraft:crafting_table"
+    },
+    "C": {
+      "item": "minecraft:chest"
     }
   },
   "result": {

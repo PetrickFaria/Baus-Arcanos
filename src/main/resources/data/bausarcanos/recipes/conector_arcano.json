@@ -1,22 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "IGI",
-    "RAR",
-    "IGI"
+    "SAS",
+    "PCP",
+    "SPS"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
+    "S": {
+      "item": "minecraft:smooth_stone"
     },
     "A": {
       "item": "bausarcanos:gema_ametista"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "item": "minecraft:chest"
     }
   },
   "result": {

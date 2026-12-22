@@ -1,78 +1,40 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "bausarcanos:block/conector_lado",
-    "side": "bausarcanos:block/conector_lado",
+    "particle": "bausarcanos:block/central_carvalho",
+    "side": "bausarcanos:block/central_carvalho",
     "front": "bausarcanos:block/central_frente",
-    "top": "bausarcanos:block/conector_tampo"
+    "top": "bausarcanos:block/central_carvalho",
+    "light": "bausarcanos:block/central_luz"
   },
+  "render_type": "minecraft:cutout",
   "elements": [
     {
-      "from": [
-        0,
-        0,
-        14.4
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
+      "from": [0, 0, 14.4],
+      "to": [16, 16, 16],
       "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#front"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            1.6,
-            16
-          ],
-          "texture": "#side"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            1.6,
-            16
-          ],
-          "texture": "#side"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            1.6
-          ],
-          "texture": "#top"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            1.6
-          ],
-          "texture": "#top"
-        }
+        "north": {"uv": [0, 0, 16, 16], "texture": "#front"},
+        "south": {"uv": [0, 0, 16, 16], "texture": "#side"},
+        "east": {"uv": [0, 0, 1.6, 16], "texture": "#side"},
+        "west": {"uv": [0, 0, 1.6, 16], "texture": "#side"},
+        "up": {"uv": [0, 0, 16, 1.6], "texture": "#top"},
+        "down": {"uv": [0, 0, 16, 1.6], "texture": "#top"}
+      }
+    },
+    {
+      "from": [0, 0, 14.38],
+      "to": [16, 16, 14.4],
+      "shade": false,
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#light"}
+      }
+    },
+    {
+      "from": [0, 0, 14.38],
+      "to": [16, 16, 14.4],
+      "shade": false,
+      "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#light"}
       }
     }
   ]

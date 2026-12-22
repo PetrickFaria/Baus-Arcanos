@@ -222,7 +222,7 @@ public final class TerminalGameTests {
         ArcaneChest b = chest(h, p.east(2), Tier.FERRO);
         b.local.setItem(0, new ItemStack(Items.IRON_INGOT, 52));
         s.player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 20));
-        s.menu.quickMoveStack(s.player, 0);
+        s.menu.quickMoveStack(s.player, ArcaneTerminalMenu.PLAYER_START);
         verify(h, s.player.getInventory().getItem(9).isEmpty() && b.local.getItem(0).getCount() == 64
             && a.local.getItem(0).getCount() == 8, "Transfer used empty slots before existing equivalents");
         s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, true);
@@ -278,6 +278,156 @@ public final class TerminalGameTests {
         menu.broadcastChanges();
         verify(h, !s.menu.stillValid(s.player) && menu.stillValid(s.player) && menu.page().get(0).count() == 300,
             "Reloaded large stack or replaced connector was not restored safely");
+        h.succeed();
+    }
+
+    private static ItemStack craftItem(Setup setup, int cell) {
+        return setup.menu.getSlot(ArcaneTerminalMenu.CRAFT_START + cell).getItem();
+    }
+
+    private static void setCraft(Setup setup, int cell, ItemStack stack) {
+        setup.menu.getSlot(ArcaneTerminalMenu.CRAFT_START + cell).set(stack);
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void terminalCraftsAndReturnsOutputToNetwork(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.FERRO);
+        setCraft(s, 0, new ItemStack(Items.OAK_PLANKS, 3));
+        setCraft(s, 3, new ItemStack(Items.OAK_PLANKS, 3));
+        int result = ArcaneTerminalMenu.RESULT_SLOT;
+        verify(h, s.menu.getSlot(result).getItem().is(Items.STICK)
+            && s.menu.getSlot(result).getItem().getCount() == 4, "Vanilla stick output was not computed");
+        s.menu.clicked(result, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        verify(h, s.menu.getCarried().is(Items.STICK) && s.menu.getCarried().getCount() == 4
+            && craftItem(s, 0).getCount() == 2 && craftItem(s, 3).getCount() == 2, "Pickup did not consume one recipe");
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
+        verify(h, s.menu.getCarried().isEmpty() && store.local.getItem(0).getCount() == 4, "Result deposit failed");
+        s.menu.clicked(result, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, s.player);
+        int sticks = s.player.getInventory().items.stream().filter(item -> item.is(Items.STICK))
+            .mapToInt(ItemStack::getCount).sum();
+        verify(h, sticks == 8 && craftItem(s, 0).isEmpty() && craftItem(s, 3).isEmpty()
+            && s.menu.getSlot(result).getItem().isEmpty(), "Shift did not repeat crafting correctly");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void craftingReturnsVanillaRemainders(GameTestHelper h) {
+        Setup s = setup(h);
+        for (int c = 0; c < 3; c++) {
+            setCraft(s, c, new ItemStack(Items.MILK_BUCKET));
+            setCraft(s, 6+c, new ItemStack(Items.WHEAT));
+        }
+        setCraft(s, 3, new ItemStack(Items.SUGAR));
+        setCraft(s, 4, new ItemStack(Items.EGG));
+        setCraft(s, 5, new ItemStack(Items.SUGAR));
+        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        verify(h, s.menu.getCarried().is(Items.CAKE), "Cake recipe did not craft");
+        for (int c = 0; c < 3; c++) {
+            verify(h, craftItem(s, c).is(Items.BUCKET) && craftItem(s, c).getCount() == 1,
+                "Milk bucket remainder was lost");
+            verify(h, craftItem(s, 3+c).isEmpty() && craftItem(s, 6+c).isEmpty(), "Cake ingredients were not consumed");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void clearFillsNetworkThenPlayerAndRetainsRest(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
+        for (int i = 0; i < 9; i++) store.local.setItem(i,new ItemStack(Items.STONE,64));
+        store.local.setItem(8,new ItemStack(Items.DIRT,63));
+        for (int slot = 0; slot < 36; slot++) s.player.getInventory().setItem(slot,new ItemStack(Items.COBBLESTONE,64));
+        s.player.getInventory().setItem(0,new ItemStack(Items.DIRT,63));
+        setCraft(s, 2, new ItemStack(Items.DIRT,5));
+        verify(h, s.menu.clickMenuButton(s.player, ArcaneTerminalMenu.CLEAR_BUTTON), "Clear request rejected");
+        verify(h, store.local.getItem(8).getCount()==64 && s.player.getInventory().getItem(0).getCount()==64
+            && craftItem(s,2).getCount()==3,"Clear did not conserve overflow in the grid");
+        int received = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(3)).size();
+        verify(h, received==0,"Clear action dropped items");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void craftingSessionsAndClosingAreIndependent(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
+        Player neighbor = player(h, s.terminal);
+        ArcaneTerminalMenu other = new ArcaneTerminalMenu(2, neighbor.getInventory(), s.terminal, s.connector);
+        setCraft(s, 0, new ItemStack(Items.OAK_PLANKS, 4));
+        other.getSlot(ArcaneTerminalMenu.CRAFT_START+8).set(new ItemStack(Items.BIRCH_PLANKS, 2));
+        verify(h, other.getSlot(ArcaneTerminalMenu.CRAFT_START).getItem().isEmpty(), "Craft grid leaked across players");
+        s.menu.removed(s.player);
+        verify(h, store.local.getItem(0).getCount()==4 && craftItem(s,0).isEmpty()
+            && other.getSlot(ArcaneTerminalMenu.CRAFT_START+8).getItem().getCount()==2,
+            "Closing one menu changed the other grid");
+        air(h,s.terminal);
+        other.removed(neighbor);
+        int returned = neighbor.getInventory().items.stream().filter(stack -> stack.is(Items.BIRCH_PLANKS))
+            .mapToInt(ItemStack::getCount).sum();
+        verify(h, returned == 2, "Closing an invalidated menu lost ingredients");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void recipeBookUsesBothInventories(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest store = chest(h,s.connector.getBlockPos().east(),Tier.VAZIO);
+        store.local.setItem(0,new ItemStack(Items.OAK_PLANKS,6));
+        ItemStack named = new ItemStack(Items.OAK_PLANKS,45);
+        named.setHoverName(Component.literal("Não usar na fabricação automática"));
+        store.local.setItem(1,named);
+        s.player.getInventory().setItem(0,new ItemStack(Items.OAK_PLANKS,2));
+        var recipe = h.getLevel().getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("minecraft","stick"))
+            .orElseThrow();
+        verify(h,s.menu.placeRecipe((net.minecraft.world.item.crafting.CraftingRecipe) recipe,true),
+            "Native recipe-book placement did not find network ingredients");
+        int populated = 0;
+        int count = 0;
+        for (int i=0;i<9;i++) if (!craftItem(s,i).isEmpty()) {
+            populated++;
+            count += craftItem(s,i).getCount();
+        }
+        verify(h,populated==2 && count==8 && store.local.getItem(0).isEmpty()
+            && s.player.getInventory().getItem(0).isEmpty() && store.local.getItem(1).getCount()==45
+            && s.menu.getSlot(ArcaneTerminalMenu.RESULT_SLOT).getItem().is(Items.STICK),
+            "Recipe-book placement consumed incorrect or customized stacks");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void shiftRightPopulatesCraftingAndFullResultStays(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest store = chest(h,s.connector.getBlockPos().east(),Tier.VAZIO);
+        store.local.setItem(0,new ItemStack(Items.OAK_PLANKS,8));
+        s.menu.broadcastChanges();
+        s.menu.clickVirtual(s.player,s.menu.revision(),0,1,true);
+        verify(h,craftItem(s,0).getCount()==8 && store.local.isEmpty(),"Shift-right did not target crafting");
+        setCraft(s,3,craftItem(s,0).split(4));
+        for (int slot=0;slot<36;slot++) s.player.getInventory().setItem(slot,new ItemStack(Items.COBBLESTONE,64));
+        verify(h,s.menu.quickMoveStack(s.player,ArcaneTerminalMenu.RESULT_SLOT).isEmpty()
+            && craftItem(s,0).getCount()==4 && craftItem(s,3).getCount()==4
+            && s.menu.getSlot(ArcaneTerminalMenu.RESULT_SLOT).getItem().is(Items.STICK),
+            "Crafting with full destination consumed ingredients");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, templateNamespace = ArcaneMod.ID)
+    public static void newRecipesMatchSpecifiedPatterns(GameTestHelper h) {
+        Setup s = setup(h);
+        var gem = Tier.BASE.gem();
+        ItemStack stone=new ItemStack(Items.SMOOTH_STONE);
+        ItemStack wood=new ItemStack(Items.BIRCH_PLANKS);
+        ItemStack chest=new ItemStack(Items.CHEST);
+        ItemStack table=new ItemStack(Items.CRAFTING_TABLE);
+        ItemStack[] connector={stone,gem,stone,wood,chest,wood,stone,wood,stone};
+        ItemStack[] panel={wood,gem,wood,wood,table,wood,wood,chest,wood};
+        for (int slot=0;slot<9;slot++) setCraft(s,slot,connector[slot].copy());
+        verify(h,s.menu.getSlot(ArcaneTerminalMenu.RESULT_SLOT).getItem().is(ArcaneMod.CONNECTOR_ITEM.get()),
+            "Connector recipe does not match the approved arrangement");
+        for (int slot=0;slot<9;slot++) setCraft(s,slot,panel[slot].copy());
+        verify(h,s.menu.getSlot(ArcaneTerminalMenu.RESULT_SLOT).getItem().is(ArcaneMod.TERMINAL_ITEM.get()),
+            "Terminal recipe does not match the approved arrangement");
         h.succeed();
     }
 }

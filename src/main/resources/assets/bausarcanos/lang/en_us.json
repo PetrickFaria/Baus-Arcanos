@@ -21,5 +21,8 @@
   "screen.bausarcanos.terminal.short_count": "Qty",
   "screen.bausarcanos.terminal.sort_id": "Sort by item ID",
   "screen.bausarcanos.terminal.sort_count": "Sort by total quantity",
-  "screen.bausarcanos.terminal.sources": "%s inventories"
+  "screen.bausarcanos.terminal.sources": "%s inventories",
+  "screen.bausarcanos.terminal.crafting": "Crafting",
+  "screen.bausarcanos.terminal.clear": "Return ingredients to storage or inventory",
+  "screen.bausarcanos.terminal.recipe_book": "Recipe book"
 }
