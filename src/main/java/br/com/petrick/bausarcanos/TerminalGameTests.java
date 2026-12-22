@@ -335,13 +335,16 @@ public final class TerminalGameTests {
     public static void clearFillsNetworkThenPlayerAndRetainsRest(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
-        for (int i = 0; i < 9; i++) store.local.setItem(i,new ItemStack(Items.STONE,64));
-        store.local.setItem(8,new ItemStack(Items.DIRT,63));
-        for (int slot = 0; slot < 36; slot++) s.player.getInventory().setItem(slot,new ItemStack(Items.COBBLESTONE,64));
-        s.player.getInventory().setItem(0,new ItemStack(Items.DIRT,63));
+        var inventory = s.player.getInventory();
+        int chestLimit = Math.min(store.local.getMaxStackSize(), Items.DIRT.getMaxStackSize());
+        int playerLimit = Math.min(inventory.getMaxStackSize(), Items.DIRT.getMaxStackSize());
+        for (int i = 0; i < 9; i++) store.local.setItem(i,new ItemStack(Items.STONE,chestLimit));
+        store.local.setItem(8,new ItemStack(Items.DIRT,chestLimit-1));
+        for (int slot = 0; slot < 36; slot++) inventory.setItem(slot,new ItemStack(Items.COBBLESTONE,playerLimit));
+        inventory.setItem(0,new ItemStack(Items.DIRT,playerLimit-1));
         setCraft(s, 2, new ItemStack(Items.DIRT,5));
         verify(h, s.menu.clickMenuButton(s.player, ArcaneTerminalMenu.CLEAR_BUTTON), "Clear request rejected");
-        verify(h, store.local.getItem(8).getCount()==64 && s.player.getInventory().getItem(0).getCount()==64
+        verify(h, store.local.getItem(8).getCount()==chestLimit && inventory.getItem(0).getCount()==playerLimit
             && craftItem(s,2).getCount()==3,"Clear did not conserve overflow in the grid");
         int received = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(3)).size();
         verify(h, received==0,"Clear action dropped items");

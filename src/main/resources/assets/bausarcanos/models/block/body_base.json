@@ -5,7 +5,8 @@
     "inlay": "bausarcanos:block/inlay_base",
     "metal": "bausarcanos:block/metal",
     "panel": "bausarcanos:block/panel",
-    "particle": "bausarcanos:block/metal"
+    "particle": "bausarcanos:block/metal",
+    "glow": "bausarcanos:block/inlay_glow_base"
   },
   "elements": [
     {
@@ -482,6 +483,106 @@
             14,
             9
           ]
+        }
+      }
+    },
+    {
+      "name": "rune_north_north",
+      "from": [
+        3,
+        2,
+        1.242
+      ],
+      "to": [
+        13,
+        9.98,
+        2.992
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            1.0,
+            8.0,
+            6.0,
+            12.0
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_south_south",
+      "from": [
+        3,
+        2,
+        13.008
+      ],
+      "to": [
+        13,
+        9.98,
+        14.758
+      ],
+      "faces": {
+        "south": {
+          "texture": "#glow",
+          "uv": [
+            1.0,
+            8.0,
+            6.0,
+            12.0
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_west_west",
+      "from": [
+        1.242,
+        2,
+        3
+      ],
+      "to": [
+        2.992,
+        9.98,
+        13
+      ],
+      "faces": {
+        "west": {
+          "texture": "#glow",
+          "uv": [
+            9.0,
+            8.0,
+            14.0,
+            12.0
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_east_east",
+      "from": [
+        13.008,
+        2,
+        3
+      ],
+      "to": [
+        14.758,
+        9.98,
+        13
+      ],
+      "faces": {
+        "east": {
+          "texture": "#glow",
+          "uv": [
+            9.0,
+            8.0,
+            14.0,
+            12.0
+          ],
+          "emissivity": 15
         }
       }
     }

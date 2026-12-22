@@ -21,10 +21,20 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
  protected void renderBg(PoseStack p,float f,int mx,int my){
   RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderColor(1,1,1,1);RenderSystem.setShaderTexture(0,TEX);
   blit(p,leftPos,topPos,0,0,176,17);
-  // Vanilla chest panels repeated to preserve the game's inventory style.
-  fill(p,leftPos,topPos+17,leftPos+176,topPos+48,0xffc6c6c6);fill(p,leftPos,topPos+17,leftPos+1,topPos+48,0xff373737);fill(p,leftPos+1,topPos+17,leftPos+3,topPos+48,0xffffffff);fill(p,leftPos+173,topPos+17,leftPos+175,topPos+48,0xff555555);fill(p,leftPos+175,topPos+17,leftPos+176,topPos+48,0xff373737);RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderTexture(0,TEX);
-  for(int r=0;r<menu.visibleRows();r++)blit(p,leftPos,topPos+48+r*18,0,17,176,18);
-  blit(p,leftPos,topPos+48+menu.visibleRows()*18,0,125,176,96);
+  // The vanilla recess starts one texel below its border. Align the artwork
+  // to the existing slot positions, keeping the panel's outer edge in place.
+  int gridBorder=topPos+ArcaneMenu.STORAGE_Y-1;
+  fill(p,leftPos,topPos+17,leftPos+176,gridBorder,0xffc6c6c6);
+  fill(p,leftPos,topPos+17,leftPos+1,gridBorder,0xff373737);
+  fill(p,leftPos+1,topPos+17,leftPos+3,gridBorder,0xffffffff);
+  fill(p,leftPos+173,topPos+17,leftPos+175,gridBorder,0xff555555);
+  fill(p,leftPos+175,topPos+17,leftPos+176,gridBorder,0xff373737);
+  RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderTexture(0,TEX);
+  for(int r=0;r<menu.visibleRows();r++)blit(p,leftPos,gridBorder+r*18,0,17,176,18);
+  int inventoryPanel=topPos+menu.inventoryY()-15;
+  blit(p,leftPos,inventoryPanel,0,125,176,92);
+  blit(p,leftPos,inventoryPanel+92,0,216,176,1);
+  blit(p,leftPos,inventoryPanel+93,0,217,176,4);
   panelExtension(p);RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);RenderSystem.setShaderColor(1,1,1,1);RenderSystem.setShaderTexture(0,TEX);
   // Gem socket uses the same recessed slot as a vanilla chest.
   blit(p,leftPos+79,topPos+21,7,17,18,18);

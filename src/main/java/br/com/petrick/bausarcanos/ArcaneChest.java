@@ -26,7 +26,7 @@ public class ArcaneChest extends BlockEntity implements MenuProvider {
  public ArcaneChest(BlockPos p,BlockState s){super(ArcaneMod.CHEST.get(),p,s);local.addListener(x->{setChanged();if(level!=null)level.updateNeighbourForOutputSignal(worldPosition,getBlockState().getBlock());});}
  public Tier tier(){return getBlockState().getValue(ArcaneBlock.TIER);}
  public Component getDisplayName(){return Component.translatable("block.bausarcanos.bau_"+tier().id);}
- public AbstractContainerMenu createMenu(int id,Inventory inv,Player p){return new ArcaneMenu(id,inv,this);}
+ public AbstractContainerMenu createMenu(int id,Inventory inv,Player p){return ArcaneMenu.server(id,inv,this);}
  public void open(){if(level!=null&&!level.isClientSide){openers++;syncOpen();}}
  public void close(){if(level!=null&&!level.isClientSide){openers=Math.max(0,openers-1);syncOpen();}}
  private void syncOpen(){level.blockEvent(worldPosition,getBlockState().getBlock(),1,openers);if(openers==1||openers==0)level.playSound(null,worldPosition,tier()==Tier.ENDER?(openers==0?SoundEvents.ENDER_CHEST_CLOSE:SoundEvents.ENDER_CHEST_OPEN):(openers==0?SoundEvents.CHEST_CLOSE:SoundEvents.CHEST_OPEN),SoundSource.BLOCKS,0.5f,0.95f);}

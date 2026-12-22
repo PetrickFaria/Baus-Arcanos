@@ -1,7 +1,7 @@
 """Build the eight Minecraft block models and their matching pixel-art UV sheets.
 
 Run with Python 3 + Pillow. All coordinates are in sixteenths of a block.
-The original metal and gemstone sprites still supply the 3D parts.
+The Amethyst mesh is shared by the six colored Overworld chests.
 """
 from pathlib import Path
 import json
@@ -9,8 +9,8 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/bausarcanos'
 
-# Each stone has a different side glyph, cut (width, height, rotation) and crown.
-# Three colors for the inlay keep the unlit panels distinct from the crystal.
+# Palettes for the dark, middle and bright rune texels. The original cuts and
+# glyphs are retained here as regression references for the previous models.
 STONES = {
     'vazio': ('373740 696976 858592', (2, 2, 45), ['.++++.', '+....+', '+....+', '.++++.']),
     'base': ('652e9e 9b40ef ce8aff', (2, 2, 45), ['..++..', '.+..+.', '+.**.+', '.+..+.', '..++..']),
@@ -88,8 +88,14 @@ LINING = [
 ]
 
 
-def sheet(tier):
+STANDARD = ('base', 'ferro', 'ouro', 'esmeralda', 'diamante', 'netherita')
+PARTS = ('body', 'lid', 'full')
+
+
+def sheet(tier, original=False):
     colors, _, rune = STONES[tier]
+    if tier in STANDARD and not original:
+        rune = STONES['base'][2]
     palette = PALETTE | dict(zip('-+*', colors.split()))
     side = [list(row) for row in FRONT]
     for y in range(2, 7):
@@ -206,7 +212,7 @@ DISPLAY = {
 }
 
 
-def model(tier, part):
+def original_model(tier, part):
     elements = (body() if part != 'lid' else []) + (lid(tier) if part != 'body' else [])
     materials = {f['texture'][1:] for e in elements for f in e['faces'].values()}
     textures = {k: 'bausarcanos:block/' + (k+'_'+tier if k in ('accent', 'inlay') else k)
@@ -219,9 +225,71 @@ def model(tier, part):
     return result
 
 
+def glow_sheet(tier):
+    palette = {tuple(bytes.fromhex(color)) for color in STONES[tier][0].split()}
+    diffuse = sheet(tier).convert('RGBA')
+    glow = Image.new('RGBA', diffuse.size)
+    glow.putdata([(r, g, b, 255) if (r, g, b) in palette else (0, 0, 0, 0)
+                  for r, g, b, _ in diffuse.get_flattened_data()])
+    return glow
+
+
+def glowing_inlay(elements, tier):
+    alpha = glow_sheet(tier).getchannel('A')
+    axes = dict(west=(0, -1), east=(0, 1), down=(1, -1), up=(1, 1), north=(2, -1), south=(2, 1))
+    for element in elements:
+        for direction, face in element['faces'].items():
+            if face['texture'] != '#inlay':
+                continue
+            atlas_region = tuple(round(coord * 2) for coord in face['uv'])
+            if not alpha.crop(atlas_region).getbbox():
+                continue
+            axis, sign = axes[direction]
+            # Offset the decorative quad only. The Amethyst surfaces stay
+            # intact and the small separation prevents depth interference.
+            low, high = element['from'].copy(), element['to'].copy()
+            low[axis] = round(low[axis] + sign * .008, 4)
+            high[axis] = round(high[axis] + sign * .008, 4)
+            yield box(f"rune_{element['name']}_{direction}", low, high,
+                      {direction: {**face, 'texture': '#glow', 'emissivity': 15}})
+
+
+def resolved_model(tier, part):
+    data = original_model('base' if tier in STANDARD else tier, part)
+    if tier == 'vazio':
+        return data
+    inlay = list(glowing_inlay(data['elements'], tier))
+    for element in data['elements']:
+        for face in element['faces'].values():
+            if face['texture'] == '#accent':
+                face['emissivity'] = 15
+    if part == 'full':
+        # Keep the cutout layer in the inventory and in both hand perspectives.
+        data['render_type'] = 'minecraft:cutout'
+    for material in ('accent', 'inlay'):
+        if material in data['textures']:
+            data['textures'][material] = f'bausarcanos:block/{material}_{tier}'
+    data['textures']['glow'] = f'bausarcanos:block/inlay_glow_{tier}'
+    data['elements'] += inlay
+    return data
+
+
+def model(tier, part):
+    data = resolved_model(tier, part)
+    if tier not in STANDARD or tier == 'base':
+        return data
+    return {
+        'parent': f'bausarcanos:block/{part}_base',
+        'textures': {name: data['textures'][name]
+                     for name in ('accent', 'inlay', 'glow') if name in data['textures']}
+    }
+
+
 if __name__ == '__main__':
     for tier in STONES:
         sheet(tier).save(ROOT / f'textures/block/inlay_{tier}.png')
-        for part in ('body', 'lid', 'full'):
+        if tier != 'vazio':
+            glow_sheet(tier).save(ROOT / f'textures/block/inlay_glow_{tier}.png')
+        for part in PARTS:
             path = ROOT / f'models/block/{part}_{tier}.json'
             path.write_text(json.dumps(model(tier, part), indent=2) + '\n')

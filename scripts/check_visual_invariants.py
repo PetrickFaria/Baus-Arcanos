@@ -1,6 +1,7 @@
 """Check the held item poses and gems, preserving the 1.0.6 world models."""
 import argparse
 from itertools import combinations, product
+from io import BytesIO
 import json
 import math
 from pathlib import Path
@@ -9,11 +10,11 @@ import subprocess
 from zipfile import ZipFile
 
 from PIL import Image
-from chest_models import ROOT, STONES, sheet, model
+from chest_models import ROOT, STONES, STANDARD, PARTS, glow_sheet, sheet, model, resolved_model
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
-PREVIOUS_RELEASE = '545a443f0a01813e6a451239c94c93ec01b8a30a'
+PREVIOUS_RELEASE = '4c1b54bc542030e24ca2e1750686d32c28d06cb6'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -24,19 +25,21 @@ AXES = [('west', 'east'), ('down', 'up'), ('north', 'south')]
 EPS = 1e-7
 
 
+def previous_resource(path):
+    name = path.relative_to(PROJECT).as_posix()
+    return subprocess.check_output(['git', 'show', f'{PREVIOUS_RELEASE}:{name}'], cwd=PROJECT)
+
+
 def check_scope():
-    # The storage feature may add resources and share the existing language files.
     resources = 'src/main/resources'
     paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', PREVIOUS_RELEASE, resources],
                                     cwd=PROJECT, text=True).splitlines()
+    allowed = {MODELS / f'{part}_{tier}.json' for part in PARTS for tier in STONES if tier != 'vazio'}
+    allowed |= {ROOT / f'textures/block/inlay_{tier}.png' for tier in STANDARD if tier != 'base'}
     for name in paths:
-        before = subprocess.check_output(['git', 'show', f'{PREVIOUS_RELEASE}:{name}'], cwd=PROJECT)
-        after = (PROJECT / name).read_bytes()
-        if '/lang/' in name:
-            old_labels, new_labels = json.loads(before), json.loads(after)
-            assert all(new_labels[key] == value for key, value in old_labels.items()), name
-        else:
-            assert before == after, name
+        path = PROJECT / name
+        if path not in allowed:
+            assert previous_resource(path) == path.read_bytes(), name
     assert 'return RenderShape.INVISIBLE;' in (JAVA / 'ArcaneBlock.java').read_text()
 
 
@@ -170,25 +173,56 @@ def check_motion(body, lid):
                 assert new_y > roof or new_z <= front, (degree, e['name'])
 
 
+def visible_parts(parts):
+    # The glow is a transparent decal hovering immediately over the original surface.
+    result = json.loads(json.dumps([part for part in parts if not part['name'].startswith('rune_')]))
+    for part in result:
+        for face in part['faces'].values():
+            face.pop('emissivity', None)
+    return result
+
+
 def check_tier(tier):
     with Image.open(ROOT / f'textures/block/inlay_{tier}.png') as atlas:
         assert atlas.size == (32, 32) and atlas.mode == 'RGB'
         assert atlas.tobytes() == sheet(tier).tobytes()
+        if tier != 'vazio':
+            with Image.open(ROOT / f'textures/block/inlay_glow_{tier}.png') as glow:
+                assert glow.mode == 'RGBA' and glow.size == atlas.size
+                assert glow.tobytes() == glow_sheet(tier).tobytes()
+                source = 'base' if tier in STANDARD else tier
+                approved = Image.open(BytesIO(previous_resource(ROOT / f'textures/block/inlay_{source}.png')))
+                palette = {tuple(bytes.fromhex(color)) for color in STONES[source][0].split()}
+                for old_rgb, rgb, (r, g, b, alpha) in zip(
+                    approved.get_flattened_data(), atlas.get_flattened_data(), glow.get_flattened_data()
+                ):
+                    assert alpha == (255 if old_rgb in palette else 0)
+                    assert rgb == ((r, g, b) if alpha else old_rgb)
     parts = {}
-    for key in ('body', 'lid', 'full'):
-        data = json.loads((MODELS / f'{key}_{tier}.json').read_text())
+    for key in PARTS:
+        path = MODELS / f'{key}_{tier}.json'
+        data = json.loads(path.read_text())
         assert data == model(tier, key), (tier, key, 'regenerate assets')
-        parts[key] = data['elements']
-        for e in parts[key]:
-            assert all(0 <= lo < hi <= 16 for lo, hi in bounds(e))
-            for face in e['faces'].values():
+        if 'parent' in data:
+            assert data['parent'] == f'bausarcanos:block/{key}_base'
+            parent = json.loads((MODELS / f'{key}_base.json').read_text())
+            data = parent | {'textures': parent['textures'] | data['textures']}
+        assert data == resolved_model(tier, key)
+        parts[key] = visible_parts(data['elements'])
+        source = 'base' if tier in STANDARD else tier
+        previous = json.loads(previous_resource(MODELS / f'{key}_{source}.json'))
+        assert parts[key] == previous['elements'], f'{tier} {key} geometry drifted from {source}'
+        for part in data['elements']:
+            for face in part['faces'].values():
                 sprite = data['textures'][face['texture'][1:]].split(':')[1]
                 assert (ROOT / f'textures/{sprite}.png').is_file()
                 x, y, u, v = face['uv']
                 assert 0 <= x < u <= 16 and 0 <= y < v <= 16
-                if sprite.startswith('block/accent_'):
+                if face['texture'] == '#accent':
                     assert sprite == 'block/accent_' + tier
-                    assert e['name'] in ('setting', 'crown', 'gem')
+                    assert part['name'] in ('setting', 'crown', 'gem')
+                expected = 15 if tier != 'vazio' and face['texture'] in ('#accent', '#glow') else 0
+                assert face.get('emissivity', 0) == expected
     assert parts['full'] == parts['body'] + parts['lid']
     item = json.loads((ROOT / f'models/item/bau_{tier}.json').read_text())
     check_hands(item, tier)

@@ -5,7 +5,8 @@
     "dark": "bausarcanos:block/dark",
     "gold": "bausarcanos:block/gold",
     "inlay": "bausarcanos:block/inlay_base",
-    "particle": "bausarcanos:block/metal"
+    "particle": "bausarcanos:block/metal",
+    "glow": "bausarcanos:block/inlay_glow_base"
   },
   "elements": [
     {
@@ -97,7 +98,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "south": {
           "texture": "#accent",
@@ -106,7 +108,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "west": {
           "texture": "#accent",
@@ -115,7 +118,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "east": {
           "texture": "#accent",
@@ -124,7 +128,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "up": {
           "texture": "#accent",
@@ -133,7 +138,8 @@
             1,
             15,
             15
-          ]
+          ],
+          "emissivity": 15
         }
       },
       "rotation": {
@@ -166,7 +172,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "south": {
           "texture": "#accent",
@@ -175,7 +182,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "west": {
           "texture": "#accent",
@@ -184,7 +192,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "east": {
           "texture": "#accent",
@@ -193,7 +202,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "up": {
           "texture": "#accent",
@@ -202,7 +212,8 @@
             1,
             15,
             15
-          ]
+          ],
+          "emissivity": 15
         }
       },
       "rotation": {
@@ -406,7 +417,8 @@
             1,
             15,
             15
-          ]
+          ],
+          "emissivity": 15
         },
         "west": {
           "texture": "#accent",
@@ -415,7 +427,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "east": {
           "texture": "#accent",
@@ -424,7 +437,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "up": {
           "texture": "#accent",
@@ -433,7 +447,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         },
         "down": {
           "texture": "#accent",
@@ -442,7 +457,8 @@
             10,
             10,
             12
-          ]
+          ],
+          "emissivity": 15
         }
       },
       "rotation": {
@@ -453,6 +469,131 @@
         ],
         "axis": "z",
         "angle": 45
+      }
+    },
+    {
+      "name": "rune_lid_north",
+      "from": [
+        1,
+        10,
+        0.992
+      ],
+      "to": [
+        15,
+        14.5,
+        14.992
+      ],
+      "faces": {
+        "north": {
+          "texture": "#glow",
+          "uv": [
+            0.0,
+            13.0,
+            7.0,
+            15.5
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_lid_east",
+      "from": [
+        1.008,
+        10,
+        1
+      ],
+      "to": [
+        15.008,
+        14.5,
+        15
+      ],
+      "faces": {
+        "east": {
+          "texture": "#glow",
+          "uv": [
+            0.0,
+            13.0,
+            7.0,
+            15.5
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_lid_west",
+      "from": [
+        0.992,
+        10,
+        1
+      ],
+      "to": [
+        14.992,
+        14.5,
+        15
+      ],
+      "faces": {
+        "west": {
+          "texture": "#glow",
+          "uv": [
+            0.0,
+            13.0,
+            7.0,
+            15.5
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_lid_up",
+      "from": [
+        1,
+        10.008,
+        1
+      ],
+      "to": [
+        15,
+        14.508,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#glow",
+          "uv": [
+            0.0,
+            0.0,
+            7.0,
+            7.0
+          ],
+          "emissivity": 15
+        }
+      }
+    },
+    {
+      "name": "rune_lid_south",
+      "from": [
+        1,
+        10,
+        1.008
+      ],
+      "to": [
+        15,
+        14.5,
+        15.008
+      ],
+      "faces": {
+        "south": {
+          "texture": "#glow",
+          "uv": [
+            8.0,
+            13.0,
+            15.0,
+            15.5
+          ],
+          "emissivity": 15
+        }
       }
     }
   ]

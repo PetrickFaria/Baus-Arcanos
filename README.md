@@ -1,7 +1,25 @@
-# Baús Arcanos — 1.2.0
+# Baús Arcanos — 1.2.1
 
 Minecraft Java **1.19.2**, Forge **43.5.0**, Java **17**.
 Compatibilidade declarada: Forge `[43.3.0,44.0.0)`; a compilação usa 43.5.0.
+
+## Modelos e Stackpack na 1.2.1
+
+Do Ferro à Netherita, os baús usam os modelos da Ametista com a paleta de cada
+gema. O Fim mantém sua geometria própria. O brilho dos cristais e das runas usa
+a emissividade de cada face e as máscaras transparentes das texturas. A luz
+que os baús já emitiam no mundo continua com a mesma intensidade.
+
+Com o Stackpack 1.0.16 instalado, cada baú mostra o botão original de organização.
+O botão organiza todo o inventário do baú, inclusive as linhas fora da tela.
+No Fim, a organização vale para o canal privado selecionado pelo jogador.
+A Central Arcana usa seus próprios controles de ID e quantidade.
+
+A integração antiga do Stackpack reconhecia uma versão específica do código de
+inventário. A partir da 1.1.0, as alterações necessárias à rede de armazenamento
+deixaram esse código irreconhecível para o detector antigo. Os baús agora
+implementam a interface de organização do Stackpack quando ela está disponível.
+As coordenadas dos slots são iguais com ou sem o Stackpack.
 
 ## Armazenamento e fabricação na 1.2.0
 
@@ -213,7 +231,7 @@ No Windows:
 gradlew.bat build
 ```
 
-O JAR fica em `build/libs/bausarcanos-1.2.0.jar`.
+O JAR fica em `build/libs/bausarcanos-1.2.1.jar`.
 O projeto inclui Gradle Wrapper 8.8 e workflow GitHub Actions. A primeira compilação baixa
 ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 
@@ -222,6 +240,19 @@ ForgeGradle e Minecraft. Nenhuma dependência de outro mod é necessária.
 ```sh
 ./gradlew runGameTestServer
 ```
+
+Para exercitar a integração, aponte para o diretório que contém o arquivo
+original `stackpack-1.0.16.jar`. O ForgeGradle adapta o JAR para o ambiente de
+desenvolvimento em seu cache. O JAR original permanece intacto.
+
+```sh
+./gradlew runGameTestServer -x downloadAssets -PstackpackDirectory=/caminho/para/o/diretorio
+```
+
+O teste de integração usa o reconhecimento e a organização reais do Stackpack
+nos oito baús. Ele verifica as coordenadas dos slots, a consolidação das pilhas
+nas linhas fora da tela, os itens com nomes personalizados e o isolamento dos
+canais do Fim.
 
 Os testes verificam recusa de redução com excesso de pilhas, compactação do último slot,
 troca atômica de gemas, isolamento e persistência dos canais Ender e acesso ao slot 135
