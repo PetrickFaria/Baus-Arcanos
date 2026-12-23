@@ -19,6 +19,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.resources.model.BlockModelRotation;
@@ -28,24 +31,43 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.NeoForgeRenderPipelines;
 import net.neoforged.neoforge.client.NeoForgeRenderTypes;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
 public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, ArcaneRenderer.State> {
+    private static final RenderType EMISSIVE_INLAY = RenderType.create("bausarcanos_emissive_inlay",
+        RenderSetup.builder(NeoForgeRenderPipelines.ENTITY_UNLIT_TRANSLUCENT)
+            .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS)
+            .useLightmap()
+            .useOverlay()
+            .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
+            .createRenderSetup());
+
     private record Parts(StandaloneModelKey<Mesh> body, StandaloneModelKey<Mesh> lid) {}
 
-    private record Mesh(SingleVariant model, List<BakedQuad> lit, List<BakedQuad> emissive) {
+    private record Mesh(SingleVariant model, List<BakedQuad> lit, List<BakedQuad> emissive, List<BakedQuad> inlay) {
         static Mesh of(BlockModelPart part) {
             var quads = new ArrayList<>(part.getQuads(null));
             for (Direction direction : Direction.values()) quads.addAll(part.getQuads(direction));
             var lit = new ArrayList<BakedQuad>();
             var emissive = new ArrayList<BakedQuad>();
+            var inlay = new ArrayList<BakedQuad>();
             for (BakedQuad quad : quads) {
-                (quad.lightEmission() == 15 ? emissive : lit).add(quad);
+                if (quad.lightEmission() != 15) {
+                    lit.add(quad);
+                } else {
+                    Identifier sprite = quad.sprite().contents().name();
+                    if (ArcaneMod.ID.equals(sprite.getNamespace()) && sprite.getPath().startsWith("block/inlay_glow_")) {
+                        inlay.add(quad);
+                    } else {
+                        emissive.add(quad);
+                    }
+                }
             }
-            return new Mesh(new SingleVariant(part), List.copyOf(lit), List.copyOf(emissive));
+            return new Mesh(new SingleVariant(part), List.copyOf(lit), List.copyOf(emissive), List.copyOf(inlay));
         }
     }
 
@@ -116,10 +138,16 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
             queue.submitCustomGeometry(pose, NeoForgeRenderTypes.getUnlitUnsortedTranslucent(TextureAtlas.LOCATION_BLOCKS),
                 (partPose, buffer) -> drawQuads(partPose, buffer, mesh.emissive(), LightTexture.FULL_BRIGHT));
         }
+        if (!mesh.inlay().isEmpty()) {
+            // These masks sit almost on the colored inlays. Apply vanilla's view-space depth offset
+            // after drawing the casing, so the passes remain distinct without moving the artwork.
+            queue.order(1).submitCustomGeometry(pose, EMISSIVE_INLAY,
+                (partPose, buffer) -> drawQuads(partPose, buffer, mesh.inlay(), LightTexture.FULL_BRIGHT));
+        }
         if (state.breakProgress != null) {
             var breaking = state.breakProgress;
             var stage = ModelBakery.DESTROY_STAGES.get(breaking.progress());
-            queue.submitCustomGeometry(pose, RenderTypes.crumbling(stage), (partPose, buffer) -> {
+            queue.order(2).submitCustomGeometry(pose, RenderTypes.crumbling(stage), (partPose, buffer) -> {
                 var decal = new SheetedDecalTextureGenerator(buffer, breaking.cameraPose(), 1f);
                 ModelBlockRenderer.renderModel(partPose, decal, mesh.model(),
                     1f, 1f, 1f, sceneLight, OverlayTexture.NO_OVERLAY);

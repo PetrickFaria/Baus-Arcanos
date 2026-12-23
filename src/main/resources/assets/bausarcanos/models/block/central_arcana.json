@@ -24,8 +24,8 @@
     {
       "light_emission": 15,
       "neoforge_data": { "ambient_occlusion": false },
-      "from": [1.16, 1.16, 14.4],
-      "to": [14.84, 14.84, 14.42],
+      "from": [1.16, 1.16, 14.325],
+      "to": [14.84, 14.84, 14.345],
       "shade": false,
       "faces": {
         "north": {"uv": [0, 0, 16, 16], "texture": "#light"}

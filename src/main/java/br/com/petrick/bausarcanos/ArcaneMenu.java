@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 public class ArcaneMenu extends AbstractContainerMenu {
  public static final int GEM=81,PLAYER=82;
- static final int STORAGE_Y=48, SLOT_PITCH=18, STORAGE_X=8, PANEL_WIDTH=176, SCROLL_GUTTER=18;
+ static final int STORAGE_Y=48, SLOT_PITCH=18, STORAGE_X=8, PANEL_WIDTH=176, SCROLL_GUTTER=20;
  static final int CHANNEL_SIZE=28, FRAME_WIDTH=3;
  private static final int STORAGE_BOTTOM_MARGIN=3, INVENTORY_FROM_STEP=13, INVENTORY_HEIGHT=82, CHANNEL_HEIGHT=32;
  public final BlockPos pos; public final Inventory playerInv;public final ArcaneChest chest;

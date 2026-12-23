@@ -31,6 +31,21 @@ def previous_resource(path):
     return subprocess.check_output(['git', 'show', f'{PREVIOUS_RELEASE}:{name}'], cwd=PROJECT)
 
 
+def without_overlay_depth_offset(part):
+    """Reverse only the 0.075 model unit translation of the emissive overlays."""
+    if part.get('light_emission') != 15:
+        return part
+    direction, face = next(iter(part['faces'].items()))
+    assert len(part['faces']) == 1 and face['texture'] in ('#amethyst', '#light')
+    axis = next(i for i, pair in enumerate(AXES) if direction in pair)
+    delta = -.075 if direction == AXES[axis][0] else .075
+    restored = part.copy()
+    for key in ('from', 'to'):
+        restored[key] = part[key].copy()
+        restored[key][axis] = round(part[key][axis] - delta, 4)
+    return restored
+
+
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
     paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', MIGRATION_BASE, str(assets)],
@@ -43,6 +58,8 @@ def check_scope():
             continue
         source = json.loads(previous)
         target = json.loads(path.read_text())
+        if path.stem in ('conector_arcano', 'central_arcana'):
+            target['elements'] = [without_overlay_depth_offset(part) for part in target['elements']]
         for model in (source, target):
             for part in model.get('elements', []):
                 if 'neoforge_data' in part:
@@ -258,9 +275,9 @@ def check_tier(tier):
 def check_terminal_art():
     path = MODELS / 'central_arcana.json'
     central = json.loads(path.read_text())
-    placed = central['elements']
+    placed = [e for e in central['elements'] if not e.get('light_emission')]
     actual = [(min(e['from'][i] for e in placed), max(e['to'][i] for e in placed)) for i in range(3)]
-    assert actual == [(1.16, 14.84), (1.16, 14.84), (14.4, 16)], actual
+    assert actual == [(1.16, 14.84), (1.16, 14.84), (14.42, 16)], actual
 
     for name in ('conector_arcano', 'central_arcana'):
         item = json.loads((MODELS.parent / 'item' / f'{name}.json').read_text())
@@ -283,7 +300,7 @@ def check_terminal_art():
         # One model unit equals one unscaled GUI pixel. Allow rounding below 0.02 pixels.
         for edge in projected:
             assert abs(min(edge) + max(edge)) < .04, (name, min(edge), max(edge))
-    print('PASS: installed panel measures 13.68 × 13.68 × 1.6, both projected item silhouettes are centered')
+    print('PASS: installed panel casing and both projected item silhouettes are unchanged')
 
 
 def check_connector_amethyst():
@@ -307,6 +324,7 @@ def check_connector_amethyst():
     original = json.loads(previous_resource(path))
     current = json.loads(path.read_text())
     for before, after in zip(original['elements'], current['elements']):
+        after = without_overlay_depth_offset(after)
         assert before == {key: value for key, value in after.items() if key not in ('light_emission', 'neoforge_data')}
     for name, key in original['textures'].items():
         assert current['textures'][name] == key

@@ -106,7 +106,7 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
         if (offset > 0) {
             drawSideEdges(graphics, left, top, right, step - FRAME_WIDTH);
             drawStepEdges(graphics, left, right, lowerLeft, lowerRight, step);
-            drawSideEdges(graphics, lowerLeft, step - 1, lowerRight, bottom);
+            drawSideEdges(graphics, lowerLeft, step, lowerRight, bottom);
         } else {
             drawSideEdges(graphics, left, top, right, bottom);
         }
@@ -123,9 +123,11 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
         graphics.fill(left + 1, bevelTop, lowerLeft + FRAME_WIDTH, ledge, SHADE);
         graphics.fill(lowerRight - FRAME_WIDTH, bevelTop, right - 1, ledge, SHADE);
         graphics.fill(right - 1, bevelTop, right, ledge, OUTLINE);
-        // The lower side edges begin on this row, closing the outline at both turns.
-        graphics.fill(left, ledge, lowerLeft, step, OUTLINE);
-        graphics.fill(lowerRight, ledge, right, step, OUTLINE);
+        // Keep the last horizontal row shaded at both turns. Vertical highlights begin below it.
+        graphics.fill(left, ledge, lowerLeft + 1, step, OUTLINE);
+        graphics.fill(lowerLeft + 1, ledge, lowerLeft + FRAME_WIDTH, step, SHADE);
+        graphics.fill(lowerRight - FRAME_WIDTH, ledge, lowerRight - 1, step, SHADE);
+        graphics.fill(lowerRight - 1, ledge, right, step, OUTLINE);
     }
 
     private static void drawSideEdges(GuiGraphics graphics, int left, int top, int right, int bottom) {

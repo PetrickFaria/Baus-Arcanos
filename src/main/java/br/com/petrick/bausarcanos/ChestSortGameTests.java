@@ -64,8 +64,8 @@ public final class ChestSortGameTests {
             check(test, !menu.getSlot(active).isActive(), "Slots outside the viewport must stay inactive");
         }
         boolean scrollbar = menu.tier().ordinal() >= Tier.OURO.ordinal();
-        int width = scrollbar ? 194 : 176;
-        int inventoryX = scrollbar ? 17 : 8;
+        int width = scrollbar ? 196 : 176;
+        int inventoryX = scrollbar ? 18 : 8;
         check(test, menu.width() == width && menu.showsScrollbar() == scrollbar, "Wrong panel width or scrollbar");
         int trackBottom = ArcaneMenu.STORAGE_Y + menu.storageHeight();
         int lastSocketBottom = menu.getSlot(active - 1).y - 1 + ArcaneMenu.SLOT_PITCH;
