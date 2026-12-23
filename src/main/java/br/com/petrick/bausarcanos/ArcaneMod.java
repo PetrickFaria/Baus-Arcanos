@@ -6,7 +6,6 @@ import java.util.stream.Collectors;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.material.MapColor;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
@@ -62,7 +61,7 @@ public class ArcaneMod {
  public static final RegistryObject<MenuType<ArcaneTerminalMenu>> TERMINAL_MENU = MENU_REG.register("central_arcana",
      () -> IForgeMenuType.create(ArcaneTerminalMenu::client));
  private static Block.Properties blockProperties(String id) {
-  return Block.Properties.of().setId(BLOCK_REG.key(id)).mapColor(MapColor.METAL).strength(3.5f).sound(BlockSoundSets.METAL);
+  return Block.Properties.of().setId(BLOCK_REG.key(id)).mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL);
  }
  private static Item.Properties itemProperties(String id) {
   return new Item.Properties().setId(ITEM_REG.key(id));
@@ -75,7 +74,6 @@ public class ArcaneMod {
   MENU_REG.register(bus);
   TABS.register(bus);
   ArcaneTestFunctions.register(bus);
-  if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient()) ClientSetup.register(bus);
   TerminalPackets.register();
  }
 }

@@ -14,7 +14,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.*;
 @GameTestNamespace(ArcaneMod.ID)
@@ -24,11 +24,11 @@ public class ArcaneGameTests {
 
  private static ArcaneChest place(GameTestHelper h,Tier t){BlockPos p=h.absolutePos(new BlockPos(1,1,1));h.getLevel().setBlock(p,ArcaneMod.BLOCKS.get(t).get().defaultBlockState(),3);return (ArcaneChest)h.getLevel().getBlockEntity(p);}
  @GameTest(structure = "empty")
- public static void rejectsOverflow(GameTestHelper h){ArcaneChest c=place(h,Tier.DIAMANTE);for(int i=0;i<10;i++)c.local.setItem(i,new ItemStack(Items.STONE,i+1));Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);m.clicked(81,0,ContainerInput.PICKUP,p);check(h,c.tier()==Tier.DIAMANTE,"Must refuse 10 occupied slots -> 9");check(h,m.getCarried().isEmpty(),"Gem must not be extracted");for(int i=0;i<10;i++)check(h,c.local.getItem(i).getCount()==i+1,"Contents changed on rejection");m.removed(p);h.succeed();}
+ public static void rejectsOverflow(GameTestHelper h){ArcaneChest c=place(h,Tier.DIAMANTE);for(int i=0;i<10;i++)c.local.setItem(i,new ItemStack(Items.STONE,i+1));Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);m.clicked(81,0,ClickType.PICKUP,p);check(h,c.tier()==Tier.DIAMANTE,"Must refuse 10 occupied slots -> 9");check(h,m.getCarried().isEmpty(),"Gem must not be extracted");for(int i=0;i<10;i++)check(h,c.local.getItem(i).getCount()==i+1,"Contents changed on rejection");m.removed(p);h.succeed();}
  @GameTest(structure = "empty")
- public static void compactsWithoutLoss(GameTestHelper h){ArcaneChest c=place(h,Tier.NETHERITA);c.local.setItem(134,new ItemStack(Items.DIAMOND,37));Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);m.clicked(81,0,ContainerInput.PICKUP,p);check(h,c.tier()==Tier.VAZIO,"Must downgrade");check(h,c.local.getItem(0).is(Items.DIAMOND)&&c.local.getItem(0).getCount()==37,"High slot must be retained");check(h,c.local.getItem(134).isEmpty(),"No duplicate at old slot");check(h,m.getCarried().is(ArcaneMod.GEMS.get(Tier.NETHERITA).get()),"Return exactly one old gem");m.removed(p);h.succeed();}
+ public static void compactsWithoutLoss(GameTestHelper h){ArcaneChest c=place(h,Tier.NETHERITA);c.local.setItem(134,new ItemStack(Items.DIAMOND,37));Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);m.clicked(81,0,ClickType.PICKUP,p);check(h,c.tier()==Tier.VAZIO,"Must downgrade");check(h,c.local.getItem(0).is(Items.DIAMOND)&&c.local.getItem(0).getCount()==37,"High slot must be retained");check(h,c.local.getItem(134).isEmpty(),"No duplicate at old slot");check(h,m.getCarried().is(ArcaneMod.GEMS.get(Tier.NETHERITA).get()),"Return exactly one old gem");m.removed(p);h.succeed();}
  @GameTest(structure = "empty")
- public static void swapsGemAtomically(GameTestHelper h){ArcaneChest c=place(h,Tier.DIAMANTE);for(int i=0;i<10;i++)c.local.setItem(i,new ItemStack(Items.APPLE));Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);m.setCarried(Tier.FERRO.gem());m.clicked(81,0,ContainerInput.PICKUP,p);check(h,c.tier()==Tier.FERRO,"Must allow direct replacement with >=10 slots");check(h,m.getCarried().is(ArcaneMod.GEMS.get(Tier.DIAMANTE).get()),"Old gem must return");for(int i=0;i<10;i++)check(h,c.local.getItem(i).is(Items.APPLE),"Contents must remain");m.removed(p);h.succeed();}
+ public static void swapsGemAtomically(GameTestHelper h){ArcaneChest c=place(h,Tier.DIAMANTE);for(int i=0;i<10;i++)c.local.setItem(i,new ItemStack(Items.APPLE));Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);m.setCarried(Tier.FERRO.gem());m.clicked(81,0,ClickType.PICKUP,p);check(h,c.tier()==Tier.FERRO,"Must allow direct replacement with >=10 slots");check(h,m.getCarried().is(ArcaneMod.GEMS.get(Tier.DIAMANTE).get()),"Old gem must return");for(int i=0;i<10;i++)check(h,c.local.getItem(i).is(Items.APPLE),"Contents must remain");m.removed(p);h.succeed();}
  @GameTest(structure = "empty")
  public static void enderChannelsPersist(GameTestHelper h){EnderStorage d=new EnderStorage();var owner=java.util.UUID.randomUUID();var other=java.util.UUID.randomUUID();d.inventory(owner,1).setItem(80,new ItemStack(Items.EMERALD,23));check(h,d.inventory(owner,1)==d.inventory(owner,1),"Same owner/channel must share");check(h,d.inventory(owner,2).isEmpty()&&d.inventory(other,1).isEmpty(),"Channels and owners must be isolated");var ops=h.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);EnderStorage copy=EnderStorage.CODEC.parse(ops,EnderStorage.CODEC.encodeStart(ops,d).getOrThrow()).getOrThrow();check(h,copy.inventory(owner,1).getItem(80).getCount()==23,"Last slot must survive save/load");h.succeed();}
  @GameTest(structure = "empty")
@@ -82,11 +82,11 @@ public class ArcaneGameTests {
    check(h,state.getLightEmission()==(t==Tier.VAZIO?0:10),"Wrong emission for "+t+" facing "+facing);
   }
   ArcaneChest c=place(h,Tier.VAZIO);Player p=h.makeMockPlayer(GameType.SURVIVAL);ArcaneMenu m=new ArcaneMenu(1,p.getInventory(),c);
-  m.setCarried(Tier.DIAMANTE.gem());m.clicked(81,0,ContainerInput.PICKUP,p);
+  m.setCarried(Tier.DIAMANTE.gem());m.clicked(81,0,ClickType.PICKUP,p);
   check(h,c.getBlockState().getLightEmission()==10,"Installing gem must restore emission");
   c.local.setItem(98,new ItemStack(Items.DIAMOND,23));CompoundTag save=c.saveWithFullMetadata(h.getLevel().registryAccess());ArcaneChest copy=new ArcaneChest(c.getBlockPos(),c.getBlockState());copy.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, h.getLevel().registryAccess(), save));
   check(h,copy.local.getItem(98).getCount()==23&&copy.getBlockState().getLightEmission()==10,"Save/load must preserve items and emission");
-  m.setCarried(ItemStack.EMPTY);m.clicked(81,0,ContainerInput.PICKUP,p);
+  m.setCarried(ItemStack.EMPTY);m.clicked(81,0,ClickType.PICKUP,p);
   check(h,c.tier()==Tier.VAZIO&&c.getBlockState().getLightEmission()==0,"Extracting gem must remove emission");
   check(h,c.local.getItem(0).getCount()==23,"Light changes must preserve inventory");
   m.removed(p);h.succeed();
@@ -152,7 +152,7 @@ public class ArcaneGameTests {
    var match=h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid.asCraftInput(),h.getLevel());
    check(h,match.isPresent(),"Missing gem recipe for "+tiers[n]);
    var expected=Tier.values()[tiers[n].ordinal()].gem();
-   check(h,match.get().value().assemble(grid.asCraftInput()).is(expected.getItem()),"Wrong gem output for "+tiers[n]);
+   check(h,match.get().value().assemble(grid.asCraftInput(), h.getLevel().registryAccess()).is(expected.getItem()),"Wrong gem output for "+tiers[n]);
    if(n>=2&&n<=5){grid.setItem(1,Tier.BASE.gem());check(h,h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid.asCraftInput(),h.getLevel()).isEmpty(),"Conflicting old recipe remains for "+tiers[n]);}
   }h.succeed();
  }

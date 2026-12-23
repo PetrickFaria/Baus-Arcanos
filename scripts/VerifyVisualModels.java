@@ -8,9 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import net.minecraft.client.resources.model.cuboid.CuboidModel;
-import net.minecraft.client.resources.model.cuboid.UnbakedCuboidGeometry;
-import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.client.renderer.block.model.BlockModel;
+import net.minecraft.client.renderer.block.model.SimpleUnbakedGeometry;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.world.item.ItemDisplayContext;
 
 /** Regression for the Forge model geometry, emissivity and hand transforms; no OpenGL required. */
@@ -20,13 +20,13 @@ public final class VerifyVisualModels {
   int parsed = 0;
   int brightFaces = 0;
   for (Tier tier : Tier.values()) for (String part : List.of("body_", "full_", "lid_")) {
-   var model = CuboidModel.fromStream(new StringReader(Files.readString(folder.resolve(part + tier.id + ".json"))));
+   var model = BlockModel.fromStream(new StringReader(Files.readString(folder.resolve(part + tier.id + ".json"))));
    if (model.geometry() == null && model.parent() != null) {
     Path parent = folder.getParent().resolve(model.parent().getPath() + ".json");
-    model = CuboidModel.fromStream(new StringReader(Files.readString(parent)));
+    model = BlockModel.fromStream(new StringReader(Files.readString(parent)));
    }
-   require(model.geometry() instanceof UnbakedCuboidGeometry, "Minecraft model parser returned no geometry for " + tier);
-   var geometry = (UnbakedCuboidGeometry) model.geometry();
+   require(model.geometry() instanceof SimpleUnbakedGeometry, "Minecraft model parser returned no geometry for " + tier);
+   var geometry = (SimpleUnbakedGeometry) model.geometry();
    require(!geometry.elements().isEmpty(), "Minecraft model parser returned no elements for " + tier);
    int local = 0;
    for (var element : geometry.elements()) for (var face : element.faces().values()) {
@@ -48,12 +48,12 @@ public final class VerifyVisualModels {
   String template = "/assets/minecraft/models/item/template_chest.json";
   try (var model = VerifyVisualModels.class.getResourceAsStream(template)) {
    require(model != null, "Missing vanilla chest model: " + template);
-   vanilla = CuboidModel.fromStream(new InputStreamReader(model, StandardCharsets.UTF_8)).transforms();
+   vanilla = BlockModel.fromStream(new InputStreamReader(model, StandardCharsets.UTF_8)).transforms();
   }
   int corners = 0;
   for (Tier tier : Tier.values()) {
    String json = Files.readString(items.resolve("bau_" + tier.id + ".json"));
-   var arcane = CuboidModel.fromStream(new StringReader(json)).transforms();
+   var arcane = BlockModel.fromStream(new StringReader(json)).transforms();
    for (var view : List.of(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                           ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
     boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;

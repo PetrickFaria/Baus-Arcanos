@@ -322,12 +322,12 @@ public final class TerminalGameTests {
         int result = ArcaneTerminalMenu.RESULT_SLOT;
         verify(h, s.menu.getSlot(result).getItem().is(Items.STICK)
             && s.menu.getSlot(result).getItem().getCount() == 4, "Vanilla stick output was not computed");
-        s.menu.clicked(result, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
+        s.menu.clicked(result, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
         verify(h, s.menu.getCarried().is(Items.STICK) && s.menu.getCarried().getCount() == 4
             && craftItem(s, 0).getCount() == 2 && craftItem(s, 3).getCount() == 2, "Pickup did not consume one recipe");
         s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
         verify(h, s.menu.getCarried().isEmpty() && store.local.getItem(0).getCount() == 4, "Result deposit failed");
-        s.menu.clicked(result, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, s.player);
+        s.menu.clicked(result, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, s.player);
         int sticks = s.player.getInventory().getNonEquipmentItems().stream().filter(item -> item.is(Items.STICK))
             .mapToInt(ItemStack::getCount).sum();
         verify(h, sticks == 8 && craftItem(s, 0).isEmpty() && craftItem(s, 3).isEmpty()
@@ -345,7 +345,7 @@ public final class TerminalGameTests {
         setCraft(s, 3, new ItemStack(Items.SUGAR));
         setCraft(s, 4, new ItemStack(Items.EGG));
         setCraft(s, 5, new ItemStack(Items.SUGAR));
-        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
         verify(h, s.menu.getCarried().is(Items.CAKE), "Cake recipe did not craft");
         for (int c = 0; c < 3; c++) {
             verify(h, craftItem(s, c).is(Items.BUCKET) && craftItem(s, c).getCount() == 1,
@@ -424,7 +424,7 @@ public final class TerminalGameTests {
 
         h.getLevel().destroyBlock(breakConnector ? s.connector.getBlockPos() : s.terminal, true);
         verify(h, !s.menu.stillValid(s.player), "Removed panel accepted changes from an open menu");
-        s.menu.clicked(0, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
+        s.menu.clicked(0, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
         s.menu.removed(s.player);
         var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(s.terminal).inflate(2));
         int planks = drops.stream().filter(e -> e.getItem().is(Items.OAK_PLANKS)).mapToInt(e -> e.getItem().getCount()).sum();
@@ -460,12 +460,12 @@ public final class TerminalGameTests {
         s.menu.broadcastChanges();
         s.menu.clickVirtual(s.player, s.menu.revision(), 0, 1, true);
         int hotbar = ArcaneTerminalMenu.PLAYER_START + 27;
-        s.menu.clicked(hotbar, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
-        s.menu.clicked(ArcaneTerminalMenu.CRAFT_START + 3, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
+        s.menu.clicked(hotbar, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.CRAFT_START + 3, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
         verify(h, craftItem(s, 0).is(Items.OAK_PLANKS) && craftItem(s, 3).is(Items.BIRCH_PLANKS)
             && store.local.isEmpty() && s.player.getInventory().getItem(0).isEmpty(),
             "Ingredients did not move from both inventories");
-        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, s.player);
+        s.menu.clicked(ArcaneTerminalMenu.RESULT_SLOT, 0, net.minecraft.world.inventory.ClickType.PICKUP, s.player);
         verify(h, s.menu.getCarried().is(Items.STICK) && s.menu.getCarried().getCount() == 4
             && craftItem(s, 0).getCount() == 2 && craftItem(s, 3).getCount() == 2,
             "The native crafting grid did not consume one ingredient from each stack");

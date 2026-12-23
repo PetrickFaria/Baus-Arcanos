@@ -1,5 +1,6 @@
 package br.com.petrick.bausarcanos;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -17,6 +18,13 @@ final class ArcaneConnectorBlock extends BaseEntityBlock {
     static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
 
+
+    private static final MapCodec<ArcaneConnectorBlock> CODEC = simpleCodec(ArcaneConnectorBlock::new);
+
+    @Override
+    protected MapCodec<ArcaneConnectorBlock> codec() {
+        return CODEC;
+    }
 
     ArcaneConnectorBlock(Properties properties) {
         super(properties);

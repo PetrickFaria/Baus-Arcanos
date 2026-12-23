@@ -32,7 +32,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
   ArcaneMenu create(int id,Inventory inv,BlockPos pos,int tier,int channel,ArcaneChest chest);
   MenuFactory ACTIVE=select();
   private static MenuFactory select(){
-   if(ModList.isLoaded("stackpack")){
+   if(ModList.get().isLoaded("stackpack")){
     try {
      return StackpackArcaneMenu.createFactory();
     } catch(LinkageError unavailable){
@@ -51,9 +51,9 @@ public class ArcaneMenu extends AbstractContainerMenu {
   if(c==null){data.set(0,tier);data.set(1,channel);data.set(3,9);}
   for(int i=0;i<81;i++)addSlot(new ViewSlot(i,8+i%9*18,STORAGE_Y+i/9*18));
   gem.setItem(0,Tier.values()[tier].gem());
-  addSlot(new Slot(gem,0,80,22,Slot.Section.INPUT){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public int getMaxStackSize(){return 1;}});
-  for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+row*9+9,8+col*18,0,Slot.Section.INVENTORY));
-  for(int col=0;col<9;col++)addSlot(new Slot(inv,col,8+col*18,0,Slot.Section.HOTBAR));
+  addSlot(new Slot(gem,0,80,22){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public int getMaxStackSize(){return 1;}});
+  for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+row*9+9,8+col*18,0));
+  for(int col=0;col<9;col++)addSlot(new Slot(inv,col,8+col*18,0));
   addDataSlots(data);layout();
  }
  public Tier tier(){return Tier.values()[Math.clamp(data.get(0),0,7)];}
@@ -85,7 +85,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
  protected final Container storage(){if(chest==null)return dummy;return chest.tier()==Tier.ENDER?EnderStorage.get(((net.minecraft.server.level.ServerLevel) playerInv.player.level()).getServer()).inventory(playerInv.player.getUUID(),chest.channel):chest.local;}
  private class ViewSlot extends Slot {
   final int view;
-  ViewSlot(int i,int x,int y){super(dummy,i,x,y,Slot.Section.CONTAINER);view=i;}
+  ViewSlot(int i,int x,int y){super(dummy,i,x,y);view=i;}
   int actual(){return scroll()*9+view;}
   public boolean isActive(){return view<visibleRows()*9;}
   public boolean mayPlace(ItemStack s){return isActive()&&actual()<tier().capacity();}
@@ -118,7 +118,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
   if(button>=100&&button<=114){scroll=Math.clamp(button-100,0,Math.max(0,tier().rows-visibleRows()));broadcastChanges();return true;}
   if(button==1&&chest.tier()==Tier.ENDER){chest.channel=chest.channel%5+1;chest.setChanged();scroll=0;broadcastChanges();return true;}return false;
  }
- private void fail(Player p){p.sendOverlayMessage(Component.literal("Ação Indisponível"));}
+ private void fail(Player p){p.displayClientMessage(Component.literal("Ação Indisponível"), true);}
  private boolean roomFor(ItemStack stack){if(stack.isEmpty())return true;for(int i=0;i<36;i++){ItemStack s=playerInv.getItem(i);if(s.isEmpty()||(ItemStack.isSameItemSameComponents(s,stack)&&s.getCount()<s.getMaxStackSize()))return true;}return false;}
  private boolean transition(Tier target,Player p){
   Tier old=chest.tier();if(target==old)return true;
@@ -130,12 +130,12 @@ public class ArcaneMenu extends AbstractContainerMenu {
   chest.local.clearContent();for(int i=0;i<keep.size();i++)ArcaneInventory.restore(chest.local, i, keep.get(i), keep.get(i).getCount());
   p.level().setBlock(pos,chest.getBlockState().setValue(ArcaneBlock.TIER,target),3);chest.setChanged();scroll=0;gem.setItem(0,target.gem());return true;
  }
- public void clicked(int slot,int button,ContainerInput type,Player p){
+ public void clicked(int slot,int button,ClickType type,Player p){
   if(slot!=GEM){if(slot>=0&&slot<81&&!slots.get(slot).isActive())return;super.clicked(slot,button,type,p);return;}
   if(chest==null)return;
   ItemStack old=chest.tier().gem();
-  if(type==ContainerInput.QUICK_MOVE){if(!old.isEmpty()&&roomFor(old)&&transition(Tier.VAZIO,p)){playerInv.add(old);broadcastChanges();}else if(!old.isEmpty())fail(p);return;}
-  if(type!=ContainerInput.PICKUP||button!=0){fail(p);return;}
+  if(type==ClickType.QUICK_MOVE){if(!old.isEmpty()&&roomFor(old)&&transition(Tier.VAZIO,p)){playerInv.add(old);broadcastChanges();}else if(!old.isEmpty())fail(p);return;}
+  if(type!=ClickType.PICKUP||button!=0){fail(p);return;}
   ItemStack carried=getCarried();Tier target=Tier.fromGem(carried);
   if(target==null){fail(p);return;}
   if(!carried.isEmpty()&&!old.isEmpty()&&carried.getCount()>1&&!roomFor(old)){fail(p);return;}

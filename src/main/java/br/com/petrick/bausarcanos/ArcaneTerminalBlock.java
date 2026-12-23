@@ -1,5 +1,6 @@
 package br.com.petrick.bausarcanos;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,13 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements En
     private static final VoxelShape WEST = box(14.4, INSET, INSET, 16, EDGE, EDGE);
 
 
+
+    private static final MapCodec<ArcaneTerminalBlock> CODEC = simpleCodec(ArcaneTerminalBlock::new);
+
+    @Override
+    protected MapCodec<ArcaneTerminalBlock> codec() {
+        return CODEC;
+    }
 
     ArcaneTerminalBlock(Properties properties) {
         super(properties);

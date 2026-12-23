@@ -177,7 +177,7 @@ final class NetworkStorage {
             ItemStack leftover = copyWithCount(taken, count - inserted);
             int returned = deposit(leftover, leftover.getCount());
             leftover.shrink(returned);
-            if (!leftover.isEmpty()) player.getInventory().placeItemBackInInventory(leftover, net.minecraft.util.Prediction.SERVER_ONLY);
+            if (!leftover.isEmpty()) player.getInventory().placeItemBackInInventory(leftover);
         }
         return inserted;
     }

@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.SimpleContainer;
@@ -34,24 +33,27 @@ public class EnderStorage extends SavedData {
     static final Codec<EnderStorage> CODEC = Codec.unboundedMap(
         Codec.STRING, StoredSlot.CODEC.listOf().fieldOf("Items").codec())
         .fieldOf("Channels").xmap(EnderStorage::load, EnderStorage::save).codec();
+    private static final String DATA_ID = ArcaneMod.ID + "/ender";
     private static final SavedDataType<EnderStorage> TYPE = new SavedDataType<>(
-        Identifier.fromNamespaceAndPath(ArcaneMod.ID, "ender"), EnderStorage::new, CODEC, null);
+        DATA_ID, EnderStorage::new, CODEC, null);
 
     private final Map<String, SimpleContainer> inventories = new HashMap<>();
 
     public static EnderStorage get(MinecraftServer server) {
         var level = server.overworld();
-        var storage = server.getDataStorage();
+        var storage = level.getDataStorage();
         var loaded = storage.get(TYPE);
         if (loaded != null) return loaded;
 
-        var root = server.getWorldPath(LevelResource.DATA);
-        if (Files.exists(TYPE.id().withSuffix(".dat").resolveAgainst(root))) {
+        var root = server.getWorldPath(LevelResource.ROOT).resolve("data");
+        var current = root.resolve(DATA_ID + ".dat");
+        if (Files.exists(current)) {
             throw new IllegalStateException("Could not load current Arcane Ender inventories");
         }
         var legacy = root.resolve("bausarcanos_ender.dat");
-        if (!Files.exists(legacy)) return storage.computeIfAbsent(TYPE);
         try {
+            Files.createDirectories(current.getParent());
+            if (!Files.exists(legacy)) return storage.computeIfAbsent(TYPE);
             var data = new EnderStorage();
             var legacyTag = NbtIo.readCompressed(legacy, NbtAccounter.unlimitedHeap());
             var channels = legacyTag.getCompoundOrEmpty("data").getCompoundOrEmpty("Channels");

@@ -1,12 +1,12 @@
-name: Build Baús Arcanos (26.4.1)
+name: Build Baús Arcanos (1.21.11)
 on:
   workflow_dispatch:
   push:
-    branches: ['26.4.1']
+    branches: ['forge-1.21.11']
 permissions:
   contents: read
 concurrency:
-  group: bausarcanos-26.4.1-${{ github.ref }}
+  group: bausarcanos-1.21.11-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -25,11 +25,11 @@ jobs:
           distribution: temurin
           java-version: |
             8
-            25
+            21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew build runGameTestServer verifyVisualModels --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_25_X64
+      - run: ./gradlew build runGameTestServer verifyVisualModels --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_21_X64
       - uses: actions/upload-artifact@v4
         with:
-          name: bausarcanos-26.4.1
-          path: build/libs/bausarcanos-26.4.1-*.jar
+          name: bausarcanos-1.21.11
+          path: build/libs/bausarcanos-1.21.11-*.jar
           if-no-files-found: error

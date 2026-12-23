@@ -1,5 +1,7 @@
 package br.com.petrick.bausarcanos;
 
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
@@ -14,12 +16,18 @@ import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.*;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.storage.loot.LootParams;
 import java.util.List;
 public class ArcaneBlock extends BaseEntityBlock {
  public static final EnumProperty<Direction> FACING=HorizontalDirectionalBlock.FACING;
  public static final EnumProperty<Tier> TIER=EnumProperty.create("tier",Tier.class);
  private static final VoxelShape SHAPE=Block.box(1,0,1,15,15,15);
+ private static final MapCodec<ArcaneBlock> CODEC = RecordCodecBuilder.mapCodec(builder -> builder.group(
+     StringRepresentable.fromEnum(Tier::values).fieldOf("tier").forGetter(block -> block.defaultBlockState().getValue(TIER)),
+     propertiesCodec()).apply(builder, ArcaneBlock::new));
+ @Override
+ protected MapCodec<ArcaneBlock> codec() { return CODEC; }
  public ArcaneBlock(Tier tier, Properties properties) {
   super(properties);
   registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(TIER, tier));

@@ -1,11 +1,8 @@
 package br.com.petrick.bausarcanos;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import java.util.Optional;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -43,11 +40,13 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
     private int[] localMatches = new int[0];
 
     ArcaneTerminalScreen(ArcaneTerminalMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, ArcaneTerminalMenu.WIDTH, ArcaneTerminalMenu.HEIGHT);
+        super(menu, inventory, title);
+        imageWidth = ArcaneTerminalMenu.WIDTH;
+        imageHeight = ArcaneTerminalMenu.HEIGHT;
     }
 
     static void receive(TerminalPackets.Page packet) {
-        if (Minecraft.getInstance().gui.screen() instanceof ArcaneTerminalScreen screen
+        if (Minecraft.getInstance().screen instanceof ArcaneTerminalScreen screen
             && screen.menu.containerId == packet.container()) {
             screen.page = packet;
             screen.requestedRow = packet.row();
@@ -62,7 +61,7 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             Math.max(1, width - 8) / (float) imageWidth));
         leftPos = (Math.round(width / scale) - imageWidth) / 2;
         topPos = (Math.round(height / scale) - imageHeight) / 2;
-        updateSlotWidgets();
+
 
         Component searchLabel = Component.translatable("screen.bausarcanos.terminal.search");
         search = new EditBox(font, leftPos + 16, topPos + 22, 99, 15, searchLabel);
@@ -106,75 +105,81 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        int screenX = graphics.mouseX;
-        int screenY = graphics.mouseY;
-        graphics.mouseX = (int) (screenX / scale);
-        graphics.mouseY = (int) (screenY / scale);
+    public void render(GuiGraphics graphics, int screenX, int screenY, float partialTick) {
+        int mouseX = (int) (screenX / scale);
+        int mouseY = (int) (screenY / scale);
         graphics.pose().pushMatrix();
         graphics.pose().scale(scale);
         try {
-            drawPanel(graphics, graphics.mouseX(), graphics.mouseY());
-            graphics.nextStratum();
-            super.extractRenderState(graphics);
+            super.render(graphics, mouseX, mouseY, partialTick);
             if (search.getValue().isEmpty() && !search.isFocused()) {
-                graphics.text(font, Component.translatable("screen.bausarcanos.terminal.search"),
+                graphics.drawString(font, Component.translatable("screen.bausarcanos.terminal.search"),
                     leftPos + 20, topPos + 26, 0xffa0a0a0, false);
-            }
-            int selected = virtualIndex(graphics.mouseX(), graphics.mouseY());
-            if (selected >= 0 && selected < entries().size() && menu.getCarried().isEmpty()) {
-                graphics.setTooltipForNextFrame(font, entries().get(selected).icon(), DefaultTooltipPositioner.INSTANCE,
-                    screenX, screenY);
-            } else if (byId.isHoveredOrFocused() || byCount.isHoveredOrFocused()) {
-                boolean id = byId.isHoveredOrFocused();
-                graphics.setTooltipForNextFrame(font, List.of(Component.translatable(id ? "screen.bausarcanos.terminal.sort_id"
-                    : "screen.bausarcanos.terminal.sort_count")), Optional.empty(), screenX, screenY);
             }
         } finally {
             graphics.pose().popMatrix();
-            graphics.mouseX = screenX;
-            graphics.mouseY = screenY;
+        }
+        int selected = virtualIndex(mouseX, mouseY);
+        if (selected >= 0 && selected < entries().size() && menu.getCarried().isEmpty()) {
+            graphics.setTooltipForNextFrame(font, entries().get(selected).icon(), screenX, screenY);
+        } else if (byId.isHoveredOrFocused() || byCount.isHoveredOrFocused()) {
+            boolean id = byId.isHoveredOrFocused();
+            graphics.setTooltipForNextFrame(font, Component.translatable(id ? "screen.bausarcanos.terminal.sort_id"
+                : "screen.bausarcanos.terminal.sort_count"), screenX, screenY);
+        } else {
+            renderTooltip(graphics, screenX, screenY);
         }
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor pose) {
-        pose.text(font, title, 16, 9, INK, false);
+    protected void renderLabels(GuiGraphics pose, int mouseX, int mouseY) {
+        pose.drawString(font, title, 16, 9, INK, false);
         if (page != null) {
             Component status = Component.translatable("screen.bausarcanos.terminal.sources", page.sources());
-            pose.text(font, status, 198 - font.width(status), 9, INK, false);
+            pose.drawString(font, status, 198 - font.width(status), 9, INK, false);
         }
-        pose.text(font, Component.translatable("screen.bausarcanos.terminal.crafting"), ArcaneTerminalMenu.CRAFT_X, 9, INK, false);
-        pose.text(font, playerInventoryTitle, ArcaneTerminalMenu.INVENTORY_X, ArcaneTerminalMenu.INVENTORY_Y - 12, INK, false);
+        pose.drawString(font, Component.translatable("screen.bausarcanos.terminal.crafting"), ArcaneTerminalMenu.CRAFT_X, 9, INK, false);
+        pose.drawString(font, playerInventoryTitle, ArcaneTerminalMenu.INVENTORY_X, ArcaneTerminalMenu.INVENTORY_Y - 12, INK, false);
         if (page != null && page.maxRow() > 0) {
             String scroll = (page.row() + 1) + "/" + (page.maxRow() + 1);
-            pose.text(font, scroll, TRACK_X + TRACK_W - font.width(scroll), GRID_Y + TRACK_H + 5, INK, false);
+            pose.drawString(font, scroll, TRACK_X + TRACK_W - font.width(scroll), GRID_Y + TRACK_H + 5, INK, false);
         }
     }
 
-    private void drawPanel(GuiGraphicsExtractor pose, int mouseX, int mouseY) {
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int screenX, int screenY) {
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(scale);
+        try {
+            drawPanel(graphics, (int) (screenX / scale), (int) (screenY / scale));
+        } finally {
+            graphics.pose().popMatrix();
+        }
+    }
+
+    private void drawPanel(GuiGraphics pose, int mouseX, int mouseY) {
         int x = leftPos;
         int y = topPos;
-        pose.fill(GuiPipeline.DEFAULT, x, y, x + imageWidth, y + imageHeight, 0xff333333);
-        pose.fill(GuiPipeline.DEFAULT, x + 1, y + 1, x + imageWidth - 1, y + imageHeight - 1, SHADOW);
-        pose.fill(GuiPipeline.DEFAULT, x + 1, y + 1, x + imageWidth - 2, y + imageHeight - 2, HIGHLIGHT);
-        pose.fill(GuiPipeline.DEFAULT, x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, PANEL);
+        pose.fill(x, y, x + imageWidth, y + imageHeight, 0xff333333);
+        pose.fill(x + 1, y + 1, x + imageWidth - 1, y + imageHeight - 1, SHADOW);
+        pose.fill(x + 1, y + 1, x + imageWidth - 2, y + imageHeight - 2, HIGHLIGHT);
+        pose.fill(x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, PANEL);
 
         int hovered = virtualIndex(mouseX, mouseY);
         for (int index = 0; index < ArcaneTerminalMenu.VISIBLE; index++) {
             int cellX = x + GRID_X + index % 9 * 18;
             int cellY = y + GRID_Y + index / 9 * 18;
             slot(pose, cellX, cellY);
-            if (index == hovered) pose.fill(GuiPipeline.DEFAULT, cellX, cellY, cellX + 16, cellY + 16, 0x60ffffff);
+            if (index == hovered) pose.fill(cellX, cellY, cellX + 16, cellY + 16, 0x60ffffff);
         }
         for (var slot : menu.slots) {
             slot(pose, x + slot.x, y + slot.y);
         }
         int arrowY = y + ArcaneTerminalMenu.RESULT_Y + 8;
         int arrowHead = x + ArcaneTerminalMenu.RESULT_X - 8;
-        pose.fill(GuiPipeline.DEFAULT, arrowHead - 10, arrowY - 1, arrowHead, arrowY + 2, SLOT);
+        pose.fill(arrowHead - 10, arrowY - 1, arrowHead, arrowY + 2, SLOT);
         for (int i = 0; i < 5; i++) {
-            pose.fill(GuiPipeline.DEFAULT, arrowHead + i, arrowY - 4 + i, arrowHead + 1 + i, arrowY + 5 - i, SLOT);
+            pose.fill(arrowHead + i, arrowY - 4 + i, arrowHead + 1 + i, arrowY + 5 - i, SLOT);
         }
 
         List<TerminalPackets.ItemView> shown = entries();
@@ -182,17 +187,17 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             TerminalPackets.ItemView item = shown.get(i);
             int cellX = x + GRID_X + i % 9 * 18;
             int cellY = y + GRID_Y + i / 9 * 18;
-            pose.item(item.icon(), cellX, cellY);
+            pose.renderItem(item.icon(), cellX, cellY);
             String count = item.count() > 1 ? Integer.toString(item.count()) : null;
-            pose.itemDecorations(font, item.icon(), cellX, cellY, count);
+            pose.renderItemDecorations(font, item.icon(), cellX, cellY, count);
         }
         scrollbar(pose);
     }
 
-    private static void slot(GuiGraphicsExtractor pose, int x, int y) {
-        pose.fill(GuiPipeline.DEFAULT, x - 1, y - 1, x + 17, y + 17, HIGHLIGHT);
-        pose.fill(GuiPipeline.DEFAULT, x - 1, y - 1, x + 16, y + 16, SHADOW);
-        pose.fill(GuiPipeline.DEFAULT, x, y, x + 16, y + 16, SLOT);
+    private static void slot(GuiGraphics pose, int x, int y) {
+        pose.fill(x - 1, y - 1, x + 17, y + 17, HIGHLIGHT);
+        pose.fill(x - 1, y - 1, x + 16, y + 16, SHADOW);
+        pose.fill(x, y, x + 16, y + 16, SLOT);
     }
 
     private int thumbHeight() {
@@ -201,22 +206,22 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
                 / (page.maxRow() + ArcaneTerminalMenu.ROWS));
     }
 
-    private void scrollbar(GuiGraphicsExtractor pose) {
+    private void scrollbar(GuiGraphics pose) {
         int x = leftPos + TRACK_X;
         int y = topPos + GRID_Y;
         int thumb = thumbHeight();
         int off = page == null || page.maxRow() == 0 ? 0
             : (int) Math.round((TRACK_H-2-thumb) * (double) page.row() / page.maxRow());
-        pose.fill(GuiPipeline.DEFAULT, x, y, x + TRACK_W, y + TRACK_H, SHADOW);
-        pose.fill(GuiPipeline.DEFAULT, x + 1, y + 1, x + TRACK_W - 1, y + TRACK_H - 1, SLOT);
+        pose.fill(x, y, x + TRACK_W, y + TRACK_H, SHADOW);
+        pose.fill(x + 1, y + 1, x + TRACK_W - 1, y + TRACK_H - 1, SLOT);
         int top = y + 1 + off;
-        pose.fill(GuiPipeline.DEFAULT, x + 1, top, x + TRACK_W - 1, top + thumb, HIGHLIGHT);
-        pose.fill(GuiPipeline.DEFAULT, x + 2, top + 1, x + TRACK_W - 1, top + thumb, SHADOW);
-        pose.fill(GuiPipeline.DEFAULT, x + 2, top + 1, x + TRACK_W - 2, top + thumb - 1, PANEL);
+        pose.fill(x + 1, top, x + TRACK_W - 1, top + thumb, HIGHLIGHT);
+        pose.fill(x + 2, top + 1, x + TRACK_W - 1, top + thumb, SHADOW);
+        pose.fill(x + 2, top + 1, x + TRACK_W - 2, top + thumb - 1, PANEL);
         if (page != null && page.maxRow() > 0) {
             for (int i = -2; i <= 2; i += 2) {
                 int ridge = top + thumb / 2 + i;
-                pose.fill(GuiPipeline.DEFAULT, x + 3, ridge, x + TRACK_W - 3, ridge + 1, SLOT);
+                pose.fill(x + 3, ridge, x + TRACK_W - 3, ridge + 1, SLOT);
             }
         }
     }
@@ -306,10 +311,8 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             this.id = id;
         }
 
-        boolean isHoveredOrFocused() { return isHovered() || isFocused(); }
-
         @Override
-        protected void extractContents(GuiGraphicsExtractor pose) {
+        protected void renderContents(GuiGraphics pose, int mouseX, int mouseY, float partialTick) {
             boolean selected = id ? sort <= ArcaneTerminalMenu.ID_DESC : sort >= ArcaneTerminalMenu.COUNT_DESC;
             boolean descending = id ? sort == ArcaneTerminalMenu.ID_DESC : sort != ArcaneTerminalMenu.COUNT_ASC;
             String label = id ? "ID" : Component.translatable("screen.bausarcanos.terminal.short_count").getString();
@@ -318,13 +321,13 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             int y = getY();
             int right = x + width;
             int bottom = y + height;
-            pose.fill(GuiPipeline.DEFAULT, x, y, right, bottom, 0xff222222);
-            pose.fill(GuiPipeline.DEFAULT, x + 1, y + 1, right - 1, bottom - 1, SHADOW);
-            pose.fill(GuiPipeline.DEFAULT, x + 1, y + 1, right - 2, bottom - 2, 0xffdddddd);
+            pose.fill(x, y, right, bottom, 0xff222222);
+            pose.fill(x + 1, y + 1, right - 1, bottom - 1, SHADOW);
+            pose.fill(x + 1, y + 1, right - 2, bottom - 2, 0xffdddddd);
             int face = isHoveredOrFocused() ? 0xffdddddd : selected ? 0xffadadad : PANEL;
-            pose.fill(GuiPipeline.DEFAULT, x + 2, y + 2, right - 2, bottom - 2, face);
+            pose.fill(x + 2, y + 2, right - 2, bottom - 2, face);
             int labelX = x + (width - font.width(getMessage())) / 2;
-            pose.text(font, getMessage(), labelX, y + (height - font.lineHeight) / 2, INK, false);
+            pose.drawString(font, getMessage(), labelX, y + (height - font.lineHeight) / 2, INK, false);
         }
     }
 }

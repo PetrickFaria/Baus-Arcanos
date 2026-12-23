@@ -17,12 +17,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Prediction;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
@@ -100,17 +99,17 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         this.storage = connector == null ? null : new NetworkStorage(connector, inventory.player);
         addSlot(new ResultSlot(inventory.player, craft, result, 0, RESULT_X, RESULT_Y));
         for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 3; c++) addSlot(new Slot(craft, r * 3 + c, CRAFT_X + c * 18, CRAFT_Y + r * 18, Slot.Section.INPUT));
+            for (int c = 0; c < 3; c++) addSlot(new Slot(craft, r * 3 + c, CRAFT_X + c * 18, CRAFT_Y + r * 18));
         }
         // Crafting and player slots use vanilla interactions. Network entries are records.
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < COLUMNS; c++) {
                 addSlot(new Slot(inventory, COLUMNS + r * COLUMNS + c,
-                    INVENTORY_X + c * 18, INVENTORY_Y + r * 18, Slot.Section.INVENTORY));
+                    INVENTORY_X + c * 18, INVENTORY_Y + r * 18));
             }
         }
         for (int c = 0; c < COLUMNS; c++) {
-            addSlot(new Slot(inventory, c, INVENTORY_X + c * 18, HOTBAR_Y, Slot.Section.HOTBAR));
+            addSlot(new Slot(inventory, c, INVENTORY_X + c * 18, HOTBAR_Y));
         }
         if (!craft.isEmpty()) slotsChanged(craft);
     }
@@ -132,9 +131,9 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public void clicked(int slot, int button, ContainerInput type, Player player) {
+    public void clicked(int slot, int button, ClickType type, Player player) {
         if (!stillValid(player)) return;
-        if (storage != null && slot == RESULT_SLOT && type == ContainerInput.QUICK_MOVE) {
+        if (storage != null && slot == RESULT_SLOT && type == ClickType.QUICK_MOVE) {
             // Vanilla repeats quickMoveStack until a recipe or the destination runs out.
             // Recompute the result every time, but send one update for the whole click.
             bulkTransfer = true;
@@ -186,7 +185,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         if (inserted < count) {
             ItemStack overflow = NetworkStorage.copyWithCount(output, count-inserted);
             overflow.shrink(storage.deposit(overflow, overflow.getCount()));
-            if (!overflow.isEmpty()) inventory.placeItemBackInInventory(overflow, Prediction.SERVER_ONLY);
+            if (!overflow.isEmpty()) inventory.placeItemBackInInventory(overflow);
         }
         broadcastChanges();
         return output;
@@ -208,7 +207,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
                 : !level.getGameRules().get(GameRules.LIMITED_CRAFTING) || match.value().isSpecial();
             if (allowed) {
                 result.setRecipeUsed(match);
-                output = match.value().assemble(input);
+                output = match.value().assemble(input, level.registryAccess());
             }
         }
         result.setItem(0, output);

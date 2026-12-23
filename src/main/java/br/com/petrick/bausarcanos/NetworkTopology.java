@@ -23,7 +23,7 @@ final class NetworkTopology {
     static void register(ServerLevel level, ArcaneConnector connector) {
         BlockPos pos = connector.getBlockPos();
         LOADED.computeIfAbsent(level, ignored -> new HashMap<>())
-            .computeIfAbsent(ChunkPos.pack(pos), ignored -> new HashMap<>())
+            .computeIfAbsent(ChunkPos.asLong(pos), ignored -> new HashMap<>())
             .put(pos, connector);
     }
 
@@ -31,7 +31,7 @@ final class NetworkTopology {
         BlockPos pos = connector.getBlockPos();
         var chunks = LOADED.get(level);
         if (chunks == null) return;
-        long key = ChunkPos.pack(pos);
+        long key = ChunkPos.asLong(pos);
         var connectors = chunks.get(key);
         if (connectors != null) {
             connectors.remove(pos, connector);
@@ -55,7 +55,7 @@ final class NetworkTopology {
         if (chunks == null) return;
         for (int x = x0 >> 4; x <= (x1 >> 4); x++) {
             for (int z = z0 >> 4; z <= (z1 >> 4); z++) {
-                var connectors = chunks.get(ChunkPos.pack(x, z));
+                var connectors = chunks.get(ChunkPos.asLong(x, z));
                 if (connectors != null) connectors.values().forEach(visit);
             }
         }

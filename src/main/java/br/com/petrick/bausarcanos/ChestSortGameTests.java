@@ -23,7 +23,7 @@ import net.minecraft.world.level.GameType;
 public final class ChestSortGameTests {
     @GameTest(structure = "empty")
     public static void chestMenuContract(GameTestHelper test) throws ReflectiveOperationException {
-        boolean stackpack = ModList.isLoaded("stackpack");
+        boolean stackpack = ModList.get().isLoaded("stackpack");
         BlockPos pos = test.absolutePos(new BlockPos(1, 1, 1));
         Player player = test.makeMockPlayer(GameType.SURVIVAL);
         player.setPos(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);

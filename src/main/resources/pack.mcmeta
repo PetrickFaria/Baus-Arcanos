@@ -1,12 +1,17 @@
 {
   "pack": {
+    "pack_format": 75,
+    "supported_formats": [
+      75,
+      81
+    ],
     "min_format": [
-      104,
+      75,
       0
     ],
     "max_format": [
-      129,
-      0
+      94,
+      1
     ],
     "description": "Baús Arcanos — modelos, texturas e receitas"
   }
