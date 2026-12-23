@@ -12,8 +12,8 @@ import net.neoforged.fml.ModList;
 public class ArcaneMenu extends AbstractContainerMenu {
  public static final int GEM=81,PLAYER=82;
  static final int STORAGE_Y=48, SLOT_PITCH=18, STORAGE_X=8, PANEL_WIDTH=176, SCROLL_GUTTER=18;
- static final int CHANNEL_SIZE=28;
- private static final int INVENTORY_GAP=14, INVENTORY_HEIGHT=82, CHANNEL_HEIGHT=32;
+ static final int CHANNEL_SIZE=28, FRAME_WIDTH=3;
+ private static final int STORAGE_BOTTOM_MARGIN=3, INVENTORY_FROM_STEP=13, INVENTORY_HEIGHT=82, CHANNEL_HEIGHT=32;
  public final BlockPos pos; public final Inventory playerInv;public final ArcaneChest chest;
  private final SimpleContainer dummy=new SimpleContainer(135),gem=new SimpleContainer(1);
  private final ContainerData data;
@@ -69,13 +69,15 @@ public class ArcaneMenu extends AbstractContainerMenu {
  int channelX(){return (width()-CHANNEL_SIZE)/2;}
  int channelY(){return inventoryY()+INVENTORY_HEIGHT;}
  int storageHeight(){return visibleRows()*SLOT_PITCH;}
- public int inventoryY(){return STORAGE_Y+storageHeight()+INVENTORY_GAP;}
+ int panelStepY(){return STORAGE_Y+storageHeight()+spaceBelowStorage();}
+ public int inventoryY(){return panelStepY()+INVENTORY_FROM_STEP;}
  public int height(){return channelY()+channelHeight();}
  int fitRows(int windowHeight){
   if(!showsScrollbar())return tier().rows;
-  int fixedHeight=STORAGE_Y+INVENTORY_GAP+INVENTORY_HEIGHT+channelHeight();
+  int fixedHeight=STORAGE_Y+spaceBelowStorage()+INVENTORY_FROM_STEP+INVENTORY_HEIGHT+channelHeight();
   return Math.clamp((windowHeight-fixedHeight)/SLOT_PITCH,1,9);
  }
+ private int spaceBelowStorage(){return showsScrollbar()?STORAGE_BOTTOM_MARGIN+FRAME_WIDTH:1;}
  private int channelHeight(){return tier()==Tier.ENDER?CHANNEL_HEIGHT:0;}
  public void layout(){
   slots.get(GEM).x=(width()-16)/2;

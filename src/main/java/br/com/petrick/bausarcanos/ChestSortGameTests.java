@@ -67,6 +67,15 @@ public final class ChestSortGameTests {
         int width = scrollbar ? 194 : 176;
         int inventoryX = scrollbar ? 17 : 8;
         check(test, menu.width() == width && menu.showsScrollbar() == scrollbar, "Wrong panel width or scrollbar");
+        int trackBottom = ArcaneMenu.STORAGE_Y + menu.storageHeight();
+        int lastSocketBottom = menu.getSlot(active - 1).y - 1 + ArcaneMenu.SLOT_PITCH;
+        if (scrollbar) {
+            int bevelTop = menu.panelStepY() - ArcaneMenu.FRAME_WIDTH;
+            check(test, bevelTop - trackBottom == 3 && bevelTop - lastSocketBottom == 4,
+                "Storage sockets or scrollbar overlap the stepped frame");
+        } else {
+            check(test, menu.inventoryY() - trackBottom == 14, "Rectangular menu spacing changed");
+        }
         Slot gem = menu.getSlot(ArcaneMenu.GEM);
         check(test, 2 * gem.x + 16 == width && gem.y == 22 && !gem.mayPlace(new ItemStack(Items.DIRT)),
             "Gem socket coordinate or permissions changed");

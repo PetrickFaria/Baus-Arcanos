@@ -1,5 +1,7 @@
 package br.com.petrick.bausarcanos;
 
+import static br.com.petrick.bausarcanos.ArcaneMenu.FRAME_WIDTH;
+
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -97,29 +99,29 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
         int offset = menu.inventoryOffset();
         int lowerLeft = left + offset;
         int lowerRight = right - offset;
-        int step = top + menu.inventoryY() - 13;
+        int step = top + menu.panelStepY();
 
         graphics.fill(left, top, right, step, PANEL);
         graphics.fill(lowerLeft, step, lowerRight, bottom, PANEL);
         if (offset > 0) {
-            drawSideEdges(graphics, left, top, right, step - 3);
+            drawSideEdges(graphics, left, top, right, step - FRAME_WIDTH);
             drawStepEdges(graphics, left, right, lowerLeft, lowerRight, step);
             drawSideEdges(graphics, lowerLeft, step - 1, lowerRight, bottom);
         } else {
             drawSideEdges(graphics, left, top, right, bottom);
         }
-        graphics.fill(left + 1, top + 1, right - 1, top + 3, HIGHLIGHT);
+        graphics.fill(left + 1, top + 1, right - 1, top + FRAME_WIDTH, HIGHLIGHT);
         graphics.fill(left, top, right, top + 1, OUTLINE);
         drawBottomEdge(graphics, lowerLeft, lowerRight, bottom);
     }
 
     private static void drawStepEdges(GuiGraphics graphics, int left, int right, int lowerLeft, int lowerRight, int step) {
-        int bevelTop = step - 3;
+        int bevelTop = step - FRAME_WIDTH;
         int ledge = step - 1;
         // Meet the lower vertical bevel at the same depth on both ledges.
         graphics.fill(left, bevelTop, left + 1, ledge, OUTLINE);
-        graphics.fill(left + 1, bevelTop, lowerLeft + 3, ledge, SHADE);
-        graphics.fill(lowerRight - 3, bevelTop, right - 1, ledge, SHADE);
+        graphics.fill(left + 1, bevelTop, lowerLeft + FRAME_WIDTH, ledge, SHADE);
+        graphics.fill(lowerRight - FRAME_WIDTH, bevelTop, right - 1, ledge, SHADE);
         graphics.fill(right - 1, bevelTop, right, ledge, OUTLINE);
         // The lower side edges begin on this row, closing the outline at both turns.
         graphics.fill(left, ledge, lowerLeft, step, OUTLINE);
@@ -128,13 +130,13 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
 
     private static void drawSideEdges(GuiGraphics graphics, int left, int top, int right, int bottom) {
         graphics.fill(left, top, left + 1, bottom, OUTLINE);
-        graphics.fill(left + 1, top, left + 3, bottom, HIGHLIGHT);
-        graphics.fill(right - 3, top, right - 1, bottom, SHADE);
+        graphics.fill(left + 1, top, left + FRAME_WIDTH, bottom, HIGHLIGHT);
+        graphics.fill(right - FRAME_WIDTH, top, right - 1, bottom, SHADE);
         graphics.fill(right - 1, top, right, bottom, OUTLINE);
     }
 
     private static void drawBottomEdge(GuiGraphics graphics, int left, int right, int bottom) {
-        graphics.fill(left + 1, bottom - 3, right - 1, bottom - 1, SHADE);
+        graphics.fill(left + 1, bottom - FRAME_WIDTH, right - 1, bottom - 1, SHADE);
         graphics.fill(left, bottom - 1, right, bottom, OUTLINE);
     }
 
