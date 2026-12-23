@@ -1,6 +1,8 @@
 import br.com.petrick.bausarcanos.Tier;
 
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.serialization.JsonOps;
 import org.joml.Vector4f;
 import java.io.InputStreamReader;
 import java.io.StringReader;
@@ -11,12 +13,17 @@ import java.util.*;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.block.model.SimpleUnbakedGeometry;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.DetectedVersion;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.item.ItemDisplayContext;
 
 /** Regression for the Forge model geometry, emissivity and hand transforms; no OpenGL required. */
 public final class VerifyVisualModels {
  public static void main(String[] args) throws Exception{
-  var folder = Path.of(args[0],"src/main/resources/assets/bausarcanos/models/block");
+  var resources = Path.of(args[0], "src/main/resources");
+  checkPackMetadata(resources.resolve("pack.mcmeta"));
+  var folder = resources.resolve("assets/bausarcanos/models/block");
   int parsed = 0;
   int brightFaces = 0;
   for (Tier tier : Tier.values()) for (String part : List.of("body_", "full_", "lid_")) {
@@ -41,6 +48,18 @@ public final class VerifyVisualModels {
   System.out.println("PASS: " + parsed + " chest models and parent references parsed by Minecraft");
   System.out.println("PASS: " + brightFaces + " gem and rune faces emit packed light, every neutral face does not");
   checkHands(folder.resolveSibling("item"));
+ }
+
+ private static void checkPackMetadata(Path file) throws Exception {
+  try (var reader = Files.newBufferedReader(file)) {
+   var json = JsonParser.parseReader(reader).getAsJsonObject().get("pack");
+   for (var type : PackType.values()) {
+    var version = DetectedVersion.BUILT_IN.packVersion(type);
+    var formats = PackFormat.packCodec(type).codec().parse(JsonOps.INSTANCE, json).getOrThrow();
+    require(formats.isValueInRange(version), "Pack format excludes " + type + " " + version);
+   }
+  }
+  System.out.println("PASS: shared pack.mcmeta is valid for client resources and server data");
  }
 
  private static void checkHands(Path items) throws Exception {

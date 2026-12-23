@@ -2,11 +2,11 @@
   "pack": {
     "pack_format": 75,
     "supported_formats": [
-      75,
-      81
+      64,
+      94
     ],
     "min_format": [
-      75,
+      64,
       0
     ],
     "max_format": [

@@ -95,7 +95,9 @@ public class ArcaneGameTests {
  public static void realBlockLightAndOpening(GameTestHelper h){
   ArcaneChest c=place(h,Tier.BASE);c.open();c.close();
   check(h,c.getBlockState().getLightEmission()==10,"Opening/closing must not change emission");
-  h.runAfterDelay(20,()->{check(h,h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK,c.getBlockPos())>=10,"Native light engine did not receive level 10");h.succeed();});
+  h.succeedWhen(() -> check(h,
+      h.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, c.getBlockPos()) >= 10,
+      "Native light engine did not receive level 10"));
  }
  @GameTest(structure = "empty")
  public static void channelCyclePreservesContents(GameTestHelper h){
