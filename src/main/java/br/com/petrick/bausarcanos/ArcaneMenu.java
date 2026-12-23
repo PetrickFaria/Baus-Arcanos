@@ -13,6 +13,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
  public static final int GEM=81,PLAYER=82;
  static final int STORAGE_Y=48, SLOT_PITCH=18, STORAGE_X=8, PANEL_WIDTH=176, SCROLL_GUTTER=20;
  static final int CHANNEL_SIZE=28, FRAME_WIDTH=3;
+ private static final int VIEWPORT_DATA=3;
  private static final int STORAGE_BOTTOM_MARGIN=3, INVENTORY_FROM_STEP=13, INVENTORY_HEIGHT=82, CHANNEL_HEIGHT=32;
  public final BlockPos pos; public final Inventory playerInv;public final ArcaneChest chest;
  private final SimpleContainer dummy=new SimpleContainer(135),gem=new SimpleContainer(1);
@@ -50,7 +51,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
    public int get(int i){return switch(i){case 0->c.tier().ordinal();case 1->c.channel;case 2->scroll;default->viewport;};}
    public void set(int i,int v){if(i==2)scroll=v;if(i==3)viewport=v;}public int getCount(){return 4;}
   };
-  if(c==null){data.set(0,tier);data.set(1,channel);data.set(3,9);}
+  if(c==null){data.set(0,tier);data.set(1,channel);data.set(VIEWPORT_DATA,9);}
   for(int i=0;i<81;i++)addSlot(new ViewSlot(i,STORAGE_X+i%9*SLOT_PITCH,STORAGE_Y+i/9*SLOT_PITCH));
   gem.setItem(0,Tier.values()[tier].gem());
   addSlot(new Slot(gem,0,80,22){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public int getMaxStackSize(){return 1;}});
@@ -60,7 +61,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
  }
  public Tier tier(){return Tier.values()[Math.clamp(data.get(0),0,7)];}
  public int channel(){return data.get(1);}
- public int visibleRows(){return Math.min(tier().rows,Math.clamp(data.get(3),1,9));}
+ public int visibleRows(){return Math.min(tier().rows,Math.clamp(data.get(VIEWPORT_DATA),1,9));}
  public int scroll(){return Math.clamp(data.get(2),0,Math.max(0,tier().rows-visibleRows()));}
  int hiddenRows(){return tier().rows-visibleRows();}
  boolean showsScrollbar(){return tier().rows>=Tier.OURO.rows;}
@@ -89,7 +90,18 @@ public class ArcaneMenu extends AbstractContainerMenu {
    slot.y=i<27?y+i/9*SLOT_PITCH:y+58;
   }
  }
- public void setData(int id,int value){super.setData(id,value);layout();}
+ void setViewport(int rows){
+  data.set(VIEWPORT_DATA,Math.clamp(rows,1,9));
+  layout();
+ }
+ @Override
+ public void setData(int id,int value){
+  // The client owns its viewport. The server's initial snapshot and echoes may
+  // describe an earlier size; keep accepting the slot on the wire for compatibility.
+  if(id==VIEWPORT_DATA&&chest==null)return;
+  super.setData(id,value);
+  layout();
+ }
  @Override
  public void initializeContents(int stateId, List<ItemStack> items, ItemStack carried) {
   applyingServerSnapshot = true;
@@ -140,7 +152,7 @@ public class ArcaneMenu extends AbstractContainerMenu {
  public void removed(Player p){super.removed(p);if(chest!=null)chest.close();}
  public void broadcastChanges(){if(chest!=null){viewport=Math.clamp(viewport,1,9);scroll=Math.clamp(scroll,0,hiddenRows());gem.setItem(0,chest.tier().gem());layout();}super.broadcastChanges();}
  public boolean clickMenuButton(Player p,int button){if(chest==null||!stillValid(p))return false;
-  if(button>=201&&button<=209){viewport=button-200;scroll=Math.clamp(scroll,0,Math.max(0,tier().rows-visibleRows()));layout();broadcastChanges();return true;}
+  if(button>=201&&button<=209){setViewport(button-200);scroll=Math.clamp(scroll,0,hiddenRows());broadcastChanges();return true;}
   if(button>=100&&button<=114){scroll=Math.clamp(button-100,0,Math.max(0,tier().rows-visibleRows()));broadcastChanges();return true;}
   if(button==1&&chest.tier()==Tier.ENDER){chest.channel=chest.channel%5+1;chest.setChanged();scroll=0;broadcastChanges();return true;}return false;
  }

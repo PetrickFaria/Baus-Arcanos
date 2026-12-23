@@ -1,7 +1,9 @@
 package br.com.petrick.bausarcanos;
 
+import io.netty.buffer.Unpooled;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
@@ -28,6 +30,7 @@ public final class ChestSortGameTests {
             ArcaneChest chest = (ArcaneChest) test.getLevel().getBlockEntity(pos);
             ArcaneMenu menu = (ArcaneMenu) chest.createMenu(1, player.getInventory(), player);
             player.containerMenu = menu;
+            assertOpeningViewport(test, player, chest);
             assertLayout(test, menu);
             int compactRows = menu.fitRows(240);
             check(test, menu.clickMenuButton(player, 200 + compactRows), "Compact viewport must be accepted");
@@ -51,6 +54,35 @@ public final class ChestSortGameTests {
 
     private static void check(GameTestHelper test, boolean condition, String message) {
         if (!condition) test.fail(message);
+    }
+
+    private static void assertOpeningViewport(GameTestHelper test, Player player, ArcaneChest chest) {
+        var opening = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            opening.writeBlockPos(chest.getBlockPos());
+            opening.writeInt(chest.tier().ordinal());
+            opening.writeInt(chest.channel);
+            ArcaneMenu client = ArcaneMenu.client(1, player.getInventory(), opening);
+            int compactRows = client.fitRows(240);
+            client.setViewport(compactRows);
+            int height = client.height();
+            int inventoryY = client.getSlot(ArcaneMenu.PLAYER).y;
+            // Opening sends the server's default nine rows before it can handle the client's request.
+            client.setData(3, 9);
+            check(test, client.tier() == chest.tier() && client.channel() == chest.channel,
+                "The first layout must use the tier and channel in the opening packet");
+            check(test, client.visibleRows() == compactRows && client.height() == height
+                && client.getSlot(ArcaneMenu.PLAYER).y == inventoryY, "The opening snapshot moved the slots");
+
+            int largerRows = client.fitRows(360);
+            client.setViewport(largerRows);
+            client.setData(3, compactRows);
+            check(test, client.visibleRows() == Math.min(client.tier().rows, largerRows),
+                "An older viewport echo must not undo a resize");
+            assertLayout(test, client);
+        } finally {
+            opening.release();
+        }
     }
 
     private static void assertLayout(GameTestHelper test, ArcaneMenu menu) {

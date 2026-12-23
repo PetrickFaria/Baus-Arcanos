@@ -33,9 +33,9 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
 
     @Override
     protected void init() {
-        super.init();
         requestedRows = 0;
         updateViewport();
+        super.init();
     }
 
     @Override
@@ -48,7 +48,7 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
         int rows = menu.fitRows(height);
         if (rows != requestedRows) {
             requestedRows = rows;
-            menu.setData(3, rows);
+            menu.setViewport(rows);
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 200 + rows);
         }
         updateGeometry();
