@@ -120,12 +120,12 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
         int ledge = step - 1;
         // Meet the lower vertical bevel at the same depth on both ledges.
         graphics.fill(left, bevelTop, left + 1, ledge, OUTLINE);
-        graphics.fill(left + 1, bevelTop, lowerLeft + FRAME_WIDTH, ledge, SHADE);
+        graphics.fill(left + 1, bevelTop, lowerLeft + FRAME_WIDTH, ledge, HIGHLIGHT);
         graphics.fill(lowerRight - FRAME_WIDTH, bevelTop, right - 1, ledge, SHADE);
         graphics.fill(right - 1, bevelTop, right, ledge, OUTLINE);
-        // Keep the last horizontal row shaded at both turns. Vertical highlights begin below it.
+        // Carry each bevel color through its turn to the lower vertical edge.
         graphics.fill(left, ledge, lowerLeft + 1, step, OUTLINE);
-        graphics.fill(lowerLeft + 1, ledge, lowerLeft + FRAME_WIDTH, step, SHADE);
+        graphics.fill(lowerLeft + 1, ledge, lowerLeft + FRAME_WIDTH, step, HIGHLIGHT);
         graphics.fill(lowerRight - FRAME_WIDTH, ledge, lowerRight - 1, step, SHADE);
         graphics.fill(lowerRight - 1, ledge, right, step, OUTLINE);
     }
