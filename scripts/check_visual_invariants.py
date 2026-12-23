@@ -45,6 +45,9 @@ def check_scope():
         target = json.loads(path.read_text())
         for model in (source, target):
             for part in model.get('elements', []):
+                if 'neoforge_data' in part:
+                    assert path.stem in ('conector_arcano', 'central_arcana') and part['light_emission'] == 15
+                    assert part.pop('neoforge_data') == {'ambient_occlusion': False}
                 part.pop('light_emission', None)
                 for face in part['faces'].values():
                     face.pop('emissivity', None)
@@ -304,7 +307,7 @@ def check_connector_amethyst():
     original = json.loads(previous_resource(path))
     current = json.loads(path.read_text())
     for before, after in zip(original['elements'], current['elements']):
-        assert before == {key: value for key, value in after.items() if key != 'light_emission'}
+        assert before == {key: value for key, value in after.items() if key not in ('light_emission', 'neoforge_data')}
     for name, key in original['textures'].items():
         assert current['textures'][name] == key
     extra = current['elements'][len(original['elements']):]

@@ -48,7 +48,27 @@ public final class VerifyVisualModels {
   }
   System.out.println("PASS: " + parsed + " chest models and parent references parsed by Minecraft");
   System.out.println("PASS: " + brightFaces + " gem and rune faces emit packed light, every neutral face does not");
+  checkStaticEmissivity(folder);
   checkHands(folder.resolveSibling("item"));
+ }
+
+ private static void checkStaticEmissivity(Path folder) throws Exception {
+  for (String name : List.of("conector_arcano", "central_arcana")) {
+   var model = readModel(folder.resolve(name + ".json"));
+   var elements = BlockModel.GSON.fromJson(model.get("elements"), BlockElement[].class);
+   int brightFaces = 0;
+   for (var element : elements) for (var face : element.faces().values()) {
+    boolean glow = face.texture().equals("#light") || face.texture().equals("#amethyst");
+    require(element.lightEmission() == (glow ? 15 : 0), "Incorrect light emission for " + name + "/" + face.texture());
+    require(element.faceData().ambientOcclusion() != glow, "Incorrect ambient occlusion for " + name + "/" + face.texture());
+    if (glow) {
+     require(!element.shade(), "Emissive face has directional shading in " + name);
+     brightFaces++;
+    }
+   }
+   require(brightFaces > 0, "Missing emissive faces in " + name);
+  }
+  System.out.println("PASS: connector and terminal masks are fullbright without ambient occlusion");
  }
 
  private static void checkPackMetadata(Path file) throws Exception {

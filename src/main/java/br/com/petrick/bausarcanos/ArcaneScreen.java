@@ -1,113 +1,231 @@
 package br.com.petrick.bausarcanos;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.*;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
 public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
- private static final Identifier TEX=Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
- private boolean dragging=false;private int requestedRows=9;
- public ArcaneScreen(ArcaneMenu m,Inventory inv,Component title){super(m,inv,title);imageWidth=194;imageHeight=m.height();}
- protected void init(){super.init();inventoryLabelY=menu.inventoryY()-11;requestedRows=fitRows();menu.setData(3,requestedRows);minecraft.gameMode.handleInventoryButtonClick(menu.containerId,200+requestedRows);geometry();}
- private void geometry() {
-  menu.layout();
-  int currentHeight = menu.height();
-  int x = (width - imageWidth) / 2;
-  int y = (height - currentHeight) / 2;
-  if (imageHeight == currentHeight && leftPos == x && topPos == y) return;
-  imageHeight = currentHeight;
-  leftPos = x;
-  topPos = y;
-  inventoryLabelY = menu.inventoryY() - 11;
+    private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
+    private static final int TRACK_X = ArcaneMenu.PANEL_WIDTH + 2;
+    private static final int TRACK_WIDTH = 12;
+    private static final int PANEL = 0xffc6c6c6;
+    private static final int OUTLINE = 0xff373737;
+    private static final int HIGHLIGHT = 0xffffffff;
+    private static final int SHADE = 0xff555555;
 
- }
- private int fitRows(){return Math.clamp((height-156-(menu.tier()==Tier.ENDER?32:0))/18,1,9);}
- public void containerTick(){super.containerTick();int fit=fitRows();if(fit!=requestedRows){requestedRows=fit;menu.setData(3,fit);minecraft.gameMode.handleInventoryButtonClick(menu.containerId,200+fit);}geometry();}
- @Override
- protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-  Component heading = Component.translatable("block.bausarcanos.bau_" + menu.tier().id);
-  graphics.drawString(font, heading, Math.round(GuiVisuals.titleX(imageWidth, font.width(heading))), 6, 0xff404040, false);
-  graphics.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0xff404040, false);
- }
- @Override
- public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-  super.render(graphics, mouseX, mouseY, partialTick);
-  renderTooltip(graphics, mouseX, mouseY);
- }
- @Override
- protected void renderBg(GuiGraphics p, float partialTick, int mouseX, int mouseY) {
-  geometry();
-  blitPanel(p,leftPos,topPos,0,0,176,17);
-  // The vanilla recess starts one texel below its border. Align the artwork
-  // to the existing slot positions, keeping the panel's outer edge in place.
-  int gridBorder=topPos+ArcaneMenu.STORAGE_Y-1;
-  p.fill(leftPos,topPos+17,leftPos+176,gridBorder,0xffc6c6c6);
-  p.fill(leftPos,topPos+17,leftPos+1,gridBorder,0xff373737);
-  p.fill(leftPos+1,topPos+17,leftPos+3,gridBorder,0xffffffff);
-  p.fill(leftPos+173,topPos+17,leftPos+175,gridBorder,0xff555555);
-  p.fill(leftPos+175,topPos+17,leftPos+176,gridBorder,0xff373737);
+    private boolean dragging;
+    private int requestedRows;
 
-  for(int r=0;r<menu.visibleRows();r++)blitPanel(p,leftPos,gridBorder+r*18,0,17,176,18);
-  int inventoryPanel=topPos+menu.inventoryY()-15;
-  blitPanel(p,leftPos,inventoryPanel,0,125,176,92);
-  blitPanel(p,leftPos,inventoryPanel+92,0,216,176,1);
-  blitPanel(p,leftPos,inventoryPanel+93,0,217,176,4);
-  panelExtension(p);
-  // Gem socket uses the same recessed slot as a vanilla chest.
-  blitPanel(p,leftPos+79,topPos+21,7,17,18,18);
-  int max=menu.tier().rows-menu.visibleRows();if(max>0){
-   int x=leftPos+178,y=topPos+48,h=menu.visibleRows()*18;
-   int thumb=GuiVisuals.thumbHeight(h,menu.visibleRows(),menu.tier().rows);
-   int off=GuiVisuals.thumbOffset(h,thumb,menu.scroll(),max);
-   // Recessed gray track, same hit box and position as before.
-   p.fill(x,y,x+12,y+h,0xff373737);
-   p.fill(x+1,y+1,x+11,y+h-1,0xff8b8b8b);
-   p.fill(x+1,y+1,x+2,y+h-1,0xff555555);
-   p.fill(x+10,y+1,x+11,y+h-1,0xffb9b9b9);
-   int top=y+off;
-   p.fill(x,top,x+12,top+thumb,0xff373737);
-   p.fill(x+1,top+1,x+11,top+thumb-1,0xffbcbcbc);
-   p.fill(x+1,top+1,x+10,top+2,0xffffffff);
-   p.fill(x+1,top+2,x+2,top+thumb-2,0xffe4e4e4);
-   p.fill(x+10,top+2,x+11,top+thumb-1,0xff555555);
-   p.fill(x+2,top+thumb-2,x+11,top+thumb-1,0xff555555);
-   // Mechanical horizontal grip ridges, contained inside the moving piece.
-   for(int line=top+4;line<top+thumb-3;line+=3){p.fill(x+3,line,x+9,line+1,0xff666666);p.fill(x+3,line+1,x+9,line+2,0xffdedede);}
-  }
-  if(menu.tier()==Tier.ENDER){int x=leftPos+75,y=topPos+menu.inventoryY()+82;p.fill(leftPos,y-1,leftPos+176,y+31,0xffc6c6c6);p.fill(x,y,x+27,y+27,0xff555555);p.fill(x+1,y+1,x+26,y+26,0xffaaaaaa);p.fill(x+2,y+2,x+25,y+25,0xffc6c6c6);
-   // Show exactly 1..5 eyes, rather than only a stack-count numeral.
-   for (int i = 0; i < menu.channel(); i++) {
-    GuiVisuals.Eye eye = GuiVisuals.eye(menu.channel(), i);
-    p.pose().pushMatrix();
-    p.pose().translate(x + eye.x(), y + eye.y()).scale(eye.scale());
-    p.renderItem(new ItemStack(Items.ENDER_EYE), 0, 0);
-    p.pose().popMatrix();
-   }
-  }
- }
- private void panelExtension(GuiGraphics p){
-  // Existing panel ends at x=176; replace its right edge and enclose the approved
-  // scrollbar at x=178..190. Slots, hit boxes and the player inventory do not move.
-  int x=leftPos+173,right=leftPos+imageWidth,bottom=topPos+imageHeight;
-  p.fill(x,topPos,right,bottom,0xffc6c6c6);
-  p.fill(x,topPos,right,topPos+1,0xff373737);
-  p.fill(x,topPos+1,right-1,topPos+3,0xffffffff);
-  p.fill(right-3,topPos+3,right-1,bottom-1,0xff555555);
-  p.fill(right-1,topPos,right,bottom,0xff373737);
-  p.fill(x,bottom-3,right-1,bottom-1,0xff555555);
-  p.fill(x,bottom-1,right,bottom,0xff373737);
- }
- private static void blitPanel(GuiGraphics p, int x, int y, int u, int v, int width, int height) {
-  p.blit(RenderPipelines.GUI_TEXTURED, TEX, x, y, u, v, width, height, 256, 256);
- }
- private void requestScroll(int row){int max=menu.tier().rows-menu.visibleRows();row=Math.clamp(row,0,Math.max(0,max));menu.setData(2,row);minecraft.gameMode.handleInventoryButtonClick(menu.containerId,100+row);}
- public boolean mouseScrolled(double x,double y,double horizontal,double delta){if(menu.tier().rows>menu.visibleRows()){requestScroll(menu.scroll()+(delta<0?1:-1));return true;}return super.mouseScrolled(x,y,horizontal,delta);}
- public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick){double x=event.x(),y=event.y();int button=event.button();if(button==0){if(menu.tier()==Tier.ENDER&&x>=leftPos+75&&x<leftPos+102&&y>=topPos+menu.inventoryY()+82&&y<topPos+menu.inventoryY()+109){minecraft.gameMode.handleInventoryButtonClick(menu.containerId,1);return true;}if(menu.tier().rows>menu.visibleRows()&&x>=leftPos+178&&x<leftPos+191&&y>=topPos+48&&y<topPos+48+menu.visibleRows()*18){dragging=true;dragTo(y);return true;}}return super.mouseClicked(event,doubleClick);}
- private void dragTo(double y){int max=menu.tier().rows-menu.visibleRows();int h=menu.visibleRows()*18;int thumb=GuiVisuals.thumbHeight(h,menu.visibleRows(),menu.tier().rows);requestScroll((int)Math.round((y-topPos-48-thumb/2.0)/Math.max(1,h-thumb)*max));}
- public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){if(dragging){dragTo(event.y());return true;}return super.mouseDragged(event,dx,dy);}
- public boolean mouseReleased(MouseButtonEvent event){dragging=false;return super.mouseReleased(event);}
+    public ArcaneScreen(ArcaneMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        imageWidth = menu.width();
+        imageHeight = menu.height();
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        requestedRows = 0;
+        updateViewport();
+    }
+
+    @Override
+    public void containerTick() {
+        super.containerTick();
+        updateViewport();
+    }
+
+    private void updateViewport() {
+        int rows = menu.fitRows(height);
+        if (rows != requestedRows) {
+            requestedRows = rows;
+            menu.setData(3, rows);
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 200 + rows);
+        }
+        updateGeometry();
+    }
+
+    private void updateGeometry() {
+        imageWidth = menu.width();
+        imageHeight = menu.height();
+        leftPos = (width - imageWidth) / 2;
+        topPos = (height - imageHeight) / 2;
+        titleLabelX = Math.round(GuiVisuals.titleX(imageWidth, font.width(heading())));
+        inventoryLabelX = menu.getSlot(ArcaneMenu.PLAYER).x;
+        inventoryLabelY = menu.inventoryY() - 11;
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        graphics.drawString(font, heading(), titleLabelX, titleLabelY, 0xff404040, false);
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xff404040, false);
+    }
+
+    private Component heading() {
+        return Component.translatable("block.bausarcanos.bau_" + menu.tier().id);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        updateGeometry();
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        drawPanel(graphics);
+        for (int i = 0; i < menu.visibleRows() * 9; i++) drawSocket(graphics, menu.getSlot(i));
+        drawSocket(graphics, menu.getSlot(ArcaneMenu.GEM));
+        for (int i = 0; i < 36; i++) drawSocket(graphics, menu.getSlot(ArcaneMenu.PLAYER + i));
+        if (menu.showsScrollbar()) drawScrollbar(graphics);
+        if (menu.tier() == Tier.ENDER) drawChannel(graphics);
+    }
+
+    private void drawPanel(GuiGraphics graphics) {
+        int left = leftPos;
+        int top = topPos;
+        int right = left + imageWidth;
+        int bottom = top + imageHeight;
+        int offset = menu.inventoryOffset();
+        int lowerLeft = left + offset;
+        int lowerRight = right - offset;
+        int step = top + menu.inventoryY() - 13;
+
+        graphics.fill(left, top, right, step, PANEL);
+        graphics.fill(lowerLeft, step, lowerRight, bottom, PANEL);
+        drawSideEdges(graphics, left, top, right, step);
+        drawSideEdges(graphics, lowerLeft, step, lowerRight, bottom);
+        graphics.fill(left + 1, top + 1, right - 1, top + 3, HIGHLIGHT);
+        graphics.fill(left, top, right, top + 1, OUTLINE);
+        if (offset > 0) {
+            drawBottomEdge(graphics, left, lowerLeft, step);
+            drawBottomEdge(graphics, lowerRight, right, step);
+        }
+        drawBottomEdge(graphics, lowerLeft, lowerRight, bottom);
+    }
+
+    private static void drawSideEdges(GuiGraphics graphics, int left, int top, int right, int bottom) {
+        graphics.fill(left, top, left + 1, bottom, OUTLINE);
+        graphics.fill(left + 1, top, left + 3, bottom, HIGHLIGHT);
+        graphics.fill(right - 3, top, right - 1, bottom, SHADE);
+        graphics.fill(right - 1, top, right, bottom, OUTLINE);
+    }
+
+    private static void drawBottomEdge(GuiGraphics graphics, int left, int right, int bottom) {
+        graphics.fill(left + 1, bottom - 3, right - 1, bottom - 1, SHADE);
+        graphics.fill(left, bottom - 1, right, bottom, OUTLINE);
+    }
+
+    private void drawSocket(GuiGraphics graphics, Slot slot) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, leftPos + slot.x - 1, topPos + slot.y - 1,
+            7, 17, ArcaneMenu.SLOT_PITCH, ArcaneMenu.SLOT_PITCH, 256, 256);
+    }
+
+    private void drawScrollbar(GuiGraphics graphics) {
+        int x = leftPos + TRACK_X;
+        int y = topPos + ArcaneMenu.STORAGE_Y;
+        int height = menu.storageHeight();
+        int hiddenRows = menu.hiddenRows();
+        int thumb = thumbHeight();
+        int top = y + GuiVisuals.thumbOffset(height, thumb, menu.scroll(), hiddenRows);
+
+        graphics.fill(x, y, x + TRACK_WIDTH, y + height, OUTLINE);
+        graphics.fill(x + 1, y + 1, x + 11, y + height - 1, 0xff8b8b8b);
+        graphics.fill(x + 1, y + 1, x + 2, y + height - 1, SHADE);
+        graphics.fill(x + 10, y + 1, x + 11, y + height - 1, 0xffb9b9b9);
+        graphics.fill(x, top, x + TRACK_WIDTH, top + thumb, OUTLINE);
+        graphics.fill(x + 1, top + 1, x + 11, top + thumb - 1, hiddenRows > 0 ? 0xffbcbcbc : 0xff9a9a9a);
+        graphics.fill(x + 1, top + 1, x + 10, top + 2, HIGHLIGHT);
+        graphics.fill(x + 1, top + 2, x + 2, top + thumb - 2, 0xffe4e4e4);
+        graphics.fill(x + 10, top + 2, x + 11, top + thumb - 1, SHADE);
+        graphics.fill(x + 2, top + thumb - 2, x + 11, top + thumb - 1, SHADE);
+        for (int line = top + 4; line < top + thumb - 3; line += 3) {
+            graphics.fill(x + 3, line, x + 9, line + 1, 0xff666666);
+            graphics.fill(x + 3, line + 1, x + 9, line + 2, 0xffdedede);
+        }
+    }
+
+    private int thumbHeight() {
+        return GuiVisuals.thumbHeight(menu.storageHeight(), menu.visibleRows(), menu.tier().rows);
+    }
+
+    private void drawChannel(GuiGraphics graphics) {
+        int x = leftPos + menu.channelX();
+        int y = topPos + menu.channelY();
+        int size = ArcaneMenu.CHANNEL_SIZE;
+        graphics.fill(x, y, x + size, y + size, SHADE);
+        graphics.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xffaaaaaa);
+        graphics.fill(x + 2, y + 2, x + size - 2, y + size - 2, PANEL);
+        for (int i = 0; i < menu.channel(); i++) {
+            GuiVisuals.Eye eye = GuiVisuals.eye(menu.channel(), i);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(x + 0.5f + eye.x(), y + 0.5f + eye.y()).scale(eye.scale());
+            graphics.renderItem(new ItemStack(Items.ENDER_EYE), 0, 0);
+            graphics.pose().popMatrix();
+        }
+    }
+
+    private void requestScroll(int row) {
+        row = Math.clamp(row, 0, menu.hiddenRows());
+        menu.setData(2, row);
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 100 + row);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double horizontal, double delta) {
+        if (menu.showsScrollbar() && menu.hiddenRows() > 0 && delta != 0) {
+            requestScroll(menu.scroll() + (delta < 0 ? 1 : -1));
+            return true;
+        }
+        return super.mouseScrolled(x, y, horizontal, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x() - leftPos;
+        double y = event.y() - topPos;
+        if (event.button() == 0) {
+            if (menu.tier() == Tier.ENDER && x >= menu.channelX() && x < menu.channelX() + ArcaneMenu.CHANNEL_SIZE
+                && y >= menu.channelY() && y < menu.channelY() + ArcaneMenu.CHANNEL_SIZE) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, 1);
+                return true;
+            }
+            if (menu.showsScrollbar() && menu.hiddenRows() > 0 && x >= TRACK_X && x < TRACK_X + TRACK_WIDTH
+                && y >= ArcaneMenu.STORAGE_Y && y < ArcaneMenu.STORAGE_Y + menu.storageHeight()) {
+                dragging = true;
+                dragTo(y);
+                return true;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    private void dragTo(double y) {
+        int thumb = thumbHeight();
+        double fraction = (y - ArcaneMenu.STORAGE_Y - thumb / 2.0) / Math.max(1, menu.storageHeight() - thumb);
+        requestScroll((int) Math.round(fraction * menu.hiddenRows()));
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        if (dragging) {
+            dragTo(event.y() - topPos);
+            return true;
+        }
+        return super.mouseDragged(event, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        dragging = false;
+        return super.mouseReleased(event);
+    }
 }

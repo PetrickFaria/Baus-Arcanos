@@ -2,30 +2,52 @@ package br.com.petrick.bausarcanos;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
+import net.minecraft.client.renderer.block.model.SimpleModelWrapper;
+import net.minecraft.client.renderer.block.model.SingleVariant;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.resources.model.BlockModelRotation;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.NeoForgeRenderTypes;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
 import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
 public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, ArcaneRenderer.State> {
-    private record Parts(StandaloneModelKey<BlockStateModel> body, StandaloneModelKey<BlockStateModel> lid) {}
+    private record Parts(StandaloneModelKey<Mesh> body, StandaloneModelKey<Mesh> lid) {}
+
+    private record Mesh(SingleVariant model, List<BakedQuad> lit, List<BakedQuad> emissive) {
+        static Mesh of(BlockModelPart part) {
+            var quads = new ArrayList<>(part.getQuads(null));
+            for (Direction direction : Direction.values()) quads.addAll(part.getQuads(direction));
+            var lit = new ArrayList<BakedQuad>();
+            var emissive = new ArrayList<BakedQuad>();
+            for (BakedQuad quad : quads) {
+                (quad.lightEmission() == 15 ? emissive : lit).add(quad);
+            }
+            return new Mesh(new SingleVariant(part), List.copyOf(lit), List.copyOf(emissive));
+        }
+    }
 
     private static final EnumMap<Tier, Parts> MODEL_STATES = new EnumMap<>(Tier.class);
 
@@ -38,18 +60,19 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         }
     }
 
-    private static StandaloneModelKey<BlockStateModel> registerPart(ModelEvent.RegisterStandalone event, String name) {
+    private static StandaloneModelKey<Mesh> registerPart(ModelEvent.RegisterStandalone event, String name) {
         var model = Identifier.fromNamespaceAndPath(ArcaneMod.ID, "block/" + name);
-        var key = new StandaloneModelKey<BlockStateModel>(model::toString);
-        event.register(key, SimpleUnbakedStandaloneModel.blockStateModel(model));
+        var key = new StandaloneModelKey<Mesh>(model::toString);
+        event.register(key, new SimpleUnbakedStandaloneModel<>(model, (resolved, baker) ->
+            Mesh.of(SimpleModelWrapper.bake(baker, resolved, BlockModelRotation.IDENTITY))));
         return key;
     }
 
     public static final class State extends BlockEntityRenderState {
         Direction facing;
         float lidAngle;
-        BlockStateModel body;
-        BlockStateModel lid;
+        Mesh body;
+        Mesh lid;
     }
 
     @Override
@@ -83,18 +106,28 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         pose.popPose();
     }
 
-    private static void submitPart(BlockStateModel model, State state, PoseStack pose, SubmitNodeCollector queue) {
-        if (model == null) return;
-        queue.submitBlockModel(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), model,
-            1f, 1f, 1f, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+    private static void submitPart(Mesh mesh, State state, PoseStack pose, SubmitNodeCollector queue) {
+        if (mesh == null) return;
+        int sceneLight = state.lightCoords;
+        queue.submitCustomGeometry(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS),
+            (partPose, buffer) -> drawQuads(partPose, buffer, mesh.lit(), sceneLight));
+        if (!mesh.emissive().isEmpty()) {
+            // The entity cutout pipeline applies directional shading even at maximum lightmap coordinates.
+            queue.submitCustomGeometry(pose, NeoForgeRenderTypes.getUnlitUnsortedTranslucent(TextureAtlas.LOCATION_BLOCKS),
+                (partPose, buffer) -> drawQuads(partPose, buffer, mesh.emissive(), LightTexture.FULL_BRIGHT));
+        }
         if (state.breakProgress != null) {
-            var stage = ModelBakery.DESTROY_STAGES.get(state.breakProgress.progress());
+            var breaking = state.breakProgress;
+            var stage = ModelBakery.DESTROY_STAGES.get(breaking.progress());
             queue.submitCustomGeometry(pose, RenderTypes.crumbling(stage), (partPose, buffer) -> {
-                var decal = new SheetedDecalTextureGenerator(buffer,
-                    state.breakProgress.cameraPose(), 1f);
-                ModelBlockRenderer.renderModel(partPose, decal, model,
-                    1f, 1f, 1f, state.lightCoords, OverlayTexture.NO_OVERLAY);
+                var decal = new SheetedDecalTextureGenerator(buffer, breaking.cameraPose(), 1f);
+                ModelBlockRenderer.renderModel(partPose, decal, mesh.model(),
+                    1f, 1f, 1f, sceneLight, OverlayTexture.NO_OVERLAY);
             });
         }
+    }
+
+    private static void drawQuads(PoseStack.Pose pose, VertexConsumer buffer, List<BakedQuad> quads, int light) {
+        for (BakedQuad quad : quads) buffer.putBulkData(pose, quad, 1f, 1f, 1f, 1f, light, OverlayTexture.NO_OVERLAY);
     }
 }

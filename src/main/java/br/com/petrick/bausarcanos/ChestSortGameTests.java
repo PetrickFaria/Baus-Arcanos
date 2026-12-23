@@ -28,6 +28,14 @@ public final class ChestSortGameTests {
             ArcaneChest chest = (ArcaneChest) test.getLevel().getBlockEntity(pos);
             ArcaneMenu menu = (ArcaneMenu) chest.createMenu(1, player.getInventory(), player);
             player.containerMenu = menu;
+            assertLayout(test, menu);
+            int compactRows = menu.fitRows(240);
+            check(test, menu.clickMenuButton(player, 200 + compactRows), "Compact viewport must be accepted");
+            check(test, menu.height() <= 240, "Chest exceeds its viewport");
+            if (tier.ordinal() < Tier.OURO.ordinal()) {
+                check(test, menu.visibleRows() == tier.rows && !menu.showsScrollbar(), "Small chest should fit at GUI scale 3");
+            }
+            assertLayout(test, menu);
             check(test, menu.clickMenuButton(player, 201), "One-row viewport must be accepted");
             check(test, menu.visibleRows() == 1, "Storage must remain scrollable");
             assertLayout(test, menu);
@@ -51,15 +59,23 @@ public final class ChestSortGameTests {
             check(test, view.isActive() && view.x == 8 + i * 18 && view.y == 48,
                 "Storage slot coordinate changed");
         }
-        check(test, !menu.getSlot(9).isActive(), "Slots outside the viewport must stay inactive");
+        int active = menu.visibleRows() * 9;
+        if (active < ArcaneMenu.GEM) {
+            check(test, !menu.getSlot(active).isActive(), "Slots outside the viewport must stay inactive");
+        }
+        boolean scrollbar = menu.tier().ordinal() >= Tier.OURO.ordinal();
+        int width = scrollbar ? 194 : 176;
+        int inventoryX = scrollbar ? 17 : 8;
+        check(test, menu.width() == width && menu.showsScrollbar() == scrollbar, "Wrong panel width or scrollbar");
         Slot gem = menu.getSlot(ArcaneMenu.GEM);
-        check(test, gem.x == 80 && gem.y == 22 && !gem.mayPlace(new ItemStack(Items.DIRT)),
+        check(test, 2 * gem.x + 16 == width && gem.y == 22 && !gem.mayPlace(new ItemStack(Items.DIRT)),
             "Gem socket coordinate or permissions changed");
         for (int i = 0; i < 36; i++) {
             Slot slot = menu.getSlot(ArcaneMenu.PLAYER + i);
             int y = menu.inventoryY() + (i < 27 ? i / 9 * 18 : 58);
-            check(test, slot.x == 8 + i % 9 * 18 && slot.y == y, "Player slot coordinate changed");
+            check(test, slot.x == inventoryX + i % 9 * 18 && slot.y == y, "Player slot coordinate changed");
         }
+        check(test, 2 * menu.channelX() + ArcaneMenu.CHANNEL_SIZE == width, "Ender selector is off center");
     }
 
     private static void verifyStackpack(GameTestHelper test, Player player, ArcaneMenu menu)
