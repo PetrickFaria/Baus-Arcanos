@@ -101,15 +101,29 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
 
         graphics.fill(left, top, right, step, PANEL);
         graphics.fill(lowerLeft, step, lowerRight, bottom, PANEL);
-        drawSideEdges(graphics, left, top, right, step);
-        drawSideEdges(graphics, lowerLeft, step, lowerRight, bottom);
+        if (offset > 0) {
+            drawSideEdges(graphics, left, top, right, step - 3);
+            drawStepEdges(graphics, left, right, lowerLeft, lowerRight, step);
+            drawSideEdges(graphics, lowerLeft, step - 1, lowerRight, bottom);
+        } else {
+            drawSideEdges(graphics, left, top, right, bottom);
+        }
         graphics.fill(left + 1, top + 1, right - 1, top + 3, HIGHLIGHT);
         graphics.fill(left, top, right, top + 1, OUTLINE);
-        if (offset > 0) {
-            drawBottomEdge(graphics, left, lowerLeft, step);
-            drawBottomEdge(graphics, lowerRight, right, step);
-        }
         drawBottomEdge(graphics, lowerLeft, lowerRight, bottom);
+    }
+
+    private static void drawStepEdges(GuiGraphics graphics, int left, int right, int lowerLeft, int lowerRight, int step) {
+        int bevelTop = step - 3;
+        int ledge = step - 1;
+        // Meet the lower vertical bevel at the same depth on both ledges.
+        graphics.fill(left, bevelTop, left + 1, ledge, OUTLINE);
+        graphics.fill(left + 1, bevelTop, lowerLeft + 3, ledge, SHADE);
+        graphics.fill(lowerRight - 3, bevelTop, right - 1, ledge, SHADE);
+        graphics.fill(right - 1, bevelTop, right, ledge, OUTLINE);
+        // The lower side edges begin on this row, closing the outline at both turns.
+        graphics.fill(left, ledge, lowerLeft, step, OUTLINE);
+        graphics.fill(lowerRight, ledge, right, step, OUTLINE);
     }
 
     private static void drawSideEdges(GuiGraphics graphics, int left, int top, int right, int bottom) {
