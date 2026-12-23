@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:transactional_automation_preserves_legacy_stacks",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:empty",
+  "max_ticks": 100
+}

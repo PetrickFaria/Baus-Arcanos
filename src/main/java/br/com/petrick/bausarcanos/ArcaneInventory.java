@@ -38,6 +38,17 @@ final class ArcaneInventory extends SimpleContainer {
     }
 
     @Override
+    public void setItem(int slot, ItemStack stack, boolean insideTransaction) {
+        if (insideTransaction) {
+            // The handler checks capacity on insert. Extraction and rollback can leave
+            // a legacy stack above the insertion limit. NeoForge marks the container on commit.
+            getItems().set(slot, stack);
+        } else {
+            super.setItem(slot, stack, false);
+        }
+    }
+
+    @Override
     public ItemStack removeItemNoUpdate(int slot) {
         ItemStack removed = super.removeItemNoUpdate(slot);
         if (!removed.isEmpty()) revision++;

@@ -19,32 +19,30 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.standalone.SimpleUnbakedStandaloneModel;
+import net.neoforged.neoforge.client.model.standalone.StandaloneModelKey;
 
 public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, ArcaneRenderer.State> {
-    private record Parts(BlockState body, BlockState lid) {}
+    private record Parts(StandaloneModelKey<BlockStateModel> body, StandaloneModelKey<BlockStateModel> lid) {}
 
     private static final EnumMap<Tier, Parts> MODEL_STATES = new EnumMap<>(Tier.class);
 
     public ArcaneRenderer(BlockEntityRendererProvider.Context context) {}
 
-    static void registerModels(ModelEvent.RegisterModelStateDefinitions event) {
+    static void registerModels(ModelEvent.RegisterStandalone event) {
         MODEL_STATES.clear();
         for (Tier tier : Tier.values()) {
             MODEL_STATES.put(tier, new Parts(registerPart(event, "body_" + tier.id), registerPart(event, "lid_" + tier.id)));
         }
     }
 
-    private static BlockState registerPart(ModelEvent.RegisterModelStateDefinitions event, String name) {
-        var definition = new StateDefinition.Builder<Block, BlockState>(Blocks.AIR).create(Block::defaultBlockState, BlockState::new);
-        event.register(Identifier.fromNamespaceAndPath(ArcaneMod.ID, name), definition);
-        return definition.any();
+    private static StandaloneModelKey<BlockStateModel> registerPart(ModelEvent.RegisterStandalone event, String name) {
+        var model = Identifier.fromNamespaceAndPath(ArcaneMod.ID, "block/" + name);
+        var key = new StandaloneModelKey<BlockStateModel>(model::toString);
+        event.register(key, SimpleUnbakedStandaloneModel.blockStateModel(model));
+        return key;
     }
 
     public static final class State extends BlockEntityRenderState {
@@ -65,9 +63,9 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         state.facing = chest.getBlockState().getValue(ArcaneBlock.FACING);
         state.lidAngle = LidMotion.angleDegrees(chest.oldOpenness, chest.openness, partial);
         Parts models = MODEL_STATES.get(chest.tier());
-        var shaper = Minecraft.getInstance().getModelManager().getBlockModelShaper();
-        state.body = models == null ? null : shaper.getBlockModel(models.body());
-        state.lid = models == null ? null : shaper.getBlockModel(models.lid());
+        var manager = Minecraft.getInstance().getModelManager();
+        state.body = models == null ? null : manager.getStandaloneModel(models.body());
+        state.lid = models == null ? null : manager.getStandaloneModel(models.lid());
     }
 
     @Override
@@ -95,7 +93,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
                 var decal = new SheetedDecalTextureGenerator(buffer,
                     state.breakProgress.cameraPose(), 1f);
                 ModelBlockRenderer.renderModel(partPose, decal, model,
-                    1f, 1f, 1f, state.lightCoords, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+                    1f, 1f, 1f, state.lightCoords, OverlayTexture.NO_OVERLAY);
             });
         }
     }

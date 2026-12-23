@@ -4,7 +4,6 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraftforge.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -21,19 +20,14 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestNamespace;
-import net.minecraftforge.gametest.GameTestDontPrefix;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.GameType;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import io.netty.buffer.Unpooled;
 
-@GameTestNamespace(ArcaneMod.ID)
-@GameTestDontPrefix
 public final class TerminalGameTests {
-    private static final String ROOM = "network_empty";
     private static final BlockPos START = new BlockPos(4, 2, 6);
 
     private TerminalGameTests() {}
@@ -79,7 +73,6 @@ public final class TerminalGameTests {
             (ArcaneTerminal) player.level().getBlockEntity(pos), connector);
     }
 
-    @GameTest(structure = ROOM)
     public static void topologyUsesFacesAndRadius(GameTestHelper h) {
         BlockPos p = h.absolutePos(START);
         ArcaneConnector c = connector(h, p, Direction.NORTH);
@@ -103,7 +96,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void terminalRequiresFrontAndDrops(GameTestHelper h) {
         BlockPos p = h.absolutePos(START);
         Direction front = Direction.EAST;
@@ -148,7 +140,6 @@ public final class TerminalGameTests {
         });
     }
 
-    @GameTest(structure = ROOM)
     public static void groupsExactStacksAndSorts(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest left = chest(h, s.connector.getBlockPos().west(), Tier.FERRO);
@@ -177,12 +168,11 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void paginationAndPacketRoundTrip(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.NETHERITA);
-        var choices = ForgeRegistries.ITEMS.getValues().stream().filter(item -> item != Items.AIR)
-            .sorted(Comparator.comparing(item -> ForgeRegistries.ITEMS.getKey(item).toString())).limit(58).toList();
+        var choices = BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR)
+            .sorted(Comparator.comparing(item -> BuiltInRegistries.ITEM.getKey(item).toString())).limit(58).toList();
         for (int i = 0; i < choices.size(); i++) c.local.setItem(i, new ItemStack(choices.get(i)));
         s.menu.broadcastChanges();
         verify(h, s.menu.page().size() == 45 && s.menu.maxRow() == 2, "Virtual list has wrong dimensions");
@@ -205,7 +195,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void twoViewersAndPartialTransfers(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest c = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
@@ -238,7 +227,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void shiftClickPrefersExistingStacks(GameTestHelper h) {
         Setup s = setup(h);
         BlockPos p = s.connector.getBlockPos();
@@ -256,7 +244,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void enderChannelsStayPrivateAndDeduplicate(GameTestHelper h) {
         Setup s = setup(h);
         BlockPos p = s.connector.getBlockPos();
@@ -281,7 +268,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void reinstallAndPersistLargeStacks(GameTestHelper h) {
         Setup s = setup(h);
         BlockPos p = s.connector.getBlockPos();
@@ -313,7 +299,6 @@ public final class TerminalGameTests {
         setup.menu.getSlot(ArcaneTerminalMenu.CRAFT_START + cell).set(stack);
     }
 
-    @GameTest(structure = ROOM)
     public static void terminalCraftsAndReturnsOutputToNetwork(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.FERRO);
@@ -335,7 +320,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void craftingReturnsVanillaRemainders(GameTestHelper h) {
         Setup s = setup(h);
         for (int c = 0; c < 3; c++) {
@@ -355,7 +339,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void craftingGridsPersistAndStayPrivate(GameTestHelper h) {
         Setup s = setup(h);
         var chestPos = s.connector.getBlockPos().east();
@@ -402,12 +385,10 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void breakingPanelDropsPrivateGridsOnce(GameTestHelper h) {
         checkPrivateGridDrops(h, false);
     }
 
-    @GameTest(structure = ROOM)
     public static void breakingConnectorDropsPrivateGridsOnce(GameTestHelper h) {
         checkPrivateGridDrops(h, true);
     }
@@ -434,7 +415,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void breakingPanelRespectsBlockDropsRule(GameTestHelper h) {
         Setup s = setup(h);
         setCraft(s, 1, new ItemStack(Items.IRON_INGOT, 9));
@@ -451,7 +431,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void manualCraftUsesNetworkAndPlayerItems(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
@@ -472,7 +451,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void shiftRightPopulatesCraftingAndFullResultStays(GameTestHelper h) {
         Setup s = setup(h);
         ArcaneChest store = chest(h,s.connector.getBlockPos().east(),Tier.VAZIO);
@@ -489,7 +467,6 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
-    @GameTest(structure = ROOM)
     public static void newRecipesMatchSpecifiedPatterns(GameTestHelper h) {
         Setup s = setup(h);
         var gem = Tier.BASE.gem();

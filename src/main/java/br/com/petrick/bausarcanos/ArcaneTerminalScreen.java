@@ -12,7 +12,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.mojang.blaze3d.platform.InputConstants;
 
 final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalMenu> {
@@ -86,11 +87,11 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
         String normalized = text.strip().toLowerCase(Locale.ROOT);
         if (!normalized.equals(lastSearch)) {
             lastSearch = normalized;
-            localMatches = normalized.isEmpty() ? new int[0] : ForgeRegistries.ITEMS.getValues().stream()
+            localMatches = normalized.isEmpty() ? new int[0] : BuiltInRegistries.ITEM.stream()
                 .filter(item -> item.getDefaultInstance().getHoverName().getString().toLowerCase(Locale.ROOT).contains(normalized))
                 .limit(TerminalPackets.LOCALIZED_LIMIT).mapToInt(Item::getId).toArray();
         }
-        TerminalPackets.request(new TerminalPackets.ViewRequest(menu.containerId, text, sort, row, localMatches));
+        ClientPacketDistributor.sendToServer(new TerminalPackets.ViewRequest(menu.containerId, text, sort, row, localMatches));
     }
 
     private void sortBy(boolean id) {
@@ -244,7 +245,7 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
         }
         int virtual = virtualIndex(x, y);
         if (virtual >= 0 && (button == 0 || button == 1)) {
-            if (page != null) TerminalPackets.transfer(new TerminalPackets.Transfer(
+            if (page != null) ClientPacketDistributor.sendToServer(new TerminalPackets.Transfer(
                 menu.containerId, page.revision(), virtual, button, event.hasShiftDown()));
             search.setFocused(false);
             return true;

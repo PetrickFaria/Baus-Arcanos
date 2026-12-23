@@ -1,86 +1,51 @@
-// This is a minimal setup of a Forge mod workspace.
-// For complex examples (including AccessTransformers, Jar-in-Jar, and Mixin), see our examples repository.
-// https://github.com/MinecraftForge/MDKExamples
-
 plugins {
-    id 'java'
-    id 'idea'
-    id 'eclipse'
-    id 'net.minecraftforge.gradle' version '7.0.17'
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
 }
 
-version = mod_version
 group = 'br.com.petrick.bausarcanos'
-
-base { archivesName = "bausarcanos-${minecraft_version}" }
-
-// Mojang ships Java 21 to end users in 1.20.5+, so the mod targets Java 21.
+version = mod_version
+base { archivesName = "bausarcanos-neoforge-${minecraft_version}" }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-// Include generated resources
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+sourceSets.main.resources.srcDir('src/generated/resources')
 sourceSets { stackpackApi }
 sourceSets.stackpackApi.compileClasspath += configurations.compileClasspath
 sourceSets.main.compileClasspath += sourceSets.stackpackApi.output
 
-minecraft {
-    mappings channel: 'official', version: minecraft_version
+neoForge {
+    version = neo_version
     runs {
-        configureEach {
-            workingDir = layout.projectDirectory.dir('run')
-
-            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
-            systemProperty 'forge.enabledGameTestNamespaces', 'bausarcanos'
+        client { client() }
+        server {
+            server()
+            programArgument '--nogui'
         }
-
-        register('client')
-
-        register('server') {
-            args '--nogui'
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'bausarcanos'
+            programArguments.addAll '--tests', 'bausarcanos:*'
         }
-
-        register('gameTestServer') {
-            args '--tests', 'bausarcanos:*'
-        }
-
-        register('data') {
-            workingDir = layout.projectDirectory.dir('run-data')
-
-            args '--mod', 'bausarcanos', '--all', '--output', layout.projectDirectory.dir('src/generated/resources'), '--existing', layout.projectDirectory.dir('src/main/resources')
+        data {
+            clientData()
+            gameDirectory = project.file('run-data')
+            programArguments.addAll '--mod', 'bausarcanos', '--all', '--output', file('src/generated/resources').absolutePath,
+                '--existing', file('src/main/resources').absolutePath
         }
     }
-}
-
-repositories {
-    minecraft.mavenizer(it) // In Kotlin, it = this
-    maven fg.forgeMaven
-    maven fg.minecraftLibsMaven
-    mavenCentral()
-}
-
-dependencies {
-    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}") {
-        useDefaultAccessTransformer()
+    mods {
+        bausarcanos { sourceSet(sourceSets.main) }
     }
-    annotationProcessor 'net.minecraftforge:eventbus-validator:7.0.5'
 }
 
 tasks.withType(JavaCompile).configureEach {
-    // Use the UTF-8 charset for Java compilation
-    // This is done by default in Java 18+, but this ensures it no matter the Java or Gradle version
     options.encoding = 'UTF-8'
 }
 
 tasks.named('processResources', ProcessResources).configure {
-    def properties = [
-        mod_id: 'bausarcanos', mod_version: project.version, mod_name: 'Baús Arcanos',
-        mod_authors: 'Petrick', mod_license: 'All Rights Reserved',
-        mod_description: 'Baús Arcanos, Conector Arcano e Central Arcana.',
-        loader_version_range: '[61,62)', forge_version_range: '[61.2.6,62)',
-        minecraft_version_range: '[1.21.11]'
-    ]
+    def properties = [mod_version: project.version.toString(), minecraft_version: minecraft_version, neo_version: neo_version]
     inputs.properties properties
-    filesMatching('META-INF/mods.toml') { expand properties }
+    filesMatching('META-INF/neoforge.mods.toml') { expand properties }
 }
 
 tasks.register('verifyVisualModels', JavaExec) {

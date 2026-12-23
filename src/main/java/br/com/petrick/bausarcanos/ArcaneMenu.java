@@ -8,7 +8,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 public class ArcaneMenu extends AbstractContainerMenu {
  public static final int GEM=81,PLAYER=82;
  static final int STORAGE_Y=48;

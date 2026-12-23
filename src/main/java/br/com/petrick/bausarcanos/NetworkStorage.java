@@ -11,7 +11,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 /** Server-side projections and transfers over currently reachable real inventories. */
 final class NetworkStorage {
@@ -21,7 +21,7 @@ final class NetworkStorage {
 
     record Key(Identifier id, DataComponentPatch data) {
         static Key of(ItemStack stack) {
-            return new Key(ForgeRegistries.ITEMS.getKey(stack.getItem()), stack.getComponentsPatch());
+            return new Key(BuiltInRegistries.ITEM.getKey(stack.getItem()), stack.getComponentsPatch());
         }
     }
 

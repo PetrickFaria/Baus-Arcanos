@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="bausarcanos"
+version="${mod_version}"
+displayName="Baús Arcanos"
+authors="Petrick"
+description="Baús Arcanos, Conector Arcano e Central Arcana."
+
+[[dependencies.bausarcanos]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version}]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.bausarcanos]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="BOTH"

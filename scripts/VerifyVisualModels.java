@@ -1,19 +1,19 @@
 import br.com.petrick.bausarcanos.Tier;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.JsonOps;
 import org.joml.Vector4f;
 import java.io.InputStreamReader;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import net.minecraft.client.renderer.block.model.BlockModel;
-import net.minecraft.client.renderer.block.model.SimpleUnbakedGeometry;
+import net.minecraft.client.renderer.block.model.BlockElement;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.DetectedVersion;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.metadata.pack.PackFormat;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -27,16 +27,17 @@ public final class VerifyVisualModels {
   int parsed = 0;
   int brightFaces = 0;
   for (Tier tier : Tier.values()) for (String part : List.of("body_", "full_", "lid_")) {
-   var model = BlockModel.fromStream(new StringReader(Files.readString(folder.resolve(part + tier.id + ".json"))));
-   if (model.geometry() == null && model.parent() != null) {
-    Path parent = folder.getParent().resolve(model.parent().getPath() + ".json");
-    model = BlockModel.fromStream(new StringReader(Files.readString(parent)));
+   var model = readModel(folder.resolve(part + tier.id + ".json"));
+   if (!model.has("elements") && model.has("parent")) {
+    var parent = Identifier.parse(model.get("parent").getAsString());
+    model = readModel(folder.getParent().resolve(parent.getPath() + ".json"));
    }
-   require(model.geometry() instanceof SimpleUnbakedGeometry, "Minecraft model parser returned no geometry for " + tier);
-   var geometry = (SimpleUnbakedGeometry) model.geometry();
-   require(!geometry.elements().isEmpty(), "Minecraft model parser returned no elements for " + tier);
+   // The client initializes NeoForge's render-type registry before loading full models.
+   // In this headless check, use the same game adapters for elements and item transforms.
+   var elements = BlockModel.GSON.fromJson(model.get("elements"), BlockElement[].class);
+   require(elements != null && elements.length > 0, "Minecraft model parser returned no elements for " + tier);
    int local = 0;
-   for (var element : geometry.elements()) for (var face : element.faces().values()) {
+   for (var element : elements) for (var face : element.faces().values()) {
     boolean glow = tier != Tier.VAZIO && (face.texture().equals("#accent") || face.texture().equals("#glow"));
     require(element.lightEmission() == (glow ? 15 : 0), "Unexpected emissivity for " + face.texture() + " on " + tier);
     if (glow) local++;
@@ -51,10 +52,15 @@ public final class VerifyVisualModels {
  }
 
  private static void checkPackMetadata(Path file) throws Exception {
-  try (var reader = Files.newBufferedReader(file)) {
+  try (var reader = Files.newBufferedReader(file);
+       var versionJson = VerifyVisualModels.class.getResourceAsStream("/version.json")) {
+   require(versionJson != null, "Missing Minecraft version.json");
+   var versions = JsonParser.parseReader(new InputStreamReader(versionJson, StandardCharsets.UTF_8))
+       .getAsJsonObject().getAsJsonObject("pack_version");
    var json = JsonParser.parseReader(reader).getAsJsonObject().get("pack");
    for (var type : PackType.values()) {
-    var version = DetectedVersion.BUILT_IN.packVersion(type);
+    String prefix = type == PackType.CLIENT_RESOURCES ? "resource_" : "data_";
+    var version = PackFormat.of(versions.get(prefix + "major").getAsInt(), versions.get(prefix + "minor").getAsInt());
     var formats = PackFormat.packCodec(type).codec().parse(JsonOps.INSTANCE, json).getOrThrow();
     require(formats.isValueInRange(version), "Pack format excludes " + type + " " + version);
    }
@@ -62,17 +68,26 @@ public final class VerifyVisualModels {
   System.out.println("PASS: shared pack.mcmeta is valid for client resources and server data");
  }
 
+ private static JsonObject readModel(Path file) throws Exception {
+  try (var reader = Files.newBufferedReader(file)) {
+   return JsonParser.parseReader(reader).getAsJsonObject();
+  }
+ }
+
+ private static ItemTransforms parseTransforms(JsonObject model) {
+  return BlockModel.GSON.fromJson(model.get("display"), ItemTransforms.class);
+ }
+
  private static void checkHands(Path items) throws Exception {
   ItemTransforms vanilla;
   String template = "/assets/minecraft/models/item/template_chest.json";
   try (var model = VerifyVisualModels.class.getResourceAsStream(template)) {
    require(model != null, "Missing vanilla chest model: " + template);
-   vanilla = BlockModel.fromStream(new InputStreamReader(model, StandardCharsets.UTF_8)).transforms();
+   vanilla = parseTransforms(JsonParser.parseReader(new InputStreamReader(model, StandardCharsets.UTF_8)).getAsJsonObject());
   }
   int corners = 0;
   for (Tier tier : Tier.values()) {
-   String json = Files.readString(items.resolve("bau_" + tier.id + ".json"));
-   var arcane = BlockModel.fromStream(new StringReader(json)).transforms();
+   var arcane = parseTransforms(readModel(items.resolve("bau_" + tier.id + ".json")));
    for (var view : List.of(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, ItemDisplayContext.FIRST_PERSON_LEFT_HAND,
                           ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND)) {
     boolean left = view == ItemDisplayContext.FIRST_PERSON_LEFT_HAND || view == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;

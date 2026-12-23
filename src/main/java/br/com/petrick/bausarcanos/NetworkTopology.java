@@ -8,14 +8,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /** Server-thread index of loaded connectors, keyed by level and chunk. */
-@Mod.EventBusSubscriber(modid = ArcaneMod.ID)
-final class NetworkTopology {
+@EventBusSubscriber(modid = ArcaneMod.ID)
+public final class NetworkTopology {
     private static final Map<ServerLevel, Map<Long, Map<BlockPos, ArcaneConnector>>> LOADED = new HashMap<>();
 
     private NetworkTopology() {}
@@ -62,7 +62,16 @@ final class NetworkTopology {
     }
 
     @SubscribeEvent
-    public static void chunkChanged(ChunkEvent event) {
+    public static void chunkLoaded(ChunkEvent.Load event) {
+        chunkChanged(event);
+    }
+
+    @SubscribeEvent
+    public static void chunkUnloaded(ChunkEvent.Unload event) {
+        chunkChanged(event);
+    }
+
+    private static void chunkChanged(ChunkEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)
             || !(event.getChunk() instanceof LevelChunk)) return;
         ChunkPos chunk = event.getChunk().getPos();

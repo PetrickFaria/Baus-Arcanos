@@ -8,18 +8,22 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.ChannelBuilder;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.SimpleChannel;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 final class TerminalPackets {
     static final int LOCALIZED_LIMIT = 4096;
     private static final int ICON_BYTES_LIMIT = 20 * 1024;
-    private static final SimpleChannel CHANNEL = ChannelBuilder.named(Identifier.fromNamespaceAndPath(ArcaneMod.ID, "terminal"))
-        .networkProtocolVersion(5).simpleChannel();
 
-    record ViewRequest(int container, String search, int sort, long row, int[] localIds) {
+    record ViewRequest(int container, String search, int sort, long row, int[] localIds) implements CustomPacketPayload {
+        static final Type<ViewRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ArcaneMod.ID, "terminal_view"));
+        static final StreamCodec<FriendlyByteBuf, ViewRequest> CODEC = StreamCodec.ofMember(ViewRequest::encode, ViewRequest::decode);
+
+        @Override
+        public Type<ViewRequest> type() { return TYPE; }
+
         void encode(FriendlyByteBuf buf) {
             buf.writeVarInt(container);
             buf.writeUtf(search, ArcaneTerminalMenu.QUERY_LIMIT);
@@ -34,7 +38,13 @@ final class TerminalPackets {
         }
     }
 
-    record Transfer(int container, long revision, int index, int button, boolean shift) {
+    record Transfer(int container, long revision, int index, int button, boolean shift) implements CustomPacketPayload {
+        static final Type<Transfer> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ArcaneMod.ID, "terminal_transfer"));
+        static final StreamCodec<FriendlyByteBuf, Transfer> CODEC = StreamCodec.ofMember(Transfer::encode, Transfer::decode);
+
+        @Override
+        public Type<Transfer> type() { return TYPE; }
+
         void encode(FriendlyByteBuf buf) {
             buf.writeVarInt(container);
             buf.writeVarLong(revision);
@@ -51,7 +61,13 @@ final class TerminalPackets {
 
     record ItemView(ItemStack icon, int count) {}
 
-    record Page(int container, long revision, long row, long maxRow, int sources, List<ItemView> entries) {
+    record Page(int container, long revision, long row, long maxRow, int sources, List<ItemView> entries) implements CustomPacketPayload {
+        static final Type<Page> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ArcaneMod.ID, "terminal_page"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Page> CODEC = StreamCodec.ofMember(Page::encode, Page::decode);
+
+        @Override
+        public Type<Page> type() { return TYPE; }
+
         void encode(RegistryFriendlyByteBuf buf) {
             buf.writeVarInt(container);
             buf.writeVarLong(revision);
@@ -94,40 +110,29 @@ final class TerminalPackets {
 
     private TerminalPackets() {}
 
-    static void register() {
-        CHANNEL.messageBuilder(ViewRequest.class, 0, NetworkDirection.PLAY_TO_SERVER)
-            .encoder(ViewRequest::encode).decoder(ViewRequest::decode)
-            .consumerMainThread((request, context) -> {
-                ServerPlayer player = context.getSender();
-                if (player != null && player.containerMenu instanceof ArcaneTerminalMenu menu
-                    && menu.containerId == request.container()) {
-                    menu.setView(player, request.search(), request.sort(), request.row(), request.localIds());
-                }
-            }).add();
-        CHANNEL.messageBuilder(Transfer.class, 1, NetworkDirection.PLAY_TO_SERVER)
-            .encoder(Transfer::encode).decoder(Transfer::decode)
-            .consumerMainThread((transfer, context) -> {
-                ServerPlayer player = context.getSender();
-                if (player != null && player.containerMenu instanceof ArcaneTerminalMenu menu
-                    && menu.containerId == transfer.container()) {
-                    menu.clickVirtual(player, transfer.revision(), transfer.index(), transfer.button(), transfer.shift());
-                }
-            }).add();
-        CHANNEL.messageBuilder(Page.class, 2, NetworkDirection.PLAY_TO_CLIENT)
-            .encoder(Page::encode).decoder(Page::decode)
-            .consumerMainThread((page, context) -> {
-                if (context.isClientSide()) ArcaneTerminalScreen.receive(page);
-            }).add();
-        CHANNEL.build();
+    static void register(RegisterPayloadHandlersEvent event) {
+        var registrar = event.registrar("5");
+        registrar.playToServer(ViewRequest.TYPE, ViewRequest.CODEC, (request, context) -> {
+            if (context.player() instanceof ServerPlayer player
+                && player.containerMenu instanceof ArcaneTerminalMenu menu
+                && menu.containerId == request.container()) {
+                menu.setView(player, request.search(), request.sort(), request.row(), request.localIds());
+            }
+        });
+        registrar.playToServer(Transfer.TYPE, Transfer.CODEC, (transfer, context) -> {
+            if (context.player() instanceof ServerPlayer player
+                && player.containerMenu instanceof ArcaneTerminalMenu menu
+                && menu.containerId == transfer.container()) {
+                menu.clickVirtual(player, transfer.revision(), transfer.index(), transfer.button(), transfer.shift());
+            }
+        });
+        registrar.playToClient(Page.TYPE, Page.CODEC);
     }
-
-    static void request(ViewRequest request) { CHANNEL.send(request, PacketDistributor.SERVER.noArg()); }
-    static void transfer(Transfer transfer) { CHANNEL.send(transfer, PacketDistributor.SERVER.noArg()); }
 
     static void sendPage(ServerPlayer player, ArcaneTerminalMenu menu) {
         List<ItemView> entries = menu.page().stream()
             .map(entry -> new ItemView(entry.group().icon(), entry.count())).toList();
-        CHANNEL.send(new Page(menu.containerId, menu.revision(), menu.row(), menu.maxRow(), menu.inventoryCount(), entries),
-            PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player,
+            new Page(menu.containerId, menu.revision(), menu.row(), menu.maxRow(), menu.inventoryCount(), entries));
     }
 }

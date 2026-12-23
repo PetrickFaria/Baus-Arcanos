@@ -1,6 +1,5 @@
 package br.com.petrick.bausarcanos;
 
-import net.minecraftforge.gametest.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -10,18 +9,14 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestNamespace;
-import net.minecraftforge.gametest.GameTestDontPrefix;
+import net.neoforged.fml.ModList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.GameType;
 
-@GameTestNamespace(ArcaneMod.ID)
-@GameTestDontPrefix
 public final class ChestSortGameTests {
-    @GameTest(structure = "empty")
+
     public static void chestMenuContract(GameTestHelper test) throws ReflectiveOperationException {
         boolean stackpack = ModList.get().isLoaded("stackpack");
         BlockPos pos = test.absolutePos(new BlockPos(1, 1, 1));

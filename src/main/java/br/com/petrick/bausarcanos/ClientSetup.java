@@ -1,21 +1,19 @@
 package br.com.petrick.bausarcanos;
 
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 
-@Mod.EventBusSubscriber(modid = ArcaneMod.ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = ArcaneMod.ID, value = Dist.CLIENT)
 public final class ClientSetup {
     @SubscribeEvent
-    public static void screens(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-            MenuScreens.register(ArcaneMod.MENU.get(), ArcaneScreen::new);
-            MenuScreens.register(ArcaneMod.TERMINAL_MENU.get(), ArcaneTerminalScreen::new);
-        });
+    public static void screens(RegisterMenuScreensEvent event) {
+        event.register(ArcaneMod.MENU.get(), ArcaneScreen::new);
+        event.register(ArcaneMod.TERMINAL_MENU.get(), ArcaneTerminalScreen::new);
     }
 
     @SubscribeEvent
@@ -24,7 +22,12 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void models(ModelEvent.RegisterModelStateDefinitions event) {
+    public static void models(ModelEvent.RegisterStandalone event) {
         ArcaneRenderer.registerModels(event);
+    }
+
+    @SubscribeEvent
+    public static void payloads(RegisterClientPayloadHandlersEvent event) {
+        event.register(TerminalPackets.Page.TYPE, (page, context) -> ArcaneTerminalScreen.receive(page));
     }
 }

@@ -1,44 +1,45 @@
-# Baús Arcanos — 2.1.0
+# Baús Arcanos — 2.2.0
 
-Minecraft Java **1.21.11**, Forge **61.2.6** e Java **21**. A branch
-`forge-1.21.11` parte da versão 2.0.1, que inclui a exibição da contagem
-real de pilhas legadas no menu individual do Baú Arcano.
+Minecraft Java **1.21.11**, NeoForge **21.11.48** e Java **21**. A branch
+`neoforge-1.21.11` parte da versão 2.1.0 para Forge. Ela mantém os
+identificadores, os modelos, as sete gemas, a rede, a grade persistente da
+Central e a contagem real de pilhas legadas.
 
-| Branch | Minecraft | Forge | Java |
+| Branch | Minecraft | Loader | Java |
 |---|---|---|---|
-| `main` | 1.19.2 | 43.5.0 | 17 |
-| `forge-1.21.11` | 1.21.11 | 61.2.6 | 21 |
-| `26.4.1` | 26.4.1 | 68.0.1 | 25 |
+| `main` | 1.19.2 | Forge 43.5.0 | 17 |
+| `26.4.1` | 26.4.1 | Forge 68.0.1 | 25 |
+| `forge-1.21.11` | 1.21.11 | Forge 61.2.6 | 21 |
+| `neoforge-1.21.11` | 1.21.11 | NeoForge 21.11.48 | 21 |
 
-## Atualizar uma cópia do mundo 1.19.2
+## Migrar uma cópia do mundo
 
-1. Feche o mundo ou desligue o servidor. Guarde uma cópia completa da pasta
+1. Feche o jogo ou desligue o servidor. Guarde uma cópia completa da pasta
    do mundo, dos mods e das configurações.
-2. Em uma instalação separada com Forge 61.2.6 e Java 21, use outra cópia
-   do mundo com a versão 2.1.0 e versões compatíveis dos demais mods.
-3. Confira as contagens nos baús, os cinco canais do Fim e as grades da Central.
-   Salve e reabra a cópia para confirmar a persistência.
+2. Abra uma cópia em uma instalação separada de NeoForge 21.11.48 com as
+   edições compatíveis dos demais mods. Mantenha mundos de 26.4.1 nessa edição.
+3. Confira os baús, os canais do Fim e as grades da Central. Salve e reabra
+   a cópia para verificar a persistência.
 
-Mantenha mundos de Minecraft 26.4.1 nessa edição. Os identificadores dos blocos,
-itens, entidades de bloco e receitas foram preservados. Os canais do Fim são
-importados de `data/bausarcanos_ender.dat` para `data/bausarcanos/ender.dat`.
-As contagens de pilhas legadas são guardadas separadamente, e o arquivo antigo
-permanece disponível na cópia. A interpretação de capacidades Forge preservadas
-em `minecraft:custom_data` depende do mod de origem.
+As contagens legadas continuam guardadas em `ArcaneCount`. Os canais do Fim
+usam `data/bausarcanos/ender.dat`, com importação do antigo
+`data/bausarcanos_ender.dat`. Capacidades antigas preservadas em
+`minecraft:custom_data` dependem do mod que as escreveu.
 
-A integração opcional de organização usa as interfaces do StackPack para
-Minecraft 1.21.11. Use apenas builds do StackPack destinados a essa edição.
+O StackPack continua opcional. A integração de organização depende de uma
+edição do StackPack para NeoForge 1.21.11 que implemente as interfaces de
+armazenamento e de slots. Use as edições do JEI e do Iris destinadas a essa
+combinação de Minecraft e loader.
 
 ## Compilação e testes
 
-Use `./gradlew build` com Java 21. O JAR é gerado em
-`build/libs/bausarcanos-1.21.11-2.1.0.jar`. A suíte
-`./gradlew runGameTestServer` usa Java 21. O ForgeGradle também precisa detectar
-uma instalação do Java 8 para configurar o lançador de testes.
+Use `./gradlew build` com Java 21 e o ModDevGradle. O JAR é gerado em
+`build/libs/bausarcanos-neoforge-1.21.11-2.2.0.jar`.
 
-`./gradlew verifyVisualModels` valida os modelos no carregador do Minecraft.
-`python -B scripts/check_visual_invariants.py` verifica as texturas, a geometria
-das tampas e as faces emissivas com Pillow 12 e o histórico Git.
+`./gradlew runGameTestServer verifyVisualModels` exercita o mod e valida
+os modelos com as APIs do Minecraft. `python -B scripts/check_visual_invariants.py`
+verifica as texturas, a geometria das tampas e as faces emissivas com Pillow 12
+e o histórico Git.
 
 ## Grade persistente e layout da Central Arcana na 1.2.3
 
