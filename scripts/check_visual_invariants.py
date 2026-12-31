@@ -14,12 +14,15 @@ from chest_models import ROOT, STONES, STANDARD, PARTS, glow_sheet, sheet, model
 from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
+from terminal_materials import FACES, TEXTURES
 
 PREVIOUS_RELEASE = 'ad671d0e4343083dc40754f900e22b12ede661a5'
 MIGRATION_BASE = 'bfb0833fff27846102b5b6f66ad006c1b0345d0c'
+MATERIALS_BASE = '61ac3f9a69f8f326fe36361f5315316bf89792d7'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
+BLOCK_TEXTURES = ROOT / 'textures/block'
 GEMS = ('ametista', 'ferro', 'ouro', 'esmeralda', 'diamante', 'netherita', 'fim')
 SPRITE_SIZE = 64
 JAVA = PROJECT / 'src/main/java/br/com/petrick/bausarcanos'
@@ -53,6 +56,8 @@ def check_scope():
                                     cwd=PROJECT, text=True).splitlines()
     for name in paths:
         path = PROJECT / name
+        if path.parent == BLOCK_TEXTURES and path.stem in TEXTURES:
+            continue
         previous = subprocess.check_output(['git', 'show', f'{MIGRATION_BASE}:{name}'], cwd=PROJECT)
         if path.parent == ROOT / 'blockstates' and path.stem.startswith('bau_'):
             blockstate = json.loads(path.read_text())
@@ -307,6 +312,10 @@ def check_terminal_art():
     assert actual == [(1.16, 14.84), (1.16, 14.84), (14.42, 16)], actual
 
     for name in ('conector_arcano', 'central_arcana'):
+        for path in (MODELS / f'{name}.json', MODELS.parent / 'item' / f'{name}.json'):
+            original = subprocess.check_output(
+                ['git', 'show', f'{MATERIALS_BASE}:{path.relative_to(PROJECT).as_posix()}'], cwd=PROJECT)
+            assert original == path.read_bytes(), f'{name}: approved model or offsets changed'
         item = json.loads((MODELS.parent / 'item' / f'{name}.json').read_text())
         rotation = item['display']['gui']['rotation']
         scale = item['display']['gui']['scale']
@@ -330,23 +339,42 @@ def check_terminal_art():
     print('PASS: installed panel casing and both projected item silhouettes are unchanged')
 
 
+def check_network_textures():
+    textures = {name: Image.open(BLOCK_TEXTURES / f'{name}.png') for name in TEXTURES}
+    with Image.open(BLOCK_TEXTURES / 'inlay_base.png') as amethyst:
+        assert amethyst.size == (32, 32)
+        assert all(texture.size == amethyst.size for texture in textures.values())
+
+    masks = {}
+    for name, bases, motifs in (
+            ('conector_luz', FACES, 4),
+            ('conector_ametista_luz', FACES, 4),
+            ('central_luz', ('central_frente',), 6)):
+        texture = textures[name]
+        assert texture.mode == 'RGBA' and set(texture.getchannel('A').get_flattened_data()) == {0, 255}
+        active = {(x, y): texture.getpixel((x, y))[:3]
+                  for x, y in product(range(32), repeat=2) if texture.getpixel((x, y))[3]}
+        assert len(set(active.values())) >= 3
+        for base in bases:
+            assert all(textures[base].getpixel(pixel) == rgb for pixel, rgb in active.items())
+        masks[name] = active
+        # Each illuminated detail occupies one isolated, connected group of texels.
+        remaining = set(active)
+        groups = 0
+        while remaining:
+            groups += 1
+            pending = [remaining.pop()]
+            while pending:
+                x, y = pending.pop()
+                neighbours = remaining & {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)}
+                remaining.difference_update(neighbours)
+                pending.extend(neighbours)
+        assert groups == motifs, (name, groups)
+    assert masks['conector_luz'].keys().isdisjoint(masks['conector_ametista_luz'])
+    print('PASS: 32 px materials, isolated luminous motifs and pixel-aligned masks')
+
+
 def check_connector_amethyst():
-    textures = ROOT / 'textures/block'
-    mask = Image.open(textures / 'conector_ametista_luz.png')
-    assert mask.size == (64, 64) and mask.mode == 'RGBA'
-    original_amethyst = {tuple(bytes.fromhex(c)) for c in ('2e1450', '7425ab', 'd883fe', '952edf', 'f1cbff')}
-    for face in ('frente', 'lado', 'tampo'):
-        path = textures / f'conector_{face}.png'
-        original = Image.open(BytesIO(previous_resource(path)))
-        current = Image.open(path)
-        assert current.size == original.size == mask.size
-        for before, after, glow in zip(original.get_flattened_data(), current.get_flattened_data(),
-                                       mask.get_flattened_data()):
-            if before in original_amethyst:
-                assert glow == (*after, 255)
-            else:
-                assert after == before and glow[3] == 0
-    assert len(set(px[:3] for px in mask.get_flattened_data() if px[3])) > len(original_amethyst)
     path = MODELS / 'conector_arcano.json'
     original = json.loads(previous_resource(path))
     current = json.loads(path.read_text())
@@ -363,7 +391,7 @@ def check_connector_amethyst():
         assert len(part['faces']) == 1
         for face in part['faces'].values():
             assert face['texture'] == '#amethyst' and part['light_emission'] == 15
-    print('PASS: all six connector faces have localized amethyst light and original neutral pixels')
+    print('PASS: all six connector faces retain their localized amethyst geometry')
 
 
 if __name__ == '__main__':
@@ -374,6 +402,7 @@ if __name__ == '__main__':
     check_gems(args.sprites_zip)
     check_copper_palette()
     check_terminal_art()
+    check_network_textures()
     check_connector_amethyst()
     for tier in STONES:
         check_tier(tier)
