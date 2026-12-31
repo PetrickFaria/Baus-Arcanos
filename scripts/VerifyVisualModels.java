@@ -56,9 +56,12 @@ public final class VerifyVisualModels {
   for (String name : List.of("conector_arcano", "central_arcana")) {
    var model = readModel(folder.resolve(name + ".json"));
    var elements = BlockModel.GSON.fromJson(model.get("elements"), BlockElement[].class);
+   var luminousMaterials = name.equals("conector_arcano")
+       ? Set.of("#light", "#amethyst", "#amethyst_edge")
+       : Set.of("#light", "#square");
    int brightFaces = 0;
    for (var element : elements) for (var face : element.faces().values()) {
-    boolean glow = face.texture().equals("#light") || face.texture().equals("#amethyst");
+    boolean glow = luminousMaterials.contains(face.texture());
     require(element.lightEmission() == (glow ? 15 : 0), "Incorrect light emission for " + name + "/" + face.texture());
     require(element.faceData().ambientOcclusion() != glow, "Incorrect ambient occlusion for " + name + "/" + face.texture());
     if (glow) {
@@ -68,7 +71,7 @@ public final class VerifyVisualModels {
    }
    require(brightFaces > 0, "Missing emissive faces in " + name);
   }
-  System.out.println("PASS: connector and terminal masks are fullbright without ambient occlusion");
+  System.out.println("PASS: connector and terminal details are fullbright without ambient occlusion");
  }
 
  private static void checkPackMetadata(Path file) throws Exception {

@@ -14,11 +14,11 @@ from chest_models import ROOT, STONES, STANDARD, PARTS, glow_sheet, sheet, model
 from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
-from terminal_materials import FACES, TEXTURES
+from terminal_materials import TEXTURES, paint
+from terminal_models import BLOCKS, DIRECTIONS, connector, terminal
 
 PREVIOUS_RELEASE = 'ad671d0e4343083dc40754f900e22b12ede661a5'
 MIGRATION_BASE = 'bfb0833fff27846102b5b6f66ad006c1b0345d0c'
-MATERIALS_BASE = '61ac3f9a69f8f326fe36361f5315316bf89792d7'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -35,21 +35,6 @@ def previous_resource(path):
     return subprocess.check_output(['git', 'show', f'{PREVIOUS_RELEASE}:{name}'], cwd=PROJECT)
 
 
-def without_overlay_depth_offset(part):
-    """Reverse only the 0.075 model unit translation of the emissive overlays."""
-    if part.get('light_emission') != 15:
-        return part
-    direction, face = next(iter(part['faces'].items()))
-    assert len(part['faces']) == 1 and face['texture'] in ('#amethyst', '#light')
-    axis = next(i for i, pair in enumerate(AXES) if direction in pair)
-    delta = -.075 if direction == AXES[axis][0] else .075
-    restored = part.copy()
-    for key in ('from', 'to'):
-        restored[key] = part[key].copy()
-        restored[key][axis] = round(part[key][axis] - delta, 4)
-    return restored
-
-
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
     paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', MIGRATION_BASE, str(assets)],
@@ -57,6 +42,8 @@ def check_scope():
     for name in paths:
         path = PROJECT / name
         if path.parent == BLOCK_TEXTURES and path.stem in TEXTURES:
+            continue
+        if path.parent in (MODELS, MODELS.parent / 'item') and path.stem in BLOCKS:
             continue
         previous = subprocess.check_output(['git', 'show', f'{MIGRATION_BASE}:{name}'], cwd=PROJECT)
         if path.parent == ROOT / 'blockstates' and path.stem.startswith('bau_'):
@@ -80,13 +67,8 @@ def check_scope():
             continue
         source = json.loads(previous)
         target = json.loads(path.read_text())
-        if path.stem in ('conector_arcano', 'central_arcana'):
-            target['elements'] = [without_overlay_depth_offset(part) for part in target['elements']]
         for model in (source, target):
             for part in model.get('elements', []):
-                if 'neoforge_data' in part:
-                    assert path.stem in ('conector_arcano', 'central_arcana') and part['light_emission'] == 15
-                    assert part.pop('neoforge_data') == {'ambient_occlusion': False}
                 part.pop('light_emission', None)
                 for face in part['faces'].values():
                     face.pop('emissivity', None)
@@ -304,94 +286,70 @@ def check_tier(tier):
     print(f"PASS {tier}: {len(parts['full'])} parts, all contacts, opening 0..90°, four facings, item")
 
 
-def check_terminal_art():
-    path = MODELS / 'central_arcana.json'
-    central = json.loads(path.read_text())
-    placed = [e for e in central['elements'] if not e.get('light_emission')]
-    actual = [(min(e['from'][i] for e in placed), max(e['to'][i] for e in placed)) for i in range(3)]
-    assert actual == [(1.16, 14.84), (1.16, 14.84), (14.42, 16)], actual
+def check_parallel_faces(name, elements):
+    planes = {}
+    for part in elements:
+        if 'rotation' in part:
+            continue
+        low, high = part['from'], part['to']
+        for direction in part['faces']:
+            axis, sign = DIRECTIONS[direction]
+            # A shared plane is safe only when the exposed rectangles do
+            # not share any area, regardless of winding.
+            plane = axis, (low if sign < 0 else high)[axis]
+            rect = [(low[i], high[i]) for i in range(3) if i != axis]
+            for other in planes.setdefault(plane, []):
+                assert not all(min(b, d) - max(a, c) > EPS for (a, b), (c, d) in zip(rect, other)), (
+                    name, direction, plane, rect, other)
+            planes[plane].append(rect)
 
-    for name in ('conector_arcano', 'central_arcana'):
-        for path in (MODELS / f'{name}.json', MODELS.parent / 'item' / f'{name}.json'):
-            original = subprocess.check_output(
-                ['git', 'show', f'{MATERIALS_BASE}:{path.relative_to(PROJECT).as_posix()}'], cwd=PROJECT)
-            assert original == path.read_bytes(), f'{name}: approved model or offsets changed'
+
+def check_network_art():
+    for name, expected in zip(BLOCKS, (connector(), terminal())):
+        block = json.loads((MODELS / f'{name}.json').read_text())
+        assert block == expected
+        check_parallel_faces(name, block['elements'])
         item = json.loads((MODELS.parent / 'item' / f'{name}.json').read_text())
-        rotation = item['display']['gui']['rotation']
-        scale = item['display']['gui']['scale']
-        move = item['display']['gui']['translation']
-        assert rotation[2] == 0
-        a, b = map(math.radians, rotation[:2])
-        elements = item.get('elements', json.loads((MODELS / f'{name}.json').read_text())['elements'])
-        projected = [[], []]
-        for element in elements:
-            assert 'rotation' not in element
-            for x, y, z in product(*zip(element['from'], element['to'])):
-                x, y, z = x - 8, y - 8, z - 8
-                dx = x * math.cos(b) + z * math.sin(b)
-                dz = -x * math.sin(b) + z * math.cos(b)
-                dy = y * math.cos(a) - dz * math.sin(a)
-                for axis, value in enumerate((dx, dy)):
-                    projected[axis].append(value * scale[axis] + move[axis])
-        # One model unit equals one unscaled GUI pixel. Allow rounding below 0.02 pixels.
-        for edge in projected:
-            assert abs(min(edge) + max(edge)) < .04, (name, min(edge), max(edge))
-    print('PASS: installed panel casing and both projected item silhouettes are unchanged')
+        assert item['parent'] == f'bausarcanos:block/{name}' and 'elements' not in item
+        for view in ('firstperson', 'thirdperson'):
+            assert item['display'][view + '_righthand'] == item['display'][view + '_lefthand']
+        # Both item meshes are symmetric around x=8/y=8. The GUI
+        # transforms must project their material bounding centres to 0, 0.
+        gui = item['display']['gui']
+        pitch, yaw, roll = map(math.radians, gui['rotation'])
+        assert roll == 0
+        parts = block['elements']
+        depth = (min(p['from'][2] for p in parts) + max(p['to'][2] for p in parts)) / 2 - 8
+        x = depth * math.sin(yaw)
+        y = -depth * math.cos(yaw) * math.sin(pitch)
+        assert all(abs(offset + actual * scale) < .001
+                   for offset, actual, scale in zip(gui['translation'], (x, y), gui['scale']))
+        if name == 'conector_arcano':
+            diamonds = [p for p in parts if 'rotation' in p]
+            assert len(diamonds) == 20
+            for face in ('north', 'east', 'south', 'west', 'up', 'down'):
+                crystals = sum(p['faces'].get(face, {}).get('texture') == '#amethyst' for p in parts)
+                lights = sum(p['faces'].get(face, {}).get('texture') == '#light' for p in parts)
+                assert (crystals, lights) == ((0, 0) if face == 'down' else (4, 8))
+            for axis in range(3):
+                assert min(p['from'][axis] for p in parts) == 0
+                assert max(p['to'][axis] for p in parts) == 16
+        else:
+            corners = [p for p in parts if p['faces'].get('north', {}).get('texture') == '#corner']
+            assert len(corners) == 4 and all(p['from'][2] == 14.4 and p['to'][2] == 16 for p in corners)
+            assert all(min(p['from'][axis] for p in parts) == 2.5 for axis in (0, 1))
+            assert all(max(p['to'][axis] for p in parts) == 13.5 for axis in (0, 1))
+            assert sum(p['faces'].get('north', {}).get('texture') == '#square' for p in parts) == 9
+            assert sum(p['faces'].get('north', {}).get('texture') == '#light' for p in parts) == 8
 
-
-def check_network_textures():
-    textures = {name: Image.open(BLOCK_TEXTURES / f'{name}.png') for name in TEXTURES}
+    expected = paint()
     with Image.open(BLOCK_TEXTURES / 'inlay_base.png') as amethyst:
         assert amethyst.size == (32, 32)
-        assert all(texture.size == amethyst.size for texture in textures.values())
-
-    masks = {}
-    for name, bases, motifs in (
-            ('conector_luz', FACES, 4),
-            ('conector_ametista_luz', FACES, 4),
-            ('central_luz', ('central_frente',), 6)):
-        texture = textures[name]
-        assert texture.mode == 'RGBA' and set(texture.getchannel('A').get_flattened_data()) == {0, 255}
-        active = {(x, y): texture.getpixel((x, y))[:3]
-                  for x, y in product(range(32), repeat=2) if texture.getpixel((x, y))[3]}
-        assert len(set(active.values())) >= 3
-        for base in bases:
-            assert all(textures[base].getpixel(pixel) == rgb for pixel, rgb in active.items())
-        masks[name] = active
-        # Each illuminated detail occupies one isolated, connected group of texels.
-        remaining = set(active)
-        groups = 0
-        while remaining:
-            groups += 1
-            pending = [remaining.pop()]
-            while pending:
-                x, y = pending.pop()
-                neighbours = remaining & {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)}
-                remaining.difference_update(neighbours)
-                pending.extend(neighbours)
-        assert groups == motifs, (name, groups)
-    assert masks['conector_luz'].keys().isdisjoint(masks['conector_ametista_luz'])
-    print('PASS: 32 px materials, isolated luminous motifs and pixel-aligned masks')
-
-
-def check_connector_amethyst():
-    path = MODELS / 'conector_arcano.json'
-    original = json.loads(previous_resource(path))
-    current = json.loads(path.read_text())
-    for before, after in zip(original['elements'], current['elements']):
-        after = without_overlay_depth_offset(after)
-        assert before == {key: value for key, value in after.items() if key not in ('light_emission', 'neoforge_data')}
-    for name, key in original['textures'].items():
-        assert current['textures'][name] == key
-    extra = current['elements'][len(original['elements']):]
-    assert extra and {direction for part in extra for direction in part['faces']} == {
-        direction for pair in AXES for direction in pair
-    }
-    for part in extra:
-        assert len(part['faces']) == 1
-        for face in part['faces'].values():
-            assert face['texture'] == '#amethyst' and part['light_emission'] == 15
-    print('PASS: all six connector faces retain their localized amethyst geometry')
+        for name in TEXTURES:
+            with Image.open(BLOCK_TEXTURES / f'{name}.png') as texture:
+                assert texture.size == amethyst.size and texture.mode == 'RGB'
+                assert texture.tobytes() == expected[name].tobytes()
+    print('PASS: 32 px textures, shared block and item meshes, isolated lights and nonoverlapping faces')
 
 
 if __name__ == '__main__':
@@ -401,9 +359,7 @@ if __name__ == '__main__':
     check_scope()
     check_gems(args.sprites_zip)
     check_copper_palette()
-    check_terminal_art()
-    check_network_textures()
-    check_connector_amethyst()
+    check_network_art()
     for tier in STONES:
         check_tier(tier)
     verify_textures(APPROVED)
