@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bausarcanos:copper_chest_integrates_with_storage",
+  "environment": "minecraft:default",
+  "structure": "bausarcanos:network_empty",
+  "max_ticks": 100
+}

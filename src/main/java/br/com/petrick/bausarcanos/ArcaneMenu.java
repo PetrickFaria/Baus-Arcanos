@@ -53,13 +53,13 @@ public class ArcaneMenu extends AbstractContainerMenu {
   };
   if(c==null){data.set(0,tier);data.set(1,channel);data.set(VIEWPORT_DATA,9);}
   for(int i=0;i<81;i++)addSlot(new ViewSlot(i,STORAGE_X+i%9*SLOT_PITCH,STORAGE_Y+i/9*SLOT_PITCH));
-  gem.setItem(0,Tier.values()[tier].gem());
+  gem.setItem(0,Tier.fromMenuId(tier).gem());
   addSlot(new Slot(gem,0,80,22){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public int getMaxStackSize(){return 1;}});
   for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+row*9+9,8+col*18,0));
   for(int col=0;col<9;col++)addSlot(new Slot(inv,col,8+col*18,0));
   addDataSlots(data);layout();
  }
- public Tier tier(){return Tier.values()[Math.clamp(data.get(0),0,7)];}
+ public Tier tier(){return Tier.fromMenuId(data.get(0));}
  public int channel(){return data.get(1);}
  public int visibleRows(){return Math.min(tier().rows,Math.clamp(data.get(VIEWPORT_DATA),1,9));}
  public int scroll(){return Math.clamp(data.get(2),0,Math.max(0,tier().rows-visibleRows()));}

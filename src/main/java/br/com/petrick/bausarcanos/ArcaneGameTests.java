@@ -168,9 +168,9 @@ public class ArcaneGameTests {
    public ItemStack quickMoveStack(Player p,int i){return ItemStack.EMPTY;}
    public boolean stillValid(Player p){return true;}
   };
-  Tier[] tiers={Tier.BASE,Tier.FERRO,Tier.OURO,Tier.ESMERALDA,Tier.DIAMANTE,Tier.NETHERITA,Tier.ENDER};
-  net.minecraft.world.item.Item[] centers={Items.AMETHYST_SHARD,Items.IRON_BLOCK,Items.GOLD_BLOCK,Items.EMERALD_BLOCK,Items.DIAMOND_BLOCK,Items.NETHERITE_INGOT,Items.ENDER_EYE};
-  Tier[] previous={Tier.BASE,Tier.BASE,Tier.FERRO,Tier.OURO,Tier.ESMERALDA,Tier.DIAMANTE,Tier.BASE};
+  Tier[] tiers={Tier.BASE,Tier.COBRE,Tier.FERRO,Tier.OURO,Tier.ESMERALDA,Tier.DIAMANTE,Tier.NETHERITA,Tier.ENDER};
+  Item[] centers={Items.AMETHYST_SHARD,Items.COPPER_BLOCK,Items.IRON_BLOCK,Items.GOLD_BLOCK,Items.EMERALD_BLOCK,Items.DIAMOND_BLOCK,Items.NETHERITE_INGOT,Items.ENDER_EYE};
+  Tier[] previous={Tier.BASE,Tier.BASE,Tier.COBRE,Tier.FERRO,Tier.OURO,Tier.ESMERALDA,Tier.DIAMANTE,Tier.BASE};
   for(int n=0;n<tiers.length;n++){
    var grid=new net.minecraft.world.inventory.TransientCraftingContainer(menu,3,3);
    if(n==0){for(int slot:new int[]{1,3,4,5,7})grid.setItem(slot,new ItemStack(Items.AMETHYST_SHARD));}
@@ -181,13 +181,25 @@ public class ArcaneGameTests {
    }
    var match=h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid.asCraftInput(),h.getLevel());
    check(h,match.isPresent(),"Missing gem recipe for "+tiers[n]);
-   var expected=Tier.values()[tiers[n].ordinal()].gem();
+   var expected=tiers[n].gem();
    check(h,match.get().value().assemble(grid.asCraftInput(), h.getLevel().registryAccess()).is(expected.getItem()),"Wrong gem output for "+tiers[n]);
-   if(n>=2&&n<=5){grid.setItem(1,Tier.BASE.gem());check(h,h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid.asCraftInput(),h.getLevel()).isEmpty(),"Conflicting old recipe remains for "+tiers[n]);}
-  }h.succeed();
+   if(previous[n]!=Tier.BASE){grid.setItem(1,Tier.BASE.gem());check(h,h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid.asCraftInput(),h.getLevel()).isEmpty(),"Conflicting old recipe remains for "+tiers[n]);}
+  }
+  var grid=new net.minecraft.world.inventory.TransientCraftingContainer(menu,3,3);
+  for(int i=0;i<9;i++)grid.setItem(i,new ItemStack(Items.SMOOTH_STONE));
+  grid.setItem(1,Tier.COBRE.gem());
+  grid.setItem(4,new ItemStack(Items.CHEST));
+  var craft=h.getLevel().recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,grid.asCraftInput(),h.getLevel());
+  check(h,craft.isPresent()&&craft.get().value().assemble(grid.asCraftInput(),h.getLevel().registryAccess())
+      .is(ArcaneMod.BLOCKS.get(Tier.COBRE).get().asItem()),"Copper chest recipe must match the other Arcane Chests");
+  h.succeed();
  }
 
  public static void registeredIdsRemainCompatible(GameTestHelper h){
+  String[] oldMenuIds={"vazio","base","ferro","ouro","esmeralda","diamante","netherita","ender"};
+  for(int i=0;i<oldMenuIds.length;i++)check(h,Tier.fromMenuId(i).id.equals(oldMenuIds[i]),"Existing menu ID changed: "+i);
+  check(h,Tier.PROGRESSION.stream().map(Tier::capacity).toList().equals(java.util.List.of(9,27,36,45,63,81,99,135,81)),
+      "Chest capacities or progression changed");
   for(Tier t:Tier.values()){
    String id="bausarcanos:bau_"+t.id;
    check(h,net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ArcaneMod.BLOCKS.get(t).get()).toString().equals(id),"Block ID changed: "+t);

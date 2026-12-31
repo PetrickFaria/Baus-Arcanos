@@ -34,8 +34,8 @@ public class ArcaneMod {
    .title(Component.translatable("itemGroup.bausarcanos"))
    .icon(() -> BLOCKS.get(Tier.BASE).get().asItem().getDefaultInstance())
    .displayItems((parameters, output) -> {
-     BLOCKS.values().forEach(block -> output.accept(block.get()));
-     GEMS.values().forEach(gem -> output.accept(gem.get()));
+     Tier.PROGRESSION.forEach(tier -> output.accept(BLOCKS.get(tier).get()));
+     Tier.PROGRESSION.stream().filter(GEMS::containsKey).forEach(tier -> output.accept(GEMS.get(tier).get()));
      output.accept(ArcaneMod.CONNECTOR_ITEM.get());
      output.accept(ArcaneMod.TERMINAL_ITEM.get());
    }).build());

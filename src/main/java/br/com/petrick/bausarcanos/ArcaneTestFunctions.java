@@ -39,6 +39,7 @@ final class ArcaneTestFunctions {
         tests.register("shift_click_prefers_existing_stacks", () -> TerminalGameTests::shiftClickPrefersExistingStacks);
         tests.register("ender_channels_stay_private_and_deduplicate", () -> TerminalGameTests::enderChannelsStayPrivateAndDeduplicate);
         tests.register("reinstall_and_persist_large_stacks", () -> TerminalGameTests::reinstallAndPersistLargeStacks);
+        tests.register("copper_chest_integrates_with_storage", () -> TerminalGameTests::copperChestIntegratesWithStorage);
         tests.register("terminal_crafts_and_returns_output_to_network", () -> TerminalGameTests::terminalCraftsAndReturnsOutputToNetwork);
         tests.register("crafting_returns_vanilla_remainders", () -> TerminalGameTests::craftingReturnsVanillaRemainders);
         tests.register("crafting_grids_persist_and_stay_private", () -> TerminalGameTests::craftingGridsPersistAndStayPrivate);

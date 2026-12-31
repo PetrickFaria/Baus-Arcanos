@@ -1,7 +1,7 @@
-"""Build the eight Minecraft block models and their matching pixel-art UV sheets.
+"""Build the Minecraft chest models and their matching pixel-art UV sheets.
 
 Run with Python 3 + Pillow. All coordinates are in sixteenths of a block.
-The Amethyst mesh is shared by the six colored Overworld chests.
+The colored Overworld chests share the Amethyst mesh.
 """
 from pathlib import Path
 import json
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/bausarca
 STONES = {
     'vazio': ('373740 696976 858592', (2, 2, 45), ['.++++.', '+....+', '+....+', '.++++.']),
     'base': ('652e9e 9b40ef ce8aff', (2, 2, 45), ['..++..', '.+..+.', '+.**.+', '.+..+.', '..++..']),
+    'cobre': ('a4461c f47822 ffc381', (2, 2, 45), ['..++..', '.+..+.', '+.**.+', '.+..+.', '..++..']),
     'ferro': ('8897a6 c0ced6 e0e7ec', (2.5, 1.75, 0), ['++++++', '.+..+.', '.+..+.', '++++++']),
     'ouro': ('ac651b ffc32e ffe984', (2.5, 2, 0), ['..**..', '+.++.+', '++++++', '.+..+.', '.++++.']),
     'esmeralda': ('12664a 24dc89 83ffba', (1.75, 2.75, 0), ['..++..', '.+**+.', '.+..+.', '.+..+.', '..++..']),
@@ -88,7 +89,7 @@ LINING = [
 ]
 
 
-STANDARD = ('base', 'ferro', 'ouro', 'esmeralda', 'diamante', 'netherita')
+STANDARD = ('base', 'cobre', 'ferro', 'ouro', 'esmeralda', 'diamante', 'netherita')
 PARTS = ('body', 'lid', 'full')
 
 

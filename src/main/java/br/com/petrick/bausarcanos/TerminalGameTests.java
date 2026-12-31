@@ -25,6 +25,10 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.ClickType;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import io.netty.buffer.Unpooled;
 
 public final class TerminalGameTests {
@@ -288,6 +292,53 @@ public final class TerminalGameTests {
         menu.broadcastChanges();
         verify(h, !s.menu.stillValid(s.player) && menu.stillValid(s.player) && menu.page().get(0).count() == 300,
             "Reloaded large stack or replaced connector was not restored safely");
+        h.succeed();
+    }
+
+    public static void copperChestIntegratesWithStorage(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest chest = chest(h, s.connector.getBlockPos().east(), Tier.BASE);
+        ArcaneInventory.restore(chest.local, 0, new ItemStack(Items.EMERALD), 300);
+        ArcaneMenu menu = (ArcaneMenu) chest.createMenu(2, s.player.getInventory(), s.player);
+        menu.setCarried(Tier.COBRE.gem());
+        menu.clicked(ArcaneMenu.GEM, 0, ClickType.PICKUP, s.player);
+        verify(h, chest.tier() == Tier.COBRE && menu.getCarried().is(Tier.BASE.gem().getItem())
+            && chest.local.getItem(0).getCount() == 300, "Amethyst to copper upgrade lost the gem or the legacy stack");
+        verify(h, menu.visibleRows() == 4 && !menu.showsScrollbar() && !menu.getSlot(36).isActive(),
+            "Copper must open with four rows and no scrollbar");
+
+        var inventory = h.getLevel().getCapability(Capabilities.Item.BLOCK, chest.getBlockPos(), Direction.UP);
+        verify(h, inventory != null && inventory.size() == 36, "Automation must see exactly 36 copper slots");
+        var ingot = ItemResource.of(Items.COPPER_INGOT);
+        try (var txn = Transaction.openRoot()) {
+            verify(h, inventory.insert(35, ingot, 12, txn) == 12 && inventory.insert(36, ingot, 1, txn) == 0
+                && inventory.extract(35, ingot, 2, txn) == 2, "Copper automation did not honor the last slot");
+            txn.commit();
+        }
+
+        var registries = h.getLevel().registryAccess();
+        CompoundTag saved = chest.saveWithFullMetadata(registries);
+        chest.local.clearContent();
+        chest.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, saved));
+        verify(h, chest.local.getItem(0).getCount() == 300 && chest.local.getItem(35).getCount() == 10,
+            "Copper did not preserve the legacy stack and last slot on reload");
+
+        s.menu.broadcastChanges();
+        verify(h, s.connector.chests().equals(List.of(chest)) && s.menu.page().getFirst().count() == 10,
+            "The terminal did not see the ingots in the last copper slot");
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
+        verify(h, s.menu.getCarried().is(Items.COPPER_INGOT) && s.menu.getCarried().getCount() == 10
+            && chest.local.getItem(35).isEmpty(), "Terminal extraction failed for copper storage");
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
+        verify(h, s.menu.getCarried().isEmpty() && s.menu.page().getFirst().count() == 10,
+            "Terminal insertion failed for copper storage");
+
+        menu.setCarried(Tier.FERRO.gem());
+        menu.clicked(ArcaneMenu.GEM, 0, ClickType.PICKUP, s.player);
+        verify(h, chest.tier() == Tier.FERRO && menu.getCarried().is(Tier.COBRE.gem().getItem())
+            && chest.local.getItem(0).getCount() == 300 && chest.local.getItem(1).getCount() == 10,
+            "Copper to iron upgrade lost the gem or stored items");
+        menu.removed(s.player);
         h.succeed();
     }
 

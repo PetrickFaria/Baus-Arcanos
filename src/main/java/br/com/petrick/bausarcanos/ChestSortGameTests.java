@@ -35,7 +35,7 @@ public final class ChestSortGameTests {
             int compactRows = menu.fitRows(240);
             check(test, menu.clickMenuButton(player, 200 + compactRows), "Compact viewport must be accepted");
             check(test, menu.height() <= 240, "Chest exceeds its viewport");
-            if (tier.ordinal() < Tier.OURO.ordinal()) {
+            if (tier.rows < 7) {
                 check(test, menu.visibleRows() == tier.rows && !menu.showsScrollbar(), "Small chest should fit at GUI scale 3");
             }
             assertLayout(test, menu);
@@ -95,7 +95,7 @@ public final class ChestSortGameTests {
         if (active < ArcaneMenu.GEM) {
             check(test, !menu.getSlot(active).isActive(), "Slots outside the viewport must stay inactive");
         }
-        boolean scrollbar = menu.tier().ordinal() >= Tier.OURO.ordinal();
+        boolean scrollbar = menu.tier().rows >= 7;
         int width = scrollbar ? 196 : 176;
         int inventoryX = scrollbar ? 18 : 8;
         check(test, menu.width() == width && menu.showsScrollbar() == scrollbar, "Wrong panel width or scrollbar");

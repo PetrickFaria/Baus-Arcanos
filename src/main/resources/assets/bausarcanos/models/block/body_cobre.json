@@ -1,0 +1,7 @@
+{
+  "parent": "bausarcanos:block/body_base",
+  "textures": {
+    "inlay": "bausarcanos:block/inlay_cobre",
+    "glow": "bausarcanos:block/inlay_glow_cobre"
+  }
+}

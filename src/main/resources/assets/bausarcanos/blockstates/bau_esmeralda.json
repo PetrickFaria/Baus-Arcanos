@@ -32,6 +32,22 @@
       "model": "bausarcanos:block/full_base",
       "y": 270
     },
+    "facing=north,tier=cobre": {
+      "model": "bausarcanos:block/full_cobre",
+      "y": 0
+    },
+    "facing=east,tier=cobre": {
+      "model": "bausarcanos:block/full_cobre",
+      "y": 90
+    },
+    "facing=south,tier=cobre": {
+      "model": "bausarcanos:block/full_cobre",
+      "y": 180
+    },
+    "facing=west,tier=cobre": {
+      "model": "bausarcanos:block/full_cobre",
+      "y": 270
+    },
     "facing=north,tier=ferro": {
       "model": "bausarcanos:block/full_ferro",
       "y": 0

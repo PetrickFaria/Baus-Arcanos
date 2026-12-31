@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 from chest_models import ROOT, STONES, STANDARD, PARTS, glow_sheet, sheet, model, resolved_model
+from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 
@@ -53,6 +54,22 @@ def check_scope():
     for name in paths:
         path = PROJECT / name
         previous = subprocess.check_output(['git', 'show', f'{MIGRATION_BASE}:{name}'], cwd=PROJECT)
+        if path.parent == ROOT / 'blockstates' and path.stem.startswith('bau_'):
+            blockstate = json.loads(path.read_text())
+            for i, side in enumerate(('north', 'east', 'south', 'west')):
+                assert blockstate['variants'].pop(f'facing={side},tier=cobre') == {
+                    'model': 'bausarcanos:block/full_cobre', 'y': i * 90}
+            assert blockstate == json.loads(previous), name
+            continue
+        if path.parent == ROOT / 'lang':
+            lang = json.loads(path.read_text())
+            for key in ('block.bausarcanos.bau_cobre', 'item.bausarcanos.gema_cobre'):
+                assert lang.pop(key).strip()
+            source = json.loads(previous)
+            assert 'Ameth' in lang['block.bausarcanos.bau_base'] or 'Ametista' in lang['block.bausarcanos.bau_base']
+            source['block.bausarcanos.bau_base'] = lang['block.bausarcanos.bau_base']
+            assert lang == source, name
+            continue
         if path.parent != MODELS:
             assert previous == path.read_bytes(), name
             continue
@@ -117,7 +134,7 @@ def check_gems(source_zip):
                 assert (ITEMS / filename).read_bytes() == archive.read(filename), name
         print('PASS: all seven installed PNGs match the supplied ZIP bytes')
 
-    for name in GEMS:
+    for name in (*GEMS, 'cobre'):
         with Image.open(ITEMS / f'gema_{name}.png') as image:
             assert image.format == 'PNG' and image.mode == 'RGBA'
             assert image.size == (SPRITE_SIZE, SPRITE_SIZE)
@@ -138,7 +155,17 @@ def check_gems(source_zip):
             if shared_alpha is None:
                 shared_alpha = alpha.tobytes()
             assert alpha.tobytes() == shared_alpha, name
-    print('PASS: seven 64 px textures with identical eight-point silhouettes and transparent backgrounds')
+    print('PASS: eight 64 px textures with identical eight-point silhouettes and transparent backgrounds')
+
+
+def check_copper_palette():
+    for folder, source, copper in (
+        (ITEMS, 'gema_ametista', 'gema_cobre'),
+        (ROOT / 'textures/block', 'accent_base', 'accent_cobre'),
+    ):
+        with Image.open(folder / f'{source}.png') as amethyst, Image.open(folder / f'{copper}.png') as texture:
+            assert texture.tobytes() == recolor_amethyst(amethyst).tobytes()
+    print('PASS: copper gem and chest accent differ from the Amethyst artwork by palette only')
 
 
 def vertices(e):
@@ -345,6 +372,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     check_scope()
     check_gems(args.sprites_zip)
+    check_copper_palette()
     check_terminal_art()
     check_connector_amethyst()
     for tier in STONES:
