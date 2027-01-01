@@ -10,14 +10,14 @@ from zipfile import ZipFile
 
 from PIL import Image
 from chest_models import ROOT, STONES, PARTS
-from chest_design import STRUCTURE, model, resolved_model, rune_sheet, structure
+from chest_design import STRUCTURE, model, resolved_model
+from chest_texture_finish import APPROVED_LAYOUT, reference, textures
 from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 from terminal_materials import TEXTURES, paint
 from terminal_models import BLOCKS, DIRECTIONS, connector, terminal, mounted_terminal
 
-VISUAL_BASE = 'b5ae77a8abcd2337882f6debbe90464a240ba4b4'
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
 ITEMS = ROOT / 'textures/item'
@@ -30,13 +30,10 @@ EPS = 1e-7
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
-    allowed = {f'{assets}/models/block/{part}_{tier}.json' for tier in STONES for part in PARTS}
-    allowed |= {f'{assets}/models/item/bau_{tier}.json' for tier in STONES}
-    allowed |= {f'{assets}/textures/block/inlay_glow_{tier}.png' for tier in STONES}
+    allowed = {f'{assets}/textures/block/inlay_glow_{tier}.png' for tier in STONES}
     allowed |= {f'{assets}/textures/block/bau_{name}.png' for name in STRUCTURE}
-    allowed |= {f'{assets}/models/block/central_arcana_instalada.json',
-                f'{assets}/blockstates/central_arcana.json'}
-    changed = subprocess.check_output(['git', 'diff', '--name-only', VISUAL_BASE, '--', 'src'],
+    allowed |= {f'{assets}/textures/block/accent_{tier}.png' for tier in STONES if tier != 'vazio'}
+    changed = subprocess.check_output(['git', 'diff', '--name-only', APPROVED_LAYOUT, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed
     for path in (ROOT / 'models/item').glob('*.json'):
@@ -161,17 +158,35 @@ def check_motion(body, lid):
 
 
 def check_chest_surfaces():
-    for name, expected in structure().items():
-        with Image.open(BLOCK_TEXTURES / f'bau_{name}.png') as texture:
-            assert texture.size == (32, 32) and texture.tobytes() == expected.tobytes()
+    for name, expected in textures().items():
+        approved = reference(name, APPROVED_LAYOUT)
+        with Image.open(BLOCK_TEXTURES / f'{name}.png') as texture:
+            assert texture.mode == approved.mode and texture.size == approved.size
+            assert texture.tobytes() == expected.tobytes()
+            assert len(texture.getcolors(4097)) > len(approved.getcolors(4097)), name
+            if name.startswith('accent_'):
+                assert all(texture.getpixel((x, y)) == approved.getpixel((x, y))
+                           for x, y in product(range(32), repeat=2)
+                           if x < 3 or x > 28 or y < 3 or y > 28), name
+            elif name == 'bau_olho':
+                pupil = (16, 15, 22)
+                mark = (219, 247, 155)
+                for a, b in zip(texture.get_flattened_data(), approved.get_flattened_data()):
+                    if b in (pupil, mark):
+                        assert a == b
     size = (64, 64)
     with Image.open(BLOCK_TEXTURES / 'inlay_glow_base.png') as base:
         alpha = base.getchannel('A')
     for tier in STONES:
         with Image.open(BLOCK_TEXTURES / f'inlay_glow_{tier}.png') as atlas:
             assert atlas.mode == 'RGBA' and atlas.size == size
-            assert atlas.tobytes() == rune_sheet(tier).tobytes()
             assert atlas.getchannel('A').tobytes() == alpha.tobytes()
+            previous = reference(f'inlay_glow_{tier}', APPROVED_LAYOUT)
+            assert atlas.getchannel('A').tobytes() == previous.getchannel('A').tobytes()
+            changes = [max(a[:3]) - max(b[:3]) for a, b in zip(
+                atlas.get_flattened_data(), previous.get_flattened_data()) if b[3]]
+            assert abs(sum(changes) / len(changes)) < 7
+            assert max(map(abs, changes)) < 20
     back_lower = {(x, y) for x, y in product(range(32, 64), range(13, 28)) if alpha.getpixel((x, y))}
     groups = sorted(components(back_lower), key=lambda group: min(y for _, y in group))
     assert len(groups) == 2

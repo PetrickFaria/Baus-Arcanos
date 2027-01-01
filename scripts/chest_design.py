@@ -307,10 +307,12 @@ def item_model(tier):
 
 
 def generate():
-    for name, image in structure().items():
-        image.save(ROOT / f'textures/block/bau_{name}.png')
+    # Keep the approved mesh generator as the entry point, including the
+    # finish that reuses the earlier material textures.
+    from chest_texture_finish import generate as finish_textures
+
+    finish_textures()
     for tier in STONES:
-        rune_sheet(tier).save(ROOT / f'textures/block/inlay_glow_{tier}.png')
         for part in PARTS:
             (ROOT / f'models/block/{part}_{tier}.json').write_text(json.dumps(model(tier, part), indent=2) + '\n')
         (ROOT / f'models/item/bau_{tier}.json').write_text(json.dumps(item_model(tier), indent=2) + '\n')
