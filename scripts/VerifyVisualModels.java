@@ -38,7 +38,8 @@ public final class VerifyVisualModels {
    require(elements != null && elements.length > 0, "Minecraft model parser returned no elements for " + tier);
    int local = 0;
    for (var element : elements) for (var face : element.faces().values()) {
-    boolean glow = tier != Tier.VAZIO && (face.texture().equals("#accent") || face.texture().equals("#glow"));
+    boolean glow = tier != Tier.VAZIO && (face.texture().equals("#accent") || face.texture().equals("#glow")
+        || face.texture().equals("#eye"));
     require(element.lightEmission() == (glow ? 15 : 0), "Unexpected emissivity for " + face.texture() + " on " + tier);
     if (glow) local++;
    }
@@ -53,7 +54,7 @@ public final class VerifyVisualModels {
  }
 
  private static void checkStaticEmissivity(Path folder) throws Exception {
-  for (String name : List.of("conector_arcano", "central_arcana")) {
+  for (String name : List.of("conector_arcano", "central_arcana", "central_arcana_instalada")) {
    var model = readModel(folder.resolve(name + ".json"));
    var elements = BlockModel.GSON.fromJson(model.get("elements"), BlockElement[].class);
    var luminousMaterials = name.equals("conector_arcano")
@@ -122,7 +123,7 @@ public final class VerifyVisualModels {
     // ours on -Z. Compare the casing, excluding projecting decorations.
     for (int x : new int[]{-7, 7}) for (int z : new int[]{-7, 7}) for (int y : new int[]{-8, 6}) {
      var v = new Vector4f(0.5f + x / 16f, 0.5f + y / 16f, 0.5f + z / 16f, 1);
-     var a = new Vector4f(0.5f - x / 16f, 0.5f + (y == 6 ? 6.5f : -8f) / 16f, 0.5f - z / 16f, 1);
+     var a = new Vector4f(0.5f - x / 16f, 0.5f + (y == 6 ? 7f : -8f) / 16f, 0.5f - z / 16f, 1);
      v.mul(reference.last().pose());
      a.mul(actual.last().pose());
      require(Math.abs(v.x()-a.x()) < 1e-6 && Math.abs(v.y()-a.y()) < 1e-6 && Math.abs(v.z()-a.z()) < 1e-6,

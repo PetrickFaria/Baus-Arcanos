@@ -1,7 +1,7 @@
 {
   "parent": "bausarcanos:block/body_base",
   "textures": {
-    "inlay": "bausarcanos:block/inlay_esmeralda",
+    "accent": "bausarcanos:block/accent_esmeralda",
     "glow": "bausarcanos:block/inlay_glow_esmeralda"
   }
 }

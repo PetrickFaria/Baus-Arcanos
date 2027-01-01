@@ -2,7 +2,6 @@
   "parent": "bausarcanos:block/full_base",
   "textures": {
     "accent": "bausarcanos:block/accent_netherita",
-    "inlay": "bausarcanos:block/inlay_netherita",
     "glow": "bausarcanos:block/inlay_glow_netherita"
   }
 }

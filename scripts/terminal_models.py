@@ -192,6 +192,21 @@ def terminal():
     }, parts)
 
 
+def mounted_terminal():
+    installed = terminal()
+    installed['textures']['mount'] = 'bausarcanos:block/conector_frente'
+    # The block sits directly north of its connector. The first 0.5 units
+    # behind the panel meet the rim; the tongue fits inside the 3.75-unit
+    # opening and terminates at the connector's recessed socket (z=2.2).
+    installed['elements'].extend((
+        oriented('north', (6.22, 6.22, 9.78, 9.78, 16, 16.55),
+                 'wood', ('west', 'east', 'up', 'down')),
+        oriented('north', (6.22, 6.22, 9.78, 9.78, 16.55, 18.2),
+                 'mount', ('west', 'east', 'up', 'down')),
+    ))
+    return installed
+
+
 def model(textures, parts):
     return {
         'parent': 'minecraft:block/block',
@@ -230,3 +245,5 @@ if __name__ == '__main__':
         for kind, data in (('block', block), ('item', item_model(name, name == BLOCKS[1]))):
             path = ROOT / 'models' / kind / (name + '.json')
             path.write_text(json.dumps(data, indent=2) + '\n')
+    path = ROOT / 'models/block/central_arcana_instalada.json'
+    path.write_text(json.dumps(mounted_terminal(), indent=2) + '\n')

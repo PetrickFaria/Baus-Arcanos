@@ -2,7 +2,6 @@
 from pathlib import Path
 from statistics import mean
 import io
-import json
 import subprocess
 from PIL import Image
 
@@ -71,16 +70,5 @@ def verify_metal_finish():
                 assert max(c[1] for c in b.get_flattened_data()) < 55, 'Dark iron became light iron'
             print(f'PASS {kind}: {count} interior pixels; borders/seams and original gray hue retained; average luminance {old_mean:.1f} -> {new_mean:.1f}')
     assert averages['metal'] > averages['panel'] > averages['dark']
-    for tier in ('base', 'ferro', 'ouro', 'diamante', 'esmeralda', 'ender', 'netherita', 'vazio'):
-        model = json.loads((ROOT / f'src/main/resources/assets/bausarcanos/models/block/body_{tier}.json').read_text())
-        if 'parent' in model:
-            parent_name = model['parent'].split(':')[1]
-            parent = json.loads((ROOT / f'src/main/resources/assets/bausarcanos/models/{parent_name}.json').read_text())
-            model = parent | {'textures': parent['textures'] | model['textures']}
-        materials = {model['textures'][face['texture'][1:]] for element in model['elements'] for face in element['faces'].values()}
-        assert {f'bausarcanos:block/{name}' for name in ('panel', 'metal', 'dark')} <= materials
-    print('PASS: all 8 chest bodies use the refined shared iron materials; dark/light distinction and original emissive selectors preserved')
-
-
 if __name__ == '__main__':
     verify_metal_finish()

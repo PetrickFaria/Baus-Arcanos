@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "bausarcanos:block/central_arcana"
+      "model": "bausarcanos:block/central_arcana_instalada"
     },
     "facing=east": {
-      "model": "bausarcanos:block/central_arcana",
+      "model": "bausarcanos:block/central_arcana_instalada",
       "y": 90
     },
     "facing=south": {
-      "model": "bausarcanos:block/central_arcana",
+      "model": "bausarcanos:block/central_arcana_instalada",
       "y": 180
     },
     "facing=west": {
-      "model": "bausarcanos:block/central_arcana",
+      "model": "bausarcanos:block/central_arcana_instalada",
       "y": 270
     }
   }

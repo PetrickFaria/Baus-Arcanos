@@ -1,10 +1,8 @@
-"""Build the Minecraft chest models and their matching pixel-art UV sheets.
+"""Shared chest materials and the original model definitions.
 
-Run with Python 3 + Pillow. All coordinates are in sixteenths of a block.
-The colored Overworld chests share the Amethyst mesh.
+Run this script with Python 3 and Pillow to regenerate the current assets.
 """
 from pathlib import Path
-import json
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/bausarcanos'
@@ -286,10 +284,6 @@ def model(tier, part):
 
 
 if __name__ == '__main__':
-    for tier in STONES:
-        sheet(tier).save(ROOT / f'textures/block/inlay_{tier}.png')
-        if tier != 'vazio':
-            glow_sheet(tier).save(ROOT / f'textures/block/inlay_glow_{tier}.png')
-        for part in PARTS:
-            path = ROOT / f'models/block/{part}_{tier}.json'
-            path.write_text(json.dumps(model(tier, part), indent=2) + '\n')
+    from chest_design import generate
+
+    generate()

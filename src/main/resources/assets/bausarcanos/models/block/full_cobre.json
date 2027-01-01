@@ -2,7 +2,6 @@
   "parent": "bausarcanos:block/full_base",
   "textures": {
     "accent": "bausarcanos:block/accent_cobre",
-    "inlay": "bausarcanos:block/inlay_cobre",
     "glow": "bausarcanos:block/inlay_glow_cobre"
   }
 }

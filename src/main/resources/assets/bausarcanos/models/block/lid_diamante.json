@@ -2,7 +2,6 @@
   "parent": "bausarcanos:block/lid_base",
   "textures": {
     "accent": "bausarcanos:block/accent_diamante",
-    "inlay": "bausarcanos:block/inlay_diamante",
     "glow": "bausarcanos:block/inlay_glow_diamante"
   }
 }
