@@ -32,6 +32,7 @@ final class ArcaneTestFunctions {
             }
         });
         tests.register("topology_uses_faces_and_radius", () -> TerminalGameTests::topologyUsesFacesAndRadius);
+        tests.register("connector_preserves_neighbor_faces", () -> TerminalGameTests::connectorPreservesNeighborFaces);
         tests.register("terminal_requires_front_and_drops", () -> TerminalGameTests::terminalRequiresFrontAndDrops);
         tests.register("groups_exact_stacks_and_sorts", () -> TerminalGameTests::groupsExactStacksAndSorts);
         tests.register("pagination_and_packet_round_trip", () -> TerminalGameTests::paginationAndPacketRoundTrip);

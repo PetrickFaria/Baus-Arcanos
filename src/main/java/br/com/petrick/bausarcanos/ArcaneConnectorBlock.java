@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 final class ArcaneConnectorBlock extends BaseEntityBlock {
     static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
@@ -30,6 +32,19 @@ final class ArcaneConnectorBlock extends BaseEntityBlock {
         Direction.WEST, BooleanProperty.create("mounted_west"),
         Direction.UP, BooleanProperty.create("mounted_up"),
         Direction.DOWN, BooleanProperty.create("mounted_down"));
+
+    private static final double CORNER_SIZE = 2.125;
+    private static final double INFILL_MIN = 2.5;
+    private static final double INFILL_MAX = 13.5;
+    private static final double INFILL_DEPTH = 0.89;
+    private static final VoxelShape CORNER_OCCLUSION = cornerOcclusion();
+    private static final Map<Direction, VoxelShape> INFILL_OCCLUSION = Map.of(
+        Direction.NORTH, box(INFILL_MIN, INFILL_MIN, 0, INFILL_MAX, INFILL_MAX, INFILL_DEPTH),
+        Direction.EAST, box(16 - INFILL_DEPTH, INFILL_MIN, INFILL_MIN, 16, INFILL_MAX, INFILL_MAX),
+        Direction.SOUTH, box(INFILL_MIN, INFILL_MIN, 16 - INFILL_DEPTH, INFILL_MAX, INFILL_MAX, 16),
+        Direction.WEST, box(0, INFILL_MIN, INFILL_MIN, INFILL_DEPTH, INFILL_MAX, INFILL_MAX),
+        Direction.UP, box(INFILL_MIN, 16 - INFILL_DEPTH, INFILL_MIN, INFILL_MAX, 16, INFILL_MAX),
+        Direction.DOWN, box(INFILL_MIN, 0, INFILL_MIN, INFILL_MAX, INFILL_DEPTH, INFILL_MAX));
 
     private static final MapCodec<ArcaneConnectorBlock> CODEC = simpleCodec(ArcaneConnectorBlock::new);
 
@@ -76,6 +91,36 @@ final class ArcaneConnectorBlock extends BaseEntityBlock {
 
     static boolean mounted(BlockState state, Direction face) {
         return state.getValue(MOUNTS.get(face));
+    }
+
+    private static VoxelShape cornerOcclusion() {
+        VoxelShape shape = Shapes.empty();
+        double[] starts = {0, 16 - CORNER_SIZE};
+        for (double x : starts) {
+            for (double y : starts) {
+                for (double z : starts) {
+                    shape = Shapes.or(shape, box(x, y, z, x + CORNER_SIZE, y + CORNER_SIZE, z + CORNER_SIZE));
+                }
+            }
+        }
+        return shape;
+    }
+
+    @Override
+    protected VoxelShape getOcclusionShape(BlockState state) {
+        // Only the corner cubes and a mounted infill reach the block boundary.
+        // The inset frame and panels leave room to see the neighboring block's face.
+        VoxelShape shape = CORNER_OCCLUSION;
+        for (Direction face : Direction.values()) {
+            if (mounted(state, face)) shape = Shapes.or(shape, INFILL_OCCLUSION.get(face));
+        }
+        return shape;
+    }
+
+    @Override
+    protected int getLightBlock(BlockState state) {
+        // Keep the connector's previous light attenuation independent of face culling.
+        return 15;
     }
 
     static boolean hasTerminal(LevelReader level, BlockPos pos) {

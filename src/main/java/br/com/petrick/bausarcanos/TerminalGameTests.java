@@ -106,6 +106,51 @@ public final class TerminalGameTests {
         h.succeed();
     }
 
+    public static void connectorPreservesNeighborFaces(GameTestHelper h) {
+        BlockPos pos = h.absolutePos(START);
+        connector(h, pos, Direction.NORTH);
+        BlockState panel = ArcaneMod.TERMINAL_BLOCK.get().defaultBlockState();
+        for (Block material : List.of(Blocks.DIRT, Blocks.STONE, Blocks.OAK_PLANKS)) {
+            for (Direction face : Direction.values()) h.getLevel().setBlockAndUpdate(pos.relative(face), material.defaultBlockState());
+            verifyConnectorFaces(h, pos);
+            for (Direction mount : Direction.values()) {
+                BlockPos panelPos = pos.relative(mount);
+                h.getLevel().setBlockAndUpdate(panelPos, panel.setValue(ArcaneTerminalBlock.FACING, mount));
+                verify(h, ArcaneConnectorBlock.mounted(h.getLevel().getBlockState(pos), mount), "Missing terminal infill at " + mount);
+                verifyConnectorFaces(h, pos);
+                h.getLevel().setBlockAndUpdate(panelPos, material.defaultBlockState());
+                verify(h, !ArcaneConnectorBlock.mounted(h.getLevel().getBlockState(pos), mount), "Stale terminal infill at " + mount);
+            }
+        }
+        verifyConnectorFaces(h, pos);
+        h.succeed();
+    }
+
+    private static void verifyConnectorFaces(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
+        BlockState connector = level.getBlockState(pos);
+        verify(h, Block.isShapeFullBlock(connector.getShape(level, pos))
+            && Block.isShapeFullBlock(connector.getCollisionShape(level, pos)) && connector.getLightBlock() == 15,
+            "Changing face occlusion changed the connector's outline, collision or light attenuation");
+        for (Direction face : Direction.values()) {
+            boolean mounted = ArcaneConnectorBlock.mounted(connector, face);
+            var occlusion = connector.getFaceOcclusionShape(face).toAabbs();
+            double area = occlusion.stream().mapToDouble(box -> box.getXsize() * box.getYsize() * box.getZsize()).sum();
+            double expectedArea = 4 * Math.pow(2.125 / 16, 2) + (mounted ? Math.pow(11.0 / 16, 2) : 0);
+            verify(h, Math.abs(area - expectedArea) < 1e-8
+                && occlusion.stream().anyMatch(box -> box.contains(.5, .5, .5)) == mounted,
+                "Incorrect boundary mask on " + face + " (mounted: " + mounted + ")");
+            BlockPos neighborPos = pos.relative(face);
+            BlockState neighbor = level.getBlockState(neighborPos);
+            verify(h, Block.shouldRenderFace(level, neighborPos, neighbor, connector, face.getOpposite()),
+                "Connector culled the adjacent " + neighbor + " on " + face);
+            if (!mounted) {
+                verify(h, !Block.shouldRenderFace(level, pos, connector, neighbor, face),
+                    "A solid neighbor must still hide connector faces marked for culling on " + face);
+            }
+        }
+    }
+
     public static void terminalRequiresFrontAndDrops(GameTestHelper h) {
         BlockPos p = h.absolutePos(START);
         Direction front = Direction.EAST;
