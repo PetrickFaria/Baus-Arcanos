@@ -18,24 +18,26 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements EntityBlock {
-    private static final double INSET = 1.16;
+final class ArcaneTerminalBlock extends Block implements EntityBlock {
+    static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
+    private static final double INSET = 2.5;
     private static final double EDGE = 16 - INSET;
     private static final VoxelShape NORTH = box(INSET, INSET, 14.4, EDGE, EDGE, 16);
     private static final VoxelShape EAST = box(0, INSET, INSET, 1.6, EDGE, EDGE);
     private static final VoxelShape SOUTH = box(INSET, INSET, 0, EDGE, EDGE, 1.6);
     private static final VoxelShape WEST = box(14.4, INSET, INSET, 16, EDGE, EDGE);
-
-
+    private static final VoxelShape UP = box(INSET, 0, INSET, EDGE, 1.6, EDGE);
+    private static final VoxelShape DOWN = box(INSET, 14.4, INSET, EDGE, 16, EDGE);
 
     private static final MapCodec<ArcaneTerminalBlock> CODEC = simpleCodec(ArcaneTerminalBlock::new);
 
@@ -57,16 +59,18 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements En
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Direction face = context.getClickedFace();
-        if (!face.getAxis().isHorizontal()) return null;
+        BlockPos pos = context.getClickedPos();
+        BlockPos support = pos.relative(face.getOpposite());
         BlockState state = defaultBlockState().setValue(FACING, face);
-        return state.canSurvive(context.getLevel(), context.getClickedPos()) ? state : null;
+        return state.canSurvive(context.getLevel(), pos) && !ArcaneConnectorBlock.hasTerminal(context.getLevel(), support)
+            ? state : null;
     }
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         Direction face = state.getValue(FACING);
         BlockState support = level.getBlockState(pos.relative(face.getOpposite()));
-        return support.is(ArcaneMod.CONNECTOR_BLOCK.get()) && support.getValue(FACING) == face;
+        return support.is(ArcaneMod.CONNECTOR_BLOCK.get());
     }
 
     @Override
@@ -95,7 +99,9 @@ final class ArcaneTerminalBlock extends HorizontalDirectionalBlock implements En
             case EAST -> EAST;
             case SOUTH -> SOUTH;
             case WEST -> WEST;
-            default -> NORTH;
+            case UP -> UP;
+            case DOWN -> DOWN;
+            case NORTH -> NORTH;
         };
     }
 

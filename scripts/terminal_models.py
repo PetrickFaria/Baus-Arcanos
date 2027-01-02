@@ -195,23 +195,39 @@ def terminal():
 
 def mounted_terminal():
     installed = terminal()
-    installed['textures']['mount'] = 'bausarcanos:block/conector_frente'
-    # Join the back of the panel to the outer wooden rim. The end faces
-    # would coincide with the panel and connector, so bake only the sides.
-    sleeve = oriented('north', (PLATE_MIN, PLATE_MIN, PLATE_MAX, PLATE_MAX, 16, 16 + CONNECTOR_RIM_DEPTH),
-                      'mount', ('west', 'east', 'up', 'down'))
-    for side in ('west', 'east'):
-        sleeve['faces'][side]['uv'] = [10, PLATE_MIN, 10 + CONNECTOR_RIM_DEPTH, PLATE_MAX]
-    for side in ('up', 'down'):
-        sleeve['faces'][side]['uv'] = [PLATE_MIN, 10, PLATE_MAX, 10 + CONNECTOR_RIM_DEPTH]
-    installed['elements'].extend((
-        sleeve,
-        oriented('north', (6.22, 6.22, 9.78, 9.78, 16, 16.55),
-                 'wood', ('west', 'east', 'up', 'down')),
-        oriented('north', (6.22, 6.22, 9.78, 9.78, 16.55, 18.2),
-                 'mount', ('west', 'east', 'up', 'down')),
-    ))
+    # The connector now reaches the back of the panel. Omit the hidden rear
+    # faces so they cannot compete with the connector's contact surface.
+    for part in installed['elements']:
+        part['faces'].pop('south', None)
+    installed['elements'] = [part for part in installed['elements'] if part['faces']]
     return installed
+
+
+def connector_infill():
+    contact = oriented('north', (PLATE_MIN, PLATE_MIN, PLATE_MAX, PLATE_MAX, 0, .89),
+                       'wood', ('north', 'west', 'east', 'up', 'down'), fitted=True)
+    return model({'wood': 'conector_frente', 'particle': 'conector_frente'}, [contact])
+
+
+FACE_ROTATIONS = {
+    'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270},
+    'up': {'x': 270}, 'down': {'x': 90},
+}
+
+
+def connector_states():
+    return {'multipart': [{'apply': {'model': 'bausarcanos:block/conector_arcano'}}] + [
+        {'when': {'mounted_' + face: 'true'},
+         'apply': {'model': 'bausarcanos:block/conector_arcano_preenchimento', **rotation}}
+        for face, rotation in FACE_ROTATIONS.items()
+    ]}
+
+
+def terminal_states():
+    return {'variants': {
+        'facing=' + face: {'model': 'bausarcanos:block/central_arcana_instalada', **rotation}
+        for face, rotation in FACE_ROTATIONS.items()
+    }}
 
 
 def model(textures, parts):
@@ -252,5 +268,11 @@ if __name__ == '__main__':
         for kind, data in (('block', block), ('item', item_model(name, name == BLOCKS[1]))):
             path = ROOT / 'models' / kind / (name + '.json')
             path.write_text(json.dumps(data, indent=2) + '\n')
-    path = ROOT / 'models/block/central_arcana_instalada.json'
-    path.write_text(json.dumps(mounted_terminal(), indent=2) + '\n')
+    outputs = {
+        'models/block/central_arcana_instalada': mounted_terminal(),
+        'models/block/conector_arcano_preenchimento': connector_infill(),
+        'blockstates/conector_arcano': connector_states(),
+        'blockstates/central_arcana': terminal_states(),
+    }
+    for name, data in outputs.items():
+        (ROOT / (name + '.json')).write_text(json.dumps(data, indent=2) + '\n')

@@ -22,7 +22,10 @@ final class ArcaneConnector extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel serverLevel) NetworkTopology.register(serverLevel, this);
+        if (level instanceof ServerLevel serverLevel) {
+            NetworkTopology.register(serverLevel, this);
+            serverLevel.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        }
     }
 
     @Override

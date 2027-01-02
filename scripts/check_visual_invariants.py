@@ -16,7 +16,8 @@ from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
 from terminal_materials import TEXTURES, paint
-from terminal_models import BLOCKS, DIRECTIONS, connector, terminal, mounted_terminal
+from terminal_models import (BLOCKS, DIRECTIONS, connector, terminal, mounted_terminal,
+                             connector_infill, connector_states, terminal_states)
 
 PROJECT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / 'models/block'
@@ -31,13 +32,15 @@ RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
-    allowed = {f'{assets}/textures/block/inlay_glow_{tier}.png' for tier in STONES}
-    allowed |= {f'{assets}/models/block/{part}_{tier}.json' for tier in STONES for part in PARTS}
-    allowed |= {f'{assets}/textures/block/bau_tampa.png',
-                f'{assets}/models/block/central_arcana_instalada.json', f'{assets}/lang/pt_br.json'}
-    allowed |= {str((JAVA / name).relative_to(PROJECT))
-                for name in ('ArcaneTerminalMenu.java', 'ArcaneTerminalScreen.java')}
-    changed = subprocess.check_output(['git', 'diff', '--name-only', RELEASE_BASE, '--', 'src'],
+    allowed = {f'{assets}/{name}.json' for name in (
+        'models/block/central_arcana_instalada', 'models/block/conector_arcano_preenchimento',
+        'blockstates/central_arcana', 'blockstates/conector_arcano')}
+    allowed |= {str((JAVA / name).relative_to(PROJECT)) for name in (
+        'ArcaneConnector.java', 'ArcaneConnectorBlock.java', 'ArcaneTerminal.java', 'ArcaneTerminalBlock.java',
+        'ArcaneTerminalMenu.java', 'ArcaneTerminalScreen.java', 'TerminalLayout.java', 'TerminalPackets.java',
+        'TerminalGameTests.java')}
+    last_release = '8ae8432ac876561cc14ac116fb11c5d839951b9f'
+    changed = subprocess.check_output(['git', 'diff', '--name-only', last_release, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed
     pt_br = f'{assets}/lang/pt_br.json'
@@ -322,32 +325,26 @@ def check_network_art():
 
     installed = json.loads((MODELS / 'central_arcana_instalada.json').read_text())
     assert installed == mounted_terminal()
-    original = terminal()
-    assert installed['elements'][:len(original['elements'])] == original['elements']
+    original = terminal()['elements']
+    visible_parts = []
+    for element in original:
+        faces = {direction: face for direction, face in element['faces'].items() if direction != 'south'}
+        if faces:
+            visible_parts.append(element | {'faces': faces})
+    assert installed['elements'] == visible_parts
     check_parallel_faces('central_arcana_instalada', installed['elements'])
-    sleeve, collar, tongue = installed['elements'][len(original['elements']):]
-    assert set(sleeve['faces']) == {'west', 'east', 'up', 'down'}
-    assert sleeve['from'] == [2.5, 2.5, 16]
-    assert sleeve['to'][:2] == [13.5, 13.5]
-    connector_parts = connector()['elements']
-    outer_rim = [p for p in connector_parts if p['from'][2] < 1
-                 and p['faces'].get('north', {}).get('texture') == '#gold'
-                 and min(p['from'][:2]) < 3]
-    assert len(outer_rim) == 4
-    assert all(abs(p['from'][2] - (sleeve['to'][2] - 16)) < EPS for p in outer_rim)
-    for crystal in (p for p in connector_parts if p['faces'].get('north', {}).get('texture') == '#amethyst'):
-        for x, y, _ in vertices(crystal):
-            assert 2.5 < x < 13.5 and 2.5 < y < 13.5
-    assert collar['from'][2] == original['elements'][0]['to'][2] == 16
-    assert collar['to'][2] == tongue['from'][2]
-    socket = next(p for p in connector_parts if p['faces'].get('north', {}).get('texture') == '#socket')
-    assert abs(tongue['to'][2] - 16 - socket['from'][2]) < EPS
-    for axis in (0, 1):
-        assert socket['from'][axis] < tongue['from'][axis] < tongue['to'][axis] < socket['to'][axis]
-    variants = json.loads((ROOT / 'blockstates/central_arcana.json').read_text())['variants']
-    for turn, facing in enumerate(('north', 'east', 'south', 'west')):
-        state = variants['facing=' + facing]
-        assert state['model'] == 'bausarcanos:block/central_arcana_instalada' and state.get('y', 0) == turn * 90
+
+    infill = json.loads((MODELS / 'conector_arcano_preenchimento.json').read_text())
+    assert infill == connector_infill() and len(infill['elements']) == 1
+    contact, = infill['elements']
+    assert set(contact['faces']) == {'north', 'west', 'east', 'up', 'down'}
+    assert contact['from'] == [2.5, 2.5, 0] and contact['to'] == [13.5, 13.5, .89]
+    assert all(2.5 <= value <= 13.5 for part in installed['elements'] for value in part['from'][:2] + part['to'][:2])
+    assert max(part['to'][2] for part in installed['elements']) == 16
+    assert not any(part.get('light_emission') for part in infill['elements'])
+    assert json.loads((ROOT / 'blockstates/conector_arcano.json').read_text()) == connector_states()
+    assert json.loads((ROOT / 'blockstates/central_arcana.json').read_text()) == terminal_states()
+    check_parallel_faces('conector com preenchimento', connector()['elements'] + infill['elements'])
 
     expected = paint()
     with Image.open(BLOCK_TEXTURES / 'inlay_base.png') as amethyst:

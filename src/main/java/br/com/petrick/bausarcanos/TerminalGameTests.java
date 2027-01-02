@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -103,28 +104,46 @@ public final class TerminalGameTests {
     public static void terminalRequiresFrontAndDrops(GameTestHelper h) {
         BlockPos p = h.absolutePos(START);
         Direction front = Direction.EAST;
-        connector(h, p, front);
+        var connector = connector(h, p, front);
         var panel = ArcaneMod.TERMINAL_BLOCK.get();
         Player actor = player(h, p.east());
         for (Direction face : Direction.values()) {
+            BlockPos panelPos = p.relative(face);
             var hit = new BlockHitResult(Vec3.atCenterOf(p), face, p, false);
             var context = new BlockPlaceContext(actor, InteractionHand.MAIN_HAND,
                 new ItemStack(ArcaneMod.TERMINAL_ITEM.get()), hit);
             var state = panel.getStateForPlacement(context);
-            verify(h, (state != null) == (face == front), "Illegal panel placement on " + face);
-            if (state != null) verify(h, state.getValue(ArcaneTerminalBlock.FACING) == front, "Panel orientation differs");
-        }
-        for (Direction facing : Direction.Plane.HORIZONTAL) {
-            var oriented = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, facing);
-            var bounds = oriented.getShape(h.getLevel(), p).bounds();
-            var collision = oriented.getCollisionShape(h.getLevel(), p).bounds();
-            boolean xFace = facing.getAxis() == Direction.Axis.X;
-            verify(h, bounds.equals(collision) && Math.abs(bounds.getYsize() - .855) < 1e-6
-                && Math.abs(bounds.minY - .0725) < 1e-6 && Math.abs(bounds.maxY - .9275) < 1e-6
-                && Math.abs((xFace ? bounds.getXsize() : bounds.getZsize()) - .1) < 1e-6
-                && Math.abs((xFace ? bounds.minZ : bounds.minX) - .0725) < 1e-6
-                && Math.abs((xFace ? bounds.maxZ : bounds.maxX) - .9275) < 1e-6,
-                "Panel selection and collision must match the centered 13.68 × 13.68 × 1.6 model at " + facing);
+            verify(h, state != null && state.getValue(ArcaneTerminalBlock.FACING) == face,
+                "Panel did not orient toward " + face);
+            var bounds = state.getShape(h.getLevel(), panelPos).bounds();
+            var collision = state.getCollisionShape(h.getLevel(), panelPos).bounds();
+            double[] min = {bounds.minX, bounds.minY, bounds.minZ};
+            double[] max = {bounds.maxX, bounds.maxY, bounds.maxZ};
+            for (Direction.Axis axis : Direction.Axis.values()) {
+                int i = axis.ordinal();
+                double expectedMin = axis != face.getAxis() ? 2.5 / 16
+                    : face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 0 : .9;
+                double expectedMax = axis != face.getAxis() ? 13.5 / 16
+                    : face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? .1 : 1;
+                verify(h, bounds.equals(collision) && Math.abs(min[i] - expectedMin) < 1e-6
+                    && Math.abs(max[i] - expectedMax) < 1e-6, "Panel bounds differ from its mesh at " + face);
+            }
+
+            h.getLevel().setBlockAndUpdate(panelPos, state);
+            BlockState linked = h.getLevel().getBlockState(p);
+            for (Direction other : Direction.values()) {
+                verify(h, ArcaneConnectorBlock.mounted(linked, other) == (face == other),
+                    "Connector filled the wrong face when mounting " + face);
+            }
+            verify(h, connector == h.getLevel().getBlockEntity(p) && open(2, actor, panelPos, connector).stillValid(actor),
+                "Panel on " + face + " lost the existing connector or storage menu");
+            var otherHit = new BlockHitResult(Vec3.atCenterOf(p), face.getOpposite(), p, false);
+            var otherContext = new BlockPlaceContext(actor, InteractionHand.MAIN_HAND,
+                new ItemStack(ArcaneMod.TERMINAL_ITEM.get()), otherHit);
+            verify(h, panel.getStateForPlacement(otherContext) == null, "Second terminal admitted on one connector");
+            air(h, panelPos);
+            verify(h, !ArcaneConnectorBlock.mounted(h.getLevel().getBlockState(p), face),
+                "Removing the terminal did not restore the recess on " + face);
         }
         var north = panel.defaultBlockState().setValue(ArcaneTerminalBlock.FACING, Direction.NORTH);
         verify(h, !north.canSurvive(h.getLevel(),p.west(2)), "Panel survived in air");
@@ -157,15 +176,15 @@ public final class TerminalGameTests {
         damaged.setDamageValue(10);
         right.local.setItem(2, damaged);
         right.local.setItem(3, new ItemStack(Items.IRON_PICKAXE));
-        s.menu.setView(s.player, "", ArcaneTerminalMenu.COUNT_DESC, 0, new int[0]);
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.COUNT_DESC, 0, new int[0], TerminalLayout.STANDARD);
         var page = s.menu.page();
         verify(h, page.size() == 5 && page.get(0).count() == 999 && page.get(1).count() == 251,
             "1250 items did not split into 999 and 251");
         verify(h, page.get(2).group().icon().has(DataComponents.CUSTOM_NAME), "Named item merged into plain dirt");
         verify(h, !page.get(3).group().key().equals(page.get(4).group().key()), "Damage data merged");
-        s.menu.setView(s.player, "terreno", ArcaneTerminalMenu.ID_ASC, 0, new int[0]);
+        s.menu.setView(s.player, "terreno", ArcaneTerminalMenu.ID_ASC, 0, new int[0], TerminalLayout.STANDARD);
         verify(h, s.menu.page().size() == 1 && s.menu.page().get(0).count() == 9, "Search did not match the custom name");
-        s.menu.setView(s.player, "", ArcaneTerminalMenu.COUNT_ASC, 0, new int[0]);
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.COUNT_ASC, 0, new int[0], TerminalLayout.STANDARD);
         verify(h, s.menu.page().get(0).count() == 1, "Ascending quantity failed");
         verify(h, left.local.getItem(0).getCount() == 50 && right.local.getItem(1).getCount() == 9,
             "Sorting changed physical slots");
@@ -179,19 +198,27 @@ public final class TerminalGameTests {
             .sorted(Comparator.comparing(item -> BuiltInRegistries.ITEM.getKey(item).toString())).limit(58).toList();
         for (int i = 0; i < choices.size(); i++) c.local.setItem(i, new ItemStack(choices.get(i)));
         s.menu.broadcastChanges();
-        verify(h, s.menu.page().size() == 45 && s.menu.maxRow() == 2, "Virtual list has wrong dimensions");
+        verify(h, s.menu.page().size() == 45 && s.menu.maxRow() == 1, "Virtual list has wrong dimensions");
         verify(h, s.menu.page().get(0).group().icon().is(choices.get(0)), "Ascending ID sort failed");
-        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_ASC, 2, new int[0]);
-        verify(h, s.menu.page().size() == 40 && s.menu.page().get(0).group().icon().is(choices.get(18)),
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_ASC, 2, new int[0], TerminalLayout.STANDARD);
+        verify(h, s.menu.page().size() == 43 && s.menu.page().get(0).group().icon().is(choices.get(15)),
             "Scroll did not select the correct rows");
-        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_DESC, 0, new int[0]);
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_DESC, 0, new int[0], TerminalLayout.STANDARD);
         verify(h, s.menu.page().get(0).group().icon().is(choices.get(57)), "Descending ID sort failed");
+        TerminalLayout narrow = TerminalLayout.fit(240, 223);
+        verify(h, narrow.columns() == 11 && narrow.rows() == 2 && narrow.width() <= 240 && narrow.height() <= 223,
+            "Compact layout must keep native slot size and fit the window");
+        long oldRevision = s.menu.revision();
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_ASC, 4, new int[0], narrow);
+        verify(h, s.menu.row() == 4 && s.menu.maxRow() == 4 && s.menu.page().size() == 14
+                && s.menu.page().get(0).group().icon().is(choices.get(44)) && s.menu.revision() > oldRevision,
+            "Compact pagination skipped the wrong number of items");
         var buf = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         try {
             var entries = List.of(new TerminalPackets.ItemView(new ItemStack(Items.DIRT), 999));
-            new TerminalPackets.Page(1, 12, 2, 5, 7, entries).encode(buf);
+            new TerminalPackets.Page(1, 12, 2, 5, narrow, entries).encode(buf);
             var decoded = TerminalPackets.Page.decode(buf);
-            verify(h, decoded.revision() == 12 && decoded.entries().get(0).count() == 999
+            verify(h, decoded.revision() == 12 && decoded.layout().equals(narrow) && decoded.entries().get(0).count() == 999
                 && decoded.entries().get(0).icon().getCount() == 1, "Packet did not preserve the virtual count");
         } finally {
             buf.release();

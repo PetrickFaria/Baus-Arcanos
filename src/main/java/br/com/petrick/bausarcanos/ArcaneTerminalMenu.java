@@ -27,22 +27,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 
 final class ArcaneTerminalMenu extends AbstractContainerMenu {
-    static final int COLUMNS = 9;
-    static final int ROWS = 5;
-    static final int VISIBLE = COLUMNS * ROWS;
     static final int SLOT_DISPLAY_LIMIT = 999;
-    static final int WIDTH = 216;
-    static final int GRID_X = (WIDTH - COLUMNS * 18) / 2 + 1;
-    static final int GRID_Y = 40;
-    static final int CRAFT_WIDTH = 115;
-    static final int CRAFT_X = (WIDTH - CRAFT_WIDTH) / 2 + 1;
-    static final int CRAFT_Y = GRID_Y + ROWS * 18 + 14;
-    static final int RESULT_X = CRAFT_X + CRAFT_WIDTH - 18;
-    static final int RESULT_Y = CRAFT_Y + 18;
-    static final int INVENTORY_X = GRID_X;
-    static final int INVENTORY_Y = CRAFT_Y + 3 * 18 + 14;
-    static final int HOTBAR_Y = INVENTORY_Y + 58;
-    static final int HEIGHT = HOTBAR_Y + 22;
     static final int RESULT_SLOT = 0;
     static final int CRAFT_START = 1;
     static final int PLAYER_START = 10;
@@ -70,6 +55,8 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
     private int sort = ID_ASC;
     private List<NetworkStorage.Group> ordered = List.of();
     private List<Entry> page = List.of();
+    private TerminalLayout viewport = TerminalLayout.STANDARD;
+    private TerminalLayout pagedViewport;
     private long maxRow;
     private long row;
     private long requestedRow;
@@ -98,21 +85,36 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
             : terminal.grid(inventory.player.getUUID());
         this.craft = new TerminalCraftingGrid(this, ingredients);
         this.storage = connector == null ? null : new NetworkStorage(connector, inventory.player);
-        addSlot(new ResultSlot(inventory.player, craft, result, 0, RESULT_X, RESULT_Y));
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 3; c++) addSlot(new Slot(craft, r * 3 + c, CRAFT_X + c * 18, CRAFT_Y + r * 18));
-        }
+        addSlot(new ResultSlot(inventory.player, craft, result, 0, 0, 0));
+        for (int i = 0; i < TerminalCraftingGrid.SIZE; i++) addSlot(new Slot(craft, i, 0, 0));
         // Crafting and player slots use vanilla interactions. Network entries are records.
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < COLUMNS; c++) {
-                addSlot(new Slot(inventory, COLUMNS + r * COLUMNS + c,
-                    INVENTORY_X + c * 18, INVENTORY_Y + r * 18));
-            }
+        for (int i = TerminalLayout.PLAYER_COLUMNS; i < 4 * TerminalLayout.PLAYER_COLUMNS; i++) {
+            addSlot(new Slot(inventory, i, 0, 0));
         }
-        for (int c = 0; c < COLUMNS; c++) {
-            addSlot(new Slot(inventory, c, INVENTORY_X + c * 18, HOTBAR_Y));
-        }
+        for (int i = 0; i < TerminalLayout.PLAYER_COLUMNS; i++) addSlot(new Slot(inventory, i, 0, 0));
+        positionSlots(TerminalLayout.STANDARD);
         if (!craft.isEmpty()) slotsChanged(craft);
+    }
+
+    void positionSlots(TerminalLayout layout) {
+        Slot resultSlot = getSlot(RESULT_SLOT);
+        resultSlot.x = layout.resultX();
+        resultSlot.y = layout.resultY();
+        for (int i = 0; i < TerminalCraftingGrid.SIZE; i++) {
+            Slot slot = getSlot(CRAFT_START + i);
+            slot.x = layout.craftX() + i % 3 * TerminalLayout.SLOT;
+            slot.y = layout.craftY() + i / 3 * TerminalLayout.SLOT;
+        }
+        for (int i = 0; i < 3 * TerminalLayout.PLAYER_COLUMNS; i++) {
+            Slot slot = getSlot(PLAYER_START + i);
+            slot.x = layout.inventoryX() + i % TerminalLayout.PLAYER_COLUMNS * TerminalLayout.SLOT;
+            slot.y = layout.inventoryY() + i / TerminalLayout.PLAYER_COLUMNS * TerminalLayout.SLOT;
+        }
+        for (int i = 0; i < TerminalLayout.PLAYER_COLUMNS; i++) {
+            Slot slot = getSlot(PLAYER_START + 3 * TerminalLayout.PLAYER_COLUMNS + i);
+            slot.x = layout.inventoryX() + i * TerminalLayout.SLOT;
+            slot.y = layout.hotbarY();
+        }
     }
 
     @Override
@@ -241,7 +243,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         return slot.container != result && super.canTakeItemForPickAll(stack, slot);
     }
 
-    void setView(Player player, String text, int order, long offset, int[] localIds) {
+    void setView(Player player, String text, int order, long offset, int[] localIds, TerminalLayout layout) {
         if (storage == null || !stillValid(player) || text.length() > QUERY_LIMIT
             || order < ID_ASC || order > COUNT_ASC || offset < 0
             || localIds.length > TerminalPackets.LOCALIZED_LIMIT) return;
@@ -255,6 +257,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
             sort = order;
             filterDirty = true;
         }
+        viewport = layout;
         requestedRow = offset;
         pageDirty = true;
         broadcastChanges();
@@ -262,7 +265,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
 
     void clickVirtual(Player player, long expectedRevision, int index, int button, boolean shift) {
         if (storage == null || !stillValid(player) || revision != expectedRevision
-            || index < 0 || index >= VISIBLE || button < 0 || button > 1) return;
+            || index < 0 || index >= viewport.capacity() || button < 0 || button > 1) return;
         ItemStack carried = getCarried();
         if (!carried.isEmpty() && !shift) {
             int inserted = storage.deposit(carried, button == 1 ? 1 : carried.getCount());
@@ -320,11 +323,12 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         if (!pageDirty) return false;
         long total = 0;
         for (var group : ordered) total += (group.count() + SLOT_DISPLAY_LIMIT - 1) / SLOT_DISPLAY_LIMIT;
-        long newMax = Math.max(0, (total + COLUMNS - 1) / COLUMNS - ROWS);
+        long newMax = Math.max(0, (total + viewport.columns() - 1) / viewport.columns() - viewport.rows());
         long newRow = Math.min(requestedRow, newMax);
         requestedRow = newRow;
-        var visible = new ArrayList<Entry>(VISIBLE);
-        long skip = newRow * COLUMNS;
+        int capacity = viewport.capacity();
+        var visible = new ArrayList<Entry>(capacity);
+        long skip = newRow * viewport.columns();
 
         for (var group : ordered) {
             long chunks = (group.count() + SLOT_DISPLAY_LIMIT - 1) / SLOT_DISPLAY_LIMIT;
@@ -332,17 +336,18 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
                 skip -= chunks;
                 continue;
             }
-            for (long index = skip; index < chunks && visible.size() < VISIBLE; index++) {
+            for (long index = skip; index < chunks && visible.size() < capacity; index++) {
                 int count = (int) Math.min(SLOT_DISPLAY_LIMIT, group.count() - index * SLOT_DISPLAY_LIMIT);
                 visible.add(new Entry(group, count));
             }
             skip = 0;
-            if (visible.size() == VISIBLE) break;
+            if (visible.size() == capacity) break;
         }
         int inventoryCount = storage.inventoryCount();
-        boolean changed = newRow != row || newMax != maxRow || inventoryCount != knownInventoryCount
+        boolean changed = !viewport.equals(pagedViewport) || newRow != row || newMax != maxRow || inventoryCount != knownInventoryCount
             || !sameDisplay(visible) || revision == 0;
         page = List.copyOf(visible);
+        pagedViewport = viewport;
         row = newRow;
         maxRow = newMax;
         knownInventoryCount = inventoryCount;
@@ -365,5 +370,6 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
     long revision() { return revision; }
     long row() { return row; }
     long maxRow() { return maxRow; }
+    TerminalLayout viewport() { return viewport; }
     int inventoryCount() { return knownInventoryCount; }
 }

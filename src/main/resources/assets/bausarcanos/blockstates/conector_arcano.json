@@ -1,19 +1,62 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "bausarcanos:block/conector_arcano"
+  "multipart": [
+    {
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano"
+      }
     },
-    "facing=east": {
-      "model": "bausarcanos:block/conector_arcano",
-      "y": 90
+    {
+      "when": {
+        "mounted_north": "true"
+      },
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano_preenchimento"
+      }
     },
-    "facing=south": {
-      "model": "bausarcanos:block/conector_arcano",
-      "y": 180
+    {
+      "when": {
+        "mounted_east": "true"
+      },
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano_preenchimento",
+        "y": 90
+      }
     },
-    "facing=west": {
-      "model": "bausarcanos:block/conector_arcano",
-      "y": 270
+    {
+      "when": {
+        "mounted_south": "true"
+      },
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano_preenchimento",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "mounted_west": "true"
+      },
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano_preenchimento",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "mounted_up": "true"
+      },
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano_preenchimento",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "mounted_down": "true"
+      },
+      "apply": {
+        "model": "bausarcanos:block/conector_arcano_preenchimento",
+        "x": 90
+      }
     }
-  }
+  ]
 }

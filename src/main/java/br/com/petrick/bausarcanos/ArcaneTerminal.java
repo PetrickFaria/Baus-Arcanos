@@ -24,6 +24,18 @@ final class ArcaneTerminal extends BlockEntity {
         super(ArcaneMod.TERMINAL_ENTITY.get(), pos, state);
     }
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server) {
+            var support = worldPosition.relative(getBlockState().getValue(ArcaneTerminalBlock.FACING).getOpposite());
+            var connector = ArcaneMod.CONNECTOR_BLOCK.get();
+            if (server.hasChunkAt(support) && server.getBlockState(support).is(connector)) {
+                server.scheduleTick(support, connector, 1);
+            }
+        }
+    }
+
     ArcaneInventory grid(UUID owner) {
         return grids.computeIfAbsent(owner, ignored -> {
             return new ArcaneInventory(TerminalCraftingGrid.SIZE, this::setChanged);
