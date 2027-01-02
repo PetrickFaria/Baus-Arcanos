@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from PIL import Image
 from chest_models import ROOT, STONES, PARTS
-from chest_design import FOOT_HEIGHT, LID_CORNER_EDGE, LID_CORNER_TOP, LID_INLAY_EDGE, model, resolved_model, stack_feet
+from chest_design import FOOT_HEIGHT, LID_CORNER_EDGE, LID_INLAY_EDGE, LID_SEAM, SIDES, model, resolved_model
 from chest_texture_finish import reference
 from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
@@ -32,12 +32,17 @@ RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
-    allowed = {f'{assets}/models/block/{name}.json' for name in ('full_vazio', 'lid_vazio', 'stack_feet')}
-    allowed.add(str((JAVA / 'ArcaneRenderer.java').relative_to(PROJECT)))
-    last_release = '28d7a418acf04763c7dbe9e734449b9f9ab09295'
+    allowed = {f'{assets}/models/block/{part}_{tier}.json' for part in PARTS for tier in ('base', 'ender', 'vazio')}
+    allowed.add(f'{assets}/models/block/stack_feet.json')
+    renderer = (JAVA / 'ArcaneRenderer.java').relative_to(PROJECT)
+    allowed.add(str(renderer))
+    last_release = '1a41d376d45bd1f4b538a813aa032c8805397f35'
     changed = subprocess.check_output(['git', 'diff', '--name-only', last_release, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed
+    assert not (MODELS / 'stack_feet.json').exists()
+    old_renderer = subprocess.check_output(['git', 'show', f'28d7a41:{renderer}'], cwd=PROJECT)
+    assert (PROJECT / renderer).read_bytes() == old_renderer
     pt_br = f'{assets}/lang/pt_br.json'
     translations = json.loads(subprocess.check_output(['git', 'show', f'{RELEASE_BASE}:{pt_br}'], cwd=PROJECT))
     translations['item.bausarcanos.gema_cobre'] = 'Gema de Cobre'
@@ -144,6 +149,7 @@ def vertices(e):
 def check_motion(body, lid):
     source = (JAVA / 'LidMotion.java').read_text()
     hy, hz = (float(re.search(r'HINGE_' + axis + r'=([.0-9]+)f/16f', source)[1]) for axis in 'YZ')
+    assert LID_SEAM == hy
     # Only the front diamond extends below the split. It begins outside
     # the inset front skin and must keep clearing that skin while it rises.
     apron = [p for p in body if p['name'] in ('north', 'rune_north_north')]
@@ -152,7 +158,7 @@ def check_motion(body, lid):
     for element in lid:
         for _, y, z in vertices(element):
             assert z <= hz
-            if y < hy:
+            if y < hy - EPS:
                 assert element['name'] in ('gem_front', 'setting_front')
                 assert z < front
             for degree in range(91):
@@ -160,7 +166,7 @@ def check_motion(body, lid):
                 dy, dz = y - hy, z - hz
                 rotated_y = hy + dy * math.cos(angle) - dz * math.sin(angle)
                 rotated_z = hz + dy * math.sin(angle) + dz * math.cos(angle)
-                assert rotated_y > roof or rotated_z < front, (degree, element['name'])
+                assert rotated_y >= roof - EPS or rotated_z < front, (degree, element['name'])
 
 
 def check_chest_surfaces():
@@ -237,7 +243,7 @@ def check_tier(tier):
     corners = [p for p in parts['lid'] if p['name'].startswith('vertex_up_')]
     assert len(corners) == 4
     for p in corners:
-        assert p['to'][1] == LID_CORNER_TOP
+        assert p['to'][1] == 15
         assert all(math.isclose(b - a, LID_CORNER_EDGE) for a, b in zip(p['from'], p['to']))
         marks = [mark for mark in parts['lid'] if mark['name'].startswith('rune_' + p['name'] + '_')]
         assert len(marks) == 3
@@ -271,33 +277,34 @@ def check_tier(tier):
     front = next(p for p in parts['lid'] if p['name'] == 'gem_front')
     assert front['faces']['north']['texture'] == ('#eye' if tier == 'ender' else '#accent')
     check_parallel_faces(tier, parts['full'])
+    check_lid_contact(parts['body'], parts['lid'])
     check_motion(parts['body'], parts['lid'])
     print(f'PASS {tier}: moving gems, four resized cubes and four neutral feet, clean lid motion')
 
 
-def check_stack_contact():
-    data = json.loads((MODELS / 'stack_feet.json').read_text())
-    assert data == stack_feet()
-    extensions = data['elements']
-    assert len(extensions) == 4
-    for part in extensions:
-        assert set(part['faces']) == {'north', 'east', 'south', 'west'}
-        assert part['to'][1] == 0 and part['from'][1] + 16 == LID_CORNER_TOP
-        assert all(face['texture'] == '#foot' for face in part['faces'].values())
-
-    def footprints(parts):
-        return {(p['from'][0], p['from'][2], p['to'][0], p['to'][2]) for p in parts}
-
-    contact = footprints(extensions)
-    assert {(16 - z1, x0, 16 - z0, x1) for x0, z0, x1, z1 in contact} == contact
-    for tier in STONES:
-        body = resolved_model(tier, 'body')['elements']
-        corners = footprints(p for p in resolved_model(tier, 'lid')['elements'] if p['name'].startswith('vertex_up_'))
-        assert footprints(p for p in body if p['name'].startswith('foot_')) == contact
-        for x0, z0, x1, z1 in contact:
-            assert sum(a <= x0 < x1 <= A and b <= z0 < z1 <= B for a, b, A, B in corners) == 1
-        check_parallel_faces(tier + ' extensions', body + extensions)
-    print('PASS: four open-ended foot extensions reach the lower lid in every tier and facing')
+def check_lid_contact(body, lid):
+    fixed = {part['name']: part for part in body}
+    moving = {part['name']: part for part in lid}
+    for direction in SIDES:
+        base, lid_panel = fixed[direction], moving[direction]
+        strip = moving['lid_contact_' + direction]
+        normal, sign = DIRECTIONS[direction]
+        tangent = 2 - normal
+        assert base['to'][1] == lid_panel['from'][1] == strip['from'][1] == strip['to'][1] == LID_SEAM
+        assert set(strip['faces']) == {'down'}
+        outside = 'from' if sign < 0 else 'to'
+        assert (strip['from'][normal], strip['to'][normal]) == tuple(sorted(
+            (base[outside][normal], lid_panel[outside][normal])))
+        adjacent_rails = [fixed[f'{x}_{z}'] for x, z in product(('west', 'east'), ('north', 'south'))
+                          if direction in (x, z)]
+        left, right = sorted(adjacent_rails, key=lambda p: p['from'][tangent])
+        assert strip['from'][tangent] == left['to'][tangent]
+        assert strip['to'][tangent] == right['from'][tangent]
+        for rail in adjacent_rails:
+            upper = moving[rail['name']]
+            assert rail['to'][1] == upper['from'][1] == LID_SEAM
+            for corner in ('from', 'to'):
+                assert rail[corner][::2] == upper[corner][::2]
 
 
 def check_parallel_faces(name, elements):
@@ -400,6 +407,5 @@ if __name__ == '__main__':
     check_chest_surfaces()
     for tier in STONES:
         check_tier(tier)
-    check_stack_contact()
     verify_textures(APPROVED)
     verify_metal_finish()

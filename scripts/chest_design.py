@@ -12,8 +12,11 @@ from terminal_materials import oak, stone
 SIDES = ('north', 'south', 'west', 'east')
 LID_CORNER_EDGE = 2.40625
 LID_INLAY_EDGE = .9875
-LID_CORNER_TOP = 15
 FOOT_HEIGHT = .90
+LID_SEAM = 10
+BODY_PANEL_INSET = 1.49
+LID_PANEL_INSET = 1.38
+RAIL_MIN, RAIL_MAX, RAIL_WIDTH = 1.09, 14.91, 1.3
 TILES = {'front': (0, 0), 'back': (32, 0), 'side': (0, 32), 'top': (32, 32)}
 PANELS = {'north': 'front', 'south': 'back', 'west': 'side', 'east': 'side'}
 STRUCTURE = ('frente', 'tras', 'lado', 'tampa', 'fundo', 'pedra', 'vertice', 'moldura', 'dobradica', 'olho')
@@ -163,9 +166,11 @@ def surface(direction, kind, low, high):
     return {'texture': '#glow', 'uv': [offset / 4 + value / 2 for offset, value in zip((x, y, x, y), uv)]}
 
 
-def rune(part, direction, kind):
+def rune(part, direction, kind, y_range=None):
     axis, sign = DIRECTIONS[direction]
     low, high = part['from'].copy(), part['to'].copy()
+    if y_range is not None:
+        low[1], high[1] = y_range
     plane = (high if sign > 0 else low)[axis] + sign * .043
     low[axis] = high[axis] = plane
     if kind == 'front' and low[1] > 10:
@@ -176,35 +181,16 @@ def rune(part, direction, kind):
     return box('rune_' + part['name'] + '_' + direction, low, high, {direction: face})
 
 
-def rails(lo, hi, y0, y1):
-    for x, dx in ((lo, 'west'), (hi - 1.3, 'east')):
-        for z, dz in ((lo, 'north'), (hi - 1.3, 'south')):
-            yield volume(dx + '_' + dz, [x, y0, z], [x + 1.3, y1, z + 1.3], 'stone', SIDES)
-
-
-def foot_positions():
-    for x, dx in ((1, 'west'), (13.25, 'east')):
-        for z, dz in ((1, 'north'), (13.25, 'south')):
-            yield f'foot_{dx}_{dz}', x, z
+def rails(y0, y1):
+    for x, dx in ((RAIL_MIN, 'west'), (RAIL_MAX - RAIL_WIDTH, 'east')):
+        for z, dz in ((RAIL_MIN, 'north'), (RAIL_MAX - RAIL_WIDTH, 'south')):
+            yield volume(dx + '_' + dz, [x, y0, z], [x + RAIL_WIDTH, y1, z + RAIL_WIDTH], 'stone', SIDES)
 
 
 def feet():
-    for name, x, z in foot_positions():
-        yield volume(name, [x, 0, z], [x + 1.75, FOOT_HEIGHT, z + 1.75], 'foot')
-
-
-def stack_feet():
-    depth = 16 - LID_CORNER_TOP
-    elements = []
-    for name, x, z in foot_positions():
-        # The original foot and lower corner already close both ends.
-        low, high = [x, -depth, z], [x + 1.75, 0, z + 1.75]
-        faces = {}
-        for direction in SIDES:
-            u, _, U, _ = fitted_uv(direction, low, high)
-            faces[direction] = material('foot', (u, 16 - depth, U, 16))
-        elements.append(box(name, low, high, faces))
-    return {'textures': {'foot': 'bausarcanos:block/metal', 'particle': '#foot'}, 'elements': elements}
+    for x, dx in ((1, 'west'), (13.25, 'east')):
+        for z, dz in ((1, 'north'), (13.25, 'south')):
+            yield volume(f'foot_{dx}_{dz}', [x, 0, z], [x + 1.75, FOOT_HEIGHT, z + 1.75], 'foot')
 
 
 def lid_corners():
@@ -213,7 +199,7 @@ def lid_corners():
     for x, dx in ((1, 'west'), (15 - edge, 'east')):
         for z, dz in ((1, 'north'), (15 - edge, 'south')):
             key = f'vertex_up_{dx}_{dz}'
-            low, high = [x, LID_CORNER_TOP - edge, z], [x + edge, LID_CORNER_TOP, z + edge]
+            low, high = [x, 15 - edge, z], [x + edge, 15, z + edge]
             yield volume(key, low, high, 'corner')
             # One glow quad per exposed face, centred on the solid cube.
             for direction in (dx, 'up', dz):
@@ -237,6 +223,19 @@ def panel_piece(direction, y0, y1, inset):
     part = volume(direction, low, high, 'timber', (inner, 'up'))
     part['faces'][direction] = world_skin(direction, PANELS[direction], low, high)
     return part
+
+
+def lid_contact(direction):
+    # Close only the overhang between the lid and body panels. The strip
+    # ends at the body's exposed rim, with no coplanar faces under it.
+    axis, sign = DIRECTIONS[direction]
+    lo, hi = RAIL_MIN + RAIL_WIDTH, RAIL_MAX - RAIL_WIDTH
+    low, high = [lo, LID_SEAM, lo], [hi, LID_SEAM, hi]
+    if sign < 0:
+        low[axis], high[axis] = LID_PANEL_INSET, BODY_PANEL_INSET
+    else:
+        low[axis], high[axis] = 16 - BODY_PANEL_INSET, 16 - LID_PANEL_INSET
+    return volume('lid_contact_' + direction, low, high, 'timber', ('down',))
 
 
 def hinge(mobile):
@@ -294,11 +293,11 @@ def body():
     base['faces']['up'] = material('timber')
     base['faces']['down'] = world_skin('down', 'bottom', base['from'], base['to'])
     yield base
-    yield from rails(1.09, 14.91, 1.49, 9.94)
+    yield from rails(1.49, LID_SEAM)
     for direction in SIDES:
-        part = panel_piece(direction, 1.50, 9.94, 1.49)
+        part = panel_piece(direction, 1.50, LID_SEAM, BODY_PANEL_INSET)
         yield part
-        yield rune(part, direction, PANELS[direction])
+        yield rune(part, direction, PANELS[direction], y_range=(1.50, 9.94))
     yield from feet()
     yield from hinge(False)
 
@@ -309,12 +308,13 @@ def lid(tier):
     yield roof
     yield rune(roof, 'up', 'top')
     yield volume('lining', [1.425, 10.04, 1.425], [14.575, 13.51, 14.575], 'timber', ('down',))
-    yield from rails(1.09, 14.91, 10.03, 13.54)
+    yield from rails(LID_SEAM, 13.54)
     for direction in SIDES:
-        part = panel_piece(direction, 10.04, 13.53, 1.38)
+        part = panel_piece(direction, LID_SEAM, 13.53, LID_PANEL_INSET)
         part['faces'].pop('up')
         yield part
-        yield rune(part, direction, PANELS[direction])
+        yield lid_contact(direction)
+        yield rune(part, direction, PANELS[direction], y_range=(10.04, 13.53))
     yield from lid_corners()
     yield from hinge(True)
     setting = jewel('setting_top', 1.43, 14.58, 14.84, 'gold', True)
@@ -377,7 +377,6 @@ def generate():
         for part in PARTS:
             (ROOT / f'models/block/{part}_{tier}.json').write_text(json.dumps(model(tier, part), indent=2) + '\n')
         (ROOT / f'models/item/bau_{tier}.json').write_text(json.dumps(item_model(tier), indent=2) + '\n')
-    (ROOT / 'models/block/stack_feet.json').write_text(json.dumps(stack_feet(), indent=2) + '\n')
 
 
 if __name__ == '__main__':
