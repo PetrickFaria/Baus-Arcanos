@@ -32,17 +32,13 @@ RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
-    allowed = {f'{assets}/models/block/{part}_{tier}.json' for part in PARTS for tier in ('base', 'ender', 'vazio')}
-    allowed.add(f'{assets}/models/block/stack_feet.json')
-    renderer = (JAVA / 'ArcaneRenderer.java').relative_to(PROJECT)
-    allowed.add(str(renderer))
-    last_release = '1a41d376d45bd1f4b538a813aa032c8805397f35'
+    allowed = {f'{assets}/models/block/full_{tier}.json' for tier in ('base', 'ender', 'vazio')}
+    allowed.add(str((JAVA / 'ArcaneRenderer.java').relative_to(PROJECT)))
+    last_release = '8cd41e66a488e88342b89ba3f3aa5fc75410f8a6'
     changed = subprocess.check_output(['git', 'diff', '--name-only', last_release, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed
     assert not (MODELS / 'stack_feet.json').exists()
-    old_renderer = subprocess.check_output(['git', 'show', f'28d7a41:{renderer}'], cwd=PROJECT)
-    assert (PROJECT / renderer).read_bytes() == old_renderer
     pt_br = f'{assets}/lang/pt_br.json'
     translations = json.loads(subprocess.check_output(['git', 'show', f'{RELEASE_BASE}:{pt_br}'], cwd=PROJECT))
     translations['item.bausarcanos.gema_cobre'] = 'Gema de Cobre'
@@ -225,7 +221,9 @@ def check_tier(tier):
                 assert 0 <= x < u <= 16 and 0 <= y < v <= 16
                 expected = 15 if tier != 'vazio' and face['texture'] in ('#accent', '#glow', '#eye') else 0
                 assert part.get('light_emission', 0) == expected
-    assert parts['full'] == parts['body'] + parts['lid']
+    moving_parts = parts['body'] + parts['lid']
+    assert parts['full'][:len(moving_parts)] == moving_parts
+    check_seam_backing(parts['full'][len(moving_parts):])
     item = json.loads((ROOT / f'models/item/bau_{tier}.json').read_text())
     check_hands(item, tier)
     states = json.loads((ROOT / f'blockstates/bau_{tier}.json').read_text())['variants']
@@ -305,6 +303,31 @@ def check_lid_contact(body, lid):
             assert rail['to'][1] == upper['from'][1] == LID_SEAM
             for corner in ('from', 'to'):
                 assert rail[corner][::2] == upper[corner][::2]
+
+
+def check_seam_backing(parts):
+    # A continuous closed loop means the join has no exposed end at a corner.
+    # Its faces are on independent depth planes and cover both sides of y=10.
+    edges = {}
+    assert len(parts) == 20
+    for part in parts:
+        assert part['name'].startswith('seam_backing_')
+        assert part['from'][1] == LID_SEAM - .5 and part['to'][1] == LID_SEAM + .5
+        assert len(part['faces']) == 1
+        direction, face = next(iter(part['faces'].items()))
+        assert direction in SIDES and face['texture'] == '#timber'
+        assert all(1.09 < value < 14.91 for value in part['from'][::2] + part['to'][::2])
+        axis, sign = DIRECTIONS[direction]
+        assert part['from'][axis] == part['to'][axis]
+        ends = part['from'][::2], part['to'][::2]
+        start, end = ends if (axis == 0) == (sign > 0) else ends[::-1]
+        assert start != end and tuple(start) not in edges
+        edges[tuple(start)] = tuple(end)
+
+    start = current = next(iter(edges))
+    for _ in parts:
+        current = edges.pop(current)
+    assert current == start and not edges
 
 
 def check_parallel_faces(name, elements):

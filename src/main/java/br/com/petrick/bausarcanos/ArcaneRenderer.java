@@ -46,7 +46,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
             .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
             .createRenderSetup());
 
-    private record Parts(StandaloneModelKey<Mesh> body, StandaloneModelKey<Mesh> lid) {}
+    private record Parts(StandaloneModelKey<Mesh> body, StandaloneModelKey<Mesh> lid, StandaloneModelKey<Mesh> closed) {}
 
     private record Mesh(SingleVariant model, List<BakedQuad> lit, List<BakedQuad> emissive, List<BakedQuad> inlay) {
         static Mesh of(BlockModelPart part) {
@@ -78,7 +78,8 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
     static void registerModels(ModelEvent.RegisterStandalone event) {
         MODEL_STATES.clear();
         for (Tier tier : Tier.values()) {
-            MODEL_STATES.put(tier, new Parts(registerPart(event, "body_" + tier.id), registerPart(event, "lid_" + tier.id)));
+            MODEL_STATES.put(tier, new Parts(registerPart(event, "body_" + tier.id),
+                registerPart(event, "lid_" + tier.id), registerPart(event, "full_" + tier.id)));
         }
     }
 
@@ -93,7 +94,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
     public static final class State extends BlockEntityRenderState {
         Direction facing;
         float lidAngle;
-        Mesh body;
+        Mesh base;
         Mesh lid;
     }
 
@@ -109,8 +110,16 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         state.lidAngle = LidMotion.angleDegrees(chest.oldOpenness, chest.openness, partial);
         Parts models = MODEL_STATES.get(chest.tier());
         var manager = Minecraft.getInstance().getModelManager();
-        state.body = models == null ? null : manager.getStandaloneModel(models.body());
-        state.lid = models == null ? null : manager.getStandaloneModel(models.lid());
+        if (models == null) {
+            state.base = null;
+            state.lid = null;
+        } else if (state.lidAngle == 0f) {
+            state.base = manager.getStandaloneModel(models.closed());
+            state.lid = null;
+        } else {
+            state.base = manager.getStandaloneModel(models.body());
+            state.lid = manager.getStandaloneModel(models.lid());
+        }
     }
 
     @Override
@@ -119,12 +128,14 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot() + 180));
         pose.translate(-0.5, 0, -0.5);
-        submitPart(state.body, state, pose, queue);
+        submitPart(state.base, state, pose, queue);
 
-        pose.translate(0, LidMotion.HINGE_Y, LidMotion.HINGE_Z);
-        pose.mulPose(Axis.XP.rotationDegrees(state.lidAngle));
-        pose.translate(0, -LidMotion.HINGE_Y, -LidMotion.HINGE_Z);
-        submitPart(state.lid, state, pose, queue);
+        if (state.lid != null) {
+            pose.translate(0, LidMotion.HINGE_Y, LidMotion.HINGE_Z);
+            pose.mulPose(Axis.XP.rotationDegrees(state.lidAngle));
+            pose.translate(0, -LidMotion.HINGE_Y, -LidMotion.HINGE_Z);
+            submitPart(state.lid, state, pose, queue);
+        }
         pose.popPose();
     }
 

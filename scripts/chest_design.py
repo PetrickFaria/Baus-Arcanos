@@ -238,6 +238,24 @@ def lid_contact(direction):
     return volume('lid_contact_' + direction, low, high, 'timber', ('down',))
 
 
+def seam_backing():
+    # The inset band follows the panels and the four corner rails. It spans
+    # the seam without sharing a plane with either exterior mesh.
+    corner, shoulder, panel = 1.125, 2.375, 1.53125
+    profile = [(corner, corner), (shoulder, corner), (shoulder, panel),
+               (16 - shoulder, panel), (16 - shoulder, corner), (16 - corner, corner)]
+    for side in ('north', 'east', 'south', 'west'):
+        for index, ((x, z), (end_x, end_z)) in enumerate(zip(profile, profile[1:])):
+            if x == end_x:
+                face = 'east' if end_z > z else 'west'
+            else:
+                face = 'north' if end_x > x else 'south'
+            low = [min(x, end_x), LID_SEAM - .5, min(z, end_z)]
+            high = [max(x, end_x), LID_SEAM + .5, max(z, end_z)]
+            yield volume(f'seam_backing_{side}_{index}', low, high, 'timber', (face,))
+        profile = [(16 - z, x) for x, z in profile]
+
+
 def hinge(mobile):
     for x in (3.35, 10.6):
         y0, y1 = (10.02, 10.60) if mobile else (9.42, 9.985)
@@ -344,6 +362,7 @@ def resolved_model(tier, part):
     data = {'ambientocclusion': True, 'render_type': 'minecraft:cutout',
             'textures': {key: 'bausarcanos:block/' + name for key, name in keys.items()}, 'elements': elements}
     if part == 'full':
+        elements.extend(seam_backing())
         data['display'] = {name: {'rotation': r, 'translation': t, 'scale': [s] * 3}
                            for name, (r, t, s) in DISPLAY.items()}
         data['display']['gui'] = {'rotation': [28, 150, 0], 'translation': [.08, .34, 0], 'scale': [.62] * 3}
