@@ -32,9 +32,9 @@ RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
-    allowed = {f'{assets}/models/block/full_{tier}.json' for tier in ('base', 'ender', 'vazio')}
-    allowed.add(str((JAVA / 'ArcaneRenderer.java').relative_to(PROJECT)))
-    last_release = '8cd41e66a488e88342b89ba3f3aa5fc75410f8a6'
+    allowed = {str((JAVA / name).relative_to(PROJECT)) for name in (
+        'ArcaneScreen.java', 'ArcaneTerminalScreen.java', 'SlotCountText.java')}
+    last_release = '6e968a264f03e17c4ec803cf67cfe3ffe6f7c1e8'
     changed = subprocess.check_output(['git', 'diff', '--name-only', last_release, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed

@@ -12,6 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import org.jspecify.annotations.Nullable;
 
 public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
     private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
@@ -89,6 +91,19 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
         for (int i = 0; i < 36; i++) drawSocket(graphics, menu.getSlot(ArcaneMenu.PLAYER + i));
         if (menu.showsScrollbar()) drawScrollbar(graphics);
         if (menu.tier() == Tier.ENDER) drawChannel(graphics);
+    }
+
+    @Override
+    protected void renderSlotContents(GuiGraphics graphics, ItemStack stack, Slot slot, @Nullable String countText) {
+        if (stack.getCount() < SlotCountText.COMPACT_THRESHOLD) {
+            super.renderSlotContents(graphics, stack, slot, countText);
+            return;
+        }
+        // The empty label suppresses only the vanilla number. Keep the real stack for decorations.
+        super.renderSlotContents(graphics, stack, slot, "");
+        var countFont = IClientItemExtensions.of(stack).getFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT);
+        SlotCountText.draw(graphics, countFont != null ? countFont : font,
+            countText != null ? countText : Integer.toString(stack.getCount()), slot.x, slot.y);
     }
 
     private void drawPanel(GuiGraphics graphics) {

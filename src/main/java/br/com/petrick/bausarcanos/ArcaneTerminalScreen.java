@@ -174,7 +174,9 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             int cellY = y + layout.gridY(i);
             pose.renderItem(item.icon(), cellX, cellY);
             String count = item.count() > 1 ? Integer.toString(item.count()) : null;
-            pose.renderItemDecorations(font, item.icon(), cellX, cellY, count);
+            boolean compact = item.count() >= SlotCountText.COMPACT_THRESHOLD;
+            pose.renderItemDecorations(font, item.icon(), cellX, cellY, compact ? "" : count);
+            if (compact) SlotCountText.draw(pose, font, count, cellX, cellY);
         }
         scrollbar(pose);
     }
