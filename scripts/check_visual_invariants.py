@@ -32,8 +32,10 @@ RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
-    allowed = {str((JAVA / 'SlotCountText.java').relative_to(PROJECT))}
-    last_release = '695bb836b01bbe4c065161ef0e8b310b068201b0'
+    allowed = {str((JAVA / name).relative_to(PROJECT)) for name in (
+        'ArcaneTerminalMenu.java', 'NetworkStorage.java', 'ArcaneTestFunctions.java', 'TerminalGameTests.java')}
+    allowed.add('src/main/resources/data/bausarcanos/test_instance/shift_withdraw_with_stackpack.json')
+    last_release = 'a8bf7e8c08c88431b71400097e3bf7efc9cacf10'
     changed = subprocess.check_output(['git', 'diff', '--name-only', last_release, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed

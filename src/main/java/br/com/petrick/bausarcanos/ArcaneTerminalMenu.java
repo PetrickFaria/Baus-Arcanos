@@ -277,7 +277,7 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
             Entry entry = page.get(index);
             if (shift && button == 1) {
                 inBatch(() -> storage.withdrawTo(entry.group(), entry.count(), craft, craft.getContainerSize()));
-            } else if (shift) storage.withdrawToPlayer(entry.group(), entry.count());
+            } else if (shift) storage.shiftWithdrawToPlayer(entry.group(), entry.count());
             else {
                 int stack = Math.min(entry.count(), entry.group().icon().getMaxStackSize());
                 int requested = button == 1 ? (stack + 1) / 2 : stack;

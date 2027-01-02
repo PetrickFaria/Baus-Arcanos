@@ -9,9 +9,11 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.neoforged.fml.ModList;
 
 /** Server-side projections and transfers over currently reachable real inventories. */
 final class NetworkStorage {
@@ -120,11 +122,11 @@ final class NetworkStorage {
     }
 
     private static int room(Container inventory, ItemStack present, ItemStack incoming, Key key) {
-        int limit = Math.min(inventory.getMaxStackSize(), incoming.getMaxStackSize());
+        int limit = inventory.getMaxStackSize(incoming);
         if (present.isEmpty()) return Math.max(0, limit);
         if (!present.is(incoming.getItem())
             || !key.equals(Key.of(present))) return 0;
-        return Math.max(0, Math.min(limit, present.getMaxStackSize()) - present.getCount());
+        return Math.max(0, Math.min(limit, inventory.getMaxStackSize(present)) - present.getCount());
     }
 
     int deposit(ItemStack stack, int requested) {
@@ -161,8 +163,12 @@ final class NetworkStorage {
         return result;
     }
 
-    int withdrawToPlayer(Group item, int requested) {
-        return withdrawTo(item, requested, player.getInventory(), player.getInventory().getNonEquipmentItems().size());
+    int shiftWithdrawToPlayer(Group item, int entryCount) {
+        Inventory inventory = player.getInventory();
+        // StackPack supplies the current per-item limit, including non-stackable items.
+        // Virtual entries are pages of a group, so even its last entry can fill one stack.
+        int requested = ModList.get().isLoaded("stackpack") ? inventory.getMaxStackSize(item.icon()) : entryCount;
+        return withdrawTo(item, requested, inventory, inventory.getNonEquipmentItems().size());
     }
 
     int withdrawTo(Group item, int requested, Container target, int slots) {

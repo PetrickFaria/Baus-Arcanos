@@ -37,6 +37,7 @@ final class ArcaneTestFunctions {
         tests.register("pagination_and_packet_round_trip", () -> TerminalGameTests::paginationAndPacketRoundTrip);
         tests.register("two_viewers_and_partial_transfers", () -> TerminalGameTests::twoViewersAndPartialTransfers);
         tests.register("shift_click_prefers_existing_stacks", () -> TerminalGameTests::shiftClickPrefersExistingStacks);
+        tests.register("shift_withdraw_with_stackpack", () -> TerminalGameTests::shiftWithdrawWithStackpack);
         tests.register("ender_channels_stay_private_and_deduplicate", () -> TerminalGameTests::enderChannelsStayPrivateAndDeduplicate);
         tests.register("reinstall_and_persist_large_stacks", () -> TerminalGameTests::reinstallAndPersistLargeStacks);
         tests.register("copper_chest_integrates_with_storage", () -> TerminalGameTests::copperChestIntegratesWithStorage);

@@ -4,16 +4,20 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Block;
@@ -27,6 +31,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.ClickType;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -287,6 +292,156 @@ public final class TerminalGameTests {
             .mapToInt(ItemStack::getCount).sum();
         verify(h, received == 72 && a.local.isEmpty() && b.local.isEmpty(), "Shift withdraw did not conserve inventory");
         h.succeed();
+    }
+
+    public static void shiftWithdrawWithStackpack(GameTestHelper h) {
+        Setup s = setup(h);
+        ArcaneChest chest = chest(h, s.connector.getBlockPos().east(), Tier.VAZIO);
+        var inventory = s.player.getInventory();
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        if (!ModList.get().isLoaded("stackpack")) {
+            seedWithdrawal(s, chest, dirt, 500);
+            shiftWithdraw(s.menu, s.player, 0);
+            verify(h, inventory.getItem(0).getCount() == 64 && inventoryCount(s.player, dirt) == 500
+                && chest.local.isEmpty(), "Without StackPack, one click still withdraws the entire entry in vanilla stacks");
+            h.succeed();
+            return;
+        }
+
+        Container equipment = stackpackEquipment(s.player);
+        for (String tier : List.of("", "leather", "copper", "iron", "gold", "emerald", "diamond", "netherite")) {
+            inventory.clearContent();
+            equipBackpack(equipment, tier);
+            int limit = inventory.getMaxStackSize(dirt);
+            seedWithdrawal(s, chest, dirt, 500);
+            shiftWithdraw(s.menu, s.player, 0);
+            verify(h, inventory.getItem(0).is(Items.DIRT) && inventory.getItem(0).getCount() == limit
+                && inventoryCount(s.player, dirt) == limit && chest.local.getItem(0).getCount() == 500 - limit,
+                "Wrong one-click quantity for " + (tier.isEmpty() ? "no backpack" : tier) + " (" + limit + ")");
+            ArcaneMod.LOGGER.info("Terminal Shift withdrawal with {}: received {}, retained {}",
+                tier.isEmpty() ? "no backpack" : tier, limit, chest.local.getItem(0).getCount());
+        }
+        int limit = inventory.getMaxStackSize(dirt);
+        shiftWithdraw(s.menu, s.player, 0);
+        verify(h, inventory.getItem(1).getCount() == limit && inventoryCount(s.player, dirt) == 500
+            && chest.local.isEmpty(), "Two netherite clicks must transfer 500 dirt with one stack per click");
+
+        inventory.clearContent();
+        seedWithdrawal(s, chest, dirt, 1000);
+        verify(h, s.menu.page().size() == 2 && s.menu.page().get(1).count() == 1, "Expected a virtual remainder of one");
+        shiftWithdraw(s.menu, s.player, 1);
+        verify(h, inventoryCount(s.player, dirt) == limit && chest.local.getItem(0).getCount() == 1000 - limit,
+            "The amount on a virtual slot must not limit a StackPack withdrawal");
+
+        inventory.clearContent();
+        equipBackpack(equipment, "leather");
+        shiftWithdraw(s.menu, s.player, 0);
+        int leatherLimit = inventory.getMaxStackSize(dirt);
+        verify(h, inventoryCount(s.player, dirt) == leatherLimit
+            && chest.local.getItem(0).getCount() == 1000 - limit - leatherLimit, "Backpack replacement was not applied");
+        inventory.clearContent();
+        equipBackpack(equipment, "");
+        shiftWithdraw(s.menu, s.player, 0);
+        verify(h, inventoryCount(s.player, dirt) == inventory.getMaxStackSize(dirt), "Backpack removal was not applied");
+
+        inventory.clearContent();
+        equipBackpack(equipment, "netherite");
+        verifyStackpackWithdrawalSpace(h, s, chest, limit);
+        verifySharedStackpackWithdrawal(h, s, chest, limit);
+        h.succeed();
+    }
+
+    private static void verifyStackpackWithdrawalSpace(GameTestHelper h, Setup s, ArcaneChest chest, int limit) {
+        var inventory = s.player.getInventory();
+        ItemStack named = new ItemStack(Items.DIRT);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Arcane Dirt"));
+        seedWithdrawal(s, chest, named, 500);
+        inventory.setItem(1, new ItemStack(Items.DIRT, 20));
+        inventory.setItem(12, named.copyWithCount(limit - 4));
+        shiftWithdraw(s.menu, s.player, 0);
+        verify(h, inventory.getItem(12).getCount() == limit && inventory.getItem(0).getCount() == limit - 4
+            && ItemStack.isSameItemSameComponents(inventory.getItem(0), named) && inventory.getItem(1).getCount() == 20
+            && chest.local.getItem(0).getCount() == 500 - limit,
+            "Matching partial stacks must be filled before using empty slots, without mixing components");
+
+        for (int i = 0; i < inventory.getNonEquipmentItems().size(); i++) inventory.setItem(i, new ItemStack(Items.STONE, limit));
+        inventory.setItem(12, named.copyWithCount(limit - 3));
+        shiftWithdraw(s.menu, s.player, 0);
+        int remaining = 500 - limit - 3;
+        verify(h, inventoryCount(s.player, named) == limit && chest.local.getItem(0).getCount() == remaining,
+            "A nearly full inventory should accept only the three items that fit");
+        shiftWithdraw(s.menu, s.player, 0);
+        verify(h, inventoryCount(s.player, named) == limit && chest.local.getItem(0).getCount() == remaining,
+            "An entirely full inventory must leave the source untouched");
+
+        inventory.clearContent();
+        ItemStack sword = new ItemStack(Items.IRON_SWORD);
+        sword.enchant(h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS), 2);
+        seedWithdrawal(s, chest, sword, 1);
+        chest.local.setItem(1, sword.copy());
+        s.menu.broadcastChanges();
+        shiftWithdraw(s.menu, s.player, 0);
+        verify(h, inventoryCount(s.player, sword) == 1 && ItemStack.isSameItemSameComponents(inventory.getItem(0), sword)
+            && ItemStack.isSameItemSameComponents(chest.local.getItem(1), sword),
+            "An enchanted non-stackable item must move alone and retain its enchantment");
+    }
+
+    private static void verifySharedStackpackWithdrawal(GameTestHelper h, Setup s, ArcaneChest chest, int limit) {
+        s.player.getInventory().clearContent();
+        Player other = player(h, s.terminal);
+        equipBackpack(stackpackEquipment(other), "copper");
+        var otherMenu = open(2, other, s.terminal, s.connector);
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        int otherLimit = other.getInventory().getMaxStackSize(dirt);
+        seedWithdrawal(s, chest, dirt, limit + otherLimit);
+        otherMenu.broadcastChanges();
+        shiftWithdraw(s.menu, s.player, 0);
+        shiftWithdraw(otherMenu, other, 0);
+        verify(h, inventoryCount(s.player, dirt) == limit && inventoryCount(other, dirt) == otherLimit && chest.local.isEmpty(),
+            "Two viewers with different backpacks must withdraw from the shared stock without loss or duplication");
+
+        ItemStack pearls = new ItemStack(Items.ENDER_PEARL);
+        int storageLimit = chest.local.getMaxStackSize(pearls);
+        seedWithdrawal(s, chest, pearls, storageLimit - 3);
+        s.menu.setCarried(pearls.copyWithCount(5));
+        s.menu.clickVirtual(s.player, s.menu.revision(), 0, 0, false);
+        verify(h, chest.local.getItem(0).getCount() == storageLimit && chest.local.getItem(1).getCount() == 2
+            && s.menu.getCarried().isEmpty(), "Deposits must follow the external storage limit instead of the backpack limit");
+    }
+
+    private static void seedWithdrawal(Setup s, ArcaneChest chest, ItemStack stack, int amount) {
+        chest.local.clearContent();
+        ArcaneInventory.restore(chest.local, 0, stack, amount);
+        s.menu.broadcastChanges();
+    }
+
+    private static void shiftWithdraw(ArcaneTerminalMenu menu, Player player, int index) {
+        menu.clickVirtual(player, menu.revision(), index, 0, true);
+    }
+
+    private static int inventoryCount(Player player, ItemStack stack) {
+        return player.getInventory().getNonEquipmentItems().stream()
+            .filter(candidate -> ItemStack.isSameItemSameComponents(candidate, stack)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static Container stackpackEquipment(Player player) {
+        try {
+            Class<?> wearer = Class.forName("br.com.petrickfaria.stackpack.backpack.BackpackWearer");
+            return (Container) wearer.getMethod("equipment", Player.class).invoke(null, player);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Could not access the loaded StackPack backpack equipment", error);
+        }
+    }
+
+    private static void equipBackpack(Container equipment, String tier) {
+        if (tier.isEmpty()) {
+            equipment.setItem(0, ItemStack.EMPTY);
+            return;
+        }
+        var id = Identifier.fromNamespaceAndPath("stackpack", tier + "_backpack");
+        ItemStack backpack = new ItemStack(BuiltInRegistries.ITEM.getValue(id));
+        if (backpack.isEmpty()) throw new IllegalStateException("Missing StackPack backpack " + id);
+        equipment.setItem(0, backpack);
     }
 
     public static void enderChannelsStayPrivateAndDeduplicate(GameTestHelper h) {
