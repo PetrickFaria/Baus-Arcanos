@@ -23,6 +23,7 @@
   "screen.bausarcanos.terminal.short_count": "Qtd",
   "screen.bausarcanos.terminal.sort_id": "Ordenar por ID",
   "screen.bausarcanos.terminal.sort_count": "Ordenar por quantidade total",
+  "tooltip.bausarcanos.stack_total": "Quantidade total: %s",
   "screen.bausarcanos.terminal.sources": "%s inventários",
   "screen.bausarcanos.terminal.crafting": "Fabricação"
 }

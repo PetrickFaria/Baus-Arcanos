@@ -213,13 +213,27 @@ public final class TerminalGameTests {
         verify(h, s.menu.row() == 4 && s.menu.maxRow() == 4 && s.menu.page().size() == 14
                 && s.menu.page().get(0).group().icon().is(choices.get(44)) && s.menu.revision() > oldRevision,
             "Compact pagination skipped the wrong number of items");
+
+        ArcaneInventory.restore(c.local, 0, new ItemStack(choices.get(0)), 50000);
+        s.menu.setView(s.player, "", ArcaneTerminalMenu.ID_ASC, 0, new int[0], narrow);
+        oldRevision = s.menu.revision();
+        long oldMaxRow = s.menu.maxRow();
+        c.local.getItem(0).grow(1);
+        c.local.setChanged();
+        s.menu.broadcastChanges();
+        verify(h, s.menu.revision() > oldRevision && s.menu.maxRow() == oldMaxRow
+                && s.menu.page().stream().allMatch(entry -> entry.count() == 999 && entry.group().count() == 50001),
+            "An off-page change must refresh the full quantity without changing the visible counts");
+
         var buf = new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         try {
-            var entries = List.of(new TerminalPackets.ItemView(new ItemStack(Items.DIRT), 999));
+            long total = (long) Integer.MAX_VALUE + 123;
+            var entries = List.of(new TerminalPackets.ItemView(new ItemStack(Items.DIRT), 999, total));
             new TerminalPackets.Page(1, 12, 2, 5, narrow, entries).encode(buf);
             var decoded = TerminalPackets.Page.decode(buf);
             verify(h, decoded.revision() == 12 && decoded.layout().equals(narrow) && decoded.entries().get(0).count() == 999
-                && decoded.entries().get(0).icon().getCount() == 1, "Packet did not preserve the virtual count");
+                && decoded.entries().get(0).icon().getCount() == 1 && decoded.entries().get(0).totalCount() == total,
+                "Packet did not preserve the visible and full quantities");
         } finally {
             buf.release();
         }

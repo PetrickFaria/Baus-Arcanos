@@ -2,6 +2,7 @@ package br.com.petrick.bausarcanos;
 
 import static br.com.petrick.bausarcanos.ArcaneMenu.FRAME_WIDTH;
 
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -95,15 +96,22 @@ public class ArcaneScreen extends AbstractContainerScreen<ArcaneMenu> {
 
     @Override
     protected void renderSlotContents(GuiGraphics graphics, ItemStack stack, Slot slot, @Nullable String countText) {
-        if (stack.getCount() < SlotCountText.COMPACT_THRESHOLD) {
+        int actualCount = stack.getCount();
+        if (actualCount < SlotCountText.COMPACT_THRESHOLD) {
             super.renderSlotContents(graphics, stack, slot, countText);
             return;
         }
         // The empty label suppresses only the vanilla number. Keep the real stack for decorations.
         super.renderSlotContents(graphics, stack, slot, "");
         var countFont = IClientItemExtensions.of(stack).getFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT);
-        SlotCountText.draw(graphics, countFont != null ? countFont : font,
-            countText != null ? countText : Integer.toString(stack.getCount()), slot.x, slot.y);
+        String label = Integer.toString(Math.min(actualCount, SlotCountText.DISPLAY_LIMIT));
+        if (countText != null) label = countText.replace(Integer.toString(actualCount), label);
+        SlotCountText.draw(graphics, countFont != null ? countFont : font, label, slot.x, slot.y);
+    }
+
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        return SlotCountText.withTotal(super.getTooltipFromContainerItem(stack), stack.getCount());
     }
 
     private void drawPanel(GuiGraphics graphics) {

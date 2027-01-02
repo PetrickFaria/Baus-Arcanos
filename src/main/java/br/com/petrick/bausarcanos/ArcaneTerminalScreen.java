@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -120,7 +121,11 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
         }
         int selected = virtualIndex(mouseX, mouseY);
         if (selected >= 0 && selected < entries().size() && menu.getCarried().isEmpty()) {
-            graphics.setTooltipForNextFrame(font, entries().get(selected).icon(), mouseX, mouseY);
+            var entry = entries().get(selected);
+            var icon = entry.icon();
+            var tooltip = SlotCountText.withTotal(getTooltipFromContainerItem(icon), entry.totalCount());
+            graphics.setTooltipForNextFrame(font, tooltip, icon.getTooltipImage(), icon, mouseX, mouseY,
+                icon.get(DataComponents.TOOLTIP_STYLE));
         } else if (byId.isHoveredOrFocused() || byCount.isHoveredOrFocused()) {
             boolean id = byId.isHoveredOrFocused();
             graphics.setTooltipForNextFrame(font, Component.translatable(id ? "screen.bausarcanos.terminal.sort_id"

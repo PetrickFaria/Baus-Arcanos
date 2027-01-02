@@ -361,7 +361,8 @@ final class ArcaneTerminalMenu extends AbstractContainerMenu {
         for (int i = 0; i < visible.size(); i++) {
             Entry before = page.get(i);
             Entry after = visible.get(i);
-            if (before.count() != after.count() || !before.group().key().equals(after.group().key())) return false;
+            if (before.count() != after.count() || before.group().count() != after.group().count()
+                || !before.group().key().equals(after.group().key())) return false;
         }
         return true;
     }

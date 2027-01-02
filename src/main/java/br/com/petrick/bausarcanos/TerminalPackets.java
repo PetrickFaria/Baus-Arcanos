@@ -60,7 +60,7 @@ final class TerminalPackets {
         }
     }
 
-    record ItemView(ItemStack icon, int count) {}
+    record ItemView(ItemStack icon, int count, long totalCount) {}
 
     record Page(int container, long revision, long row, long maxRow, TerminalLayout layout, List<ItemView> entries) implements CustomPacketPayload {
         static final Type<Page> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ArcaneMod.ID, "terminal_page"));
@@ -90,6 +90,7 @@ final class TerminalPackets {
                     ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, preview);
                 }
                 buf.writeVarInt(entry.count());
+                buf.writeVarLong(entry.totalCount());
             }
         }
 
@@ -103,7 +104,7 @@ final class TerminalPackets {
             if (size < 0 || size > layout.capacity()) throw new IllegalArgumentException("Terminal page size");
             var entries = new ArrayList<ItemView>(size);
             for (int i = 0; i < size; i++) {
-                entries.add(new ItemView(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarInt()));
+                entries.add(new ItemView(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong()));
             }
             return new Page(container, revision, row, maxRow, layout, List.copyOf(entries));
         }
@@ -121,7 +122,7 @@ final class TerminalPackets {
     private TerminalPackets() {}
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("6");
+        var registrar = event.registrar("7");
         registrar.playToServer(ViewRequest.TYPE, ViewRequest.CODEC, (request, context) -> {
             if (context.player() instanceof ServerPlayer player
                 && player.containerMenu instanceof ArcaneTerminalMenu menu
@@ -141,7 +142,7 @@ final class TerminalPackets {
 
     static void sendPage(ServerPlayer player, ArcaneTerminalMenu menu) {
         List<ItemView> entries = menu.page().stream()
-            .map(entry -> new ItemView(entry.group().icon(), entry.count())).toList();
+            .map(entry -> new ItemView(entry.group().icon(), entry.count(), entry.group().count())).toList();
         PacketDistributor.sendToPlayer(player,
             new Page(menu.containerId, menu.revision(), menu.row(), menu.maxRow(), menu.viewport(), entries));
     }

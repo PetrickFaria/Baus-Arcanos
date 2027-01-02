@@ -33,8 +33,10 @@ RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
     allowed = {str((JAVA / name).relative_to(PROJECT)) for name in (
-        'ArcaneScreen.java', 'ArcaneTerminalScreen.java', 'SlotCountText.java')}
-    last_release = '6e968a264f03e17c4ec803cf67cfe3ffe6f7c1e8'
+        'ArcaneScreen.java', 'ArcaneTerminalScreen.java', 'SlotCountText.java',
+        'ArcaneTerminalMenu.java', 'TerminalPackets.java', 'TerminalGameTests.java')}
+    allowed.update(str(assets / 'lang' / name) for name in ('en_us.json', 'pt_br.json'))
+    last_release = 'eacdfa3d502a443d55f67d67304c6c1651a07d1e'
     changed = subprocess.check_output(['git', 'diff', '--name-only', last_release, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed
@@ -42,6 +44,7 @@ def check_scope():
     pt_br = f'{assets}/lang/pt_br.json'
     translations = json.loads(subprocess.check_output(['git', 'show', f'{RELEASE_BASE}:{pt_br}'], cwd=PROJECT))
     translations['item.bausarcanos.gema_cobre'] = 'Gema de Cobre'
+    translations['tooltip.bausarcanos.stack_total'] = 'Quantidade total: %s'
     assert json.loads((PROJECT / pt_br).read_text()) == translations
     for path in (ROOT / 'models/item').glob('*.json'):
         definition = json.loads((ROOT / 'items' / path.name).read_text())
