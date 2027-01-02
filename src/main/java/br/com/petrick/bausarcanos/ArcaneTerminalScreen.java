@@ -19,7 +19,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalMenu> {
     private static final int GRID_X = ArcaneTerminalMenu.GRID_X;
     private static final int GRID_Y = ArcaneTerminalMenu.GRID_Y;
-    private static final int TRACK_X = 186;
+    private static final int TRACK_X = GRID_X + ArcaneTerminalMenu.COLUMNS * 18 + 6;
     private static final int TRACK_W = 12;
     private static final int TRACK_H = ArcaneTerminalMenu.ROWS * 18;
     private static final int PANEL = 0xffc6c6c6;
@@ -65,13 +65,13 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
 
 
         Component searchLabel = Component.translatable("screen.bausarcanos.terminal.search");
-        search = new EditBox(font, leftPos + 16, topPos + 22, 99, 15, searchLabel);
+        search = new EditBox(font, leftPos + GRID_X, topPos + 22, 99, 15, searchLabel);
         search.setMaxLength(ArcaneTerminalMenu.QUERY_LIMIT);
         search.setValue(text);
         search.setResponder(ignored -> searchDelay = 3);
         addRenderableWidget(search);
-        byId = addRenderableWidget(new SortButton(119, true));
-        byCount = addRenderableWidget(new SortButton(160, false));
+        byId = addRenderableWidget(new SortButton(GRID_X + 103, true));
+        byCount = addRenderableWidget(new SortButton(GRID_X + 144, false));
     }
 
     @Override
@@ -115,7 +115,7 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             super.render(graphics, mouseX, mouseY, partialTick);
             if (search.getValue().isEmpty() && !search.isFocused()) {
                 graphics.drawString(font, Component.translatable("screen.bausarcanos.terminal.search"),
-                    leftPos + 20, topPos + 26, 0xffa0a0a0, false);
+                    leftPos + GRID_X + 4, topPos + 26, 0xffa0a0a0, false);
             }
         } finally {
             graphics.pose().popMatrix();
@@ -134,12 +134,13 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
 
     @Override
     protected void renderLabels(GuiGraphics pose, int mouseX, int mouseY) {
-        pose.drawString(font, title, 16, 9, INK, false);
+        pose.drawString(font, title, GRID_X, 9, INK, false);
         if (page != null) {
             Component status = Component.translatable("screen.bausarcanos.terminal.sources", page.sources());
-            pose.drawString(font, status, 198 - font.width(status), 9, INK, false);
+            pose.drawString(font, status, TRACK_X + TRACK_W - font.width(status), 9, INK, false);
         }
-        pose.drawString(font, Component.translatable("screen.bausarcanos.terminal.crafting"), ArcaneTerminalMenu.CRAFT_X, 9, INK, false);
+        pose.drawString(font, Component.translatable("screen.bausarcanos.terminal.crafting"),
+            ArcaneTerminalMenu.CRAFT_X, ArcaneTerminalMenu.CRAFT_Y - 12, INK, false);
         pose.drawString(font, playerInventoryTitle, ArcaneTerminalMenu.INVENTORY_X, ArcaneTerminalMenu.INVENTORY_Y - 12, INK, false);
         if (page != null && page.maxRow() > 0) {
             String scroll = (page.row() + 1) + "/" + (page.maxRow() + 1);
@@ -177,8 +178,8 @@ final class ArcaneTerminalScreen extends AbstractContainerScreen<ArcaneTerminalM
             slot(pose, x + slot.x, y + slot.y);
         }
         int arrowY = y + ArcaneTerminalMenu.RESULT_Y + 8;
-        int arrowHead = x + ArcaneTerminalMenu.RESULT_X - 8;
-        pose.fill(arrowHead - 10, arrowY - 1, arrowHead, arrowY + 2, SLOT);
+        int arrowHead = x + ArcaneTerminalMenu.RESULT_X - 15;
+        pose.fill(arrowHead - 19, arrowY - 1, arrowHead, arrowY + 2, SLOT);
         for (int i = 0; i < 5; i++) {
             pose.fill(arrowHead + i, arrowY - 4 + i, arrowHead + 1 + i, arrowY + 5 - i, SLOT);
         }

@@ -9,6 +9,7 @@
     "bottom": "bausarcanos:block/bau_fundo",
     "stone": "bausarcanos:block/bau_pedra",
     "corner": "bausarcanos:block/bau_vertice",
+    "foot": "bausarcanos:block/metal",
     "timber": "bausarcanos:block/conector_frente",
     "gold": "bausarcanos:block/bau_moldura",
     "hinge": "bausarcanos:block/bau_dobradica",
@@ -22,7 +23,7 @@
       "name": "base_rail",
       "from": [
         1.12,
-        0.13,
+        0.855,
         1.12
       ],
       "to": [
@@ -37,7 +38,7 @@
             1.1199999999999992,
             14.42,
             14.879999999999999,
-            15.87
+            15.145
           ]
         },
         "south": {
@@ -46,7 +47,7 @@
             1.12,
             14.42,
             14.88,
-            15.87
+            15.145
           ]
         },
         "west": {
@@ -55,7 +56,7 @@
             1.12,
             14.42,
             14.88,
-            15.87
+            15.145
           ]
         },
         "east": {
@@ -64,7 +65,7 @@
             1.1199999999999992,
             14.42,
             14.879999999999999,
-            15.87
+            15.145
           ]
         },
         "up": {
@@ -556,7 +557,7 @@
       }
     },
     {
-      "name": "vertex_down_west_north",
+      "name": "foot_west_north",
       "from": [
         1,
         0,
@@ -564,30 +565,30 @@
       ],
       "to": [
         2.75,
-        1.75,
+        0.9,
         2.75
       ],
       "faces": {
         "west": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
-            14.25,
+            15.1,
             2.75,
             16
           ]
         },
         "east": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15,
             16
           ]
         },
         "down": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
             13.25,
@@ -596,7 +597,7 @@
           ]
         },
         "up": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
             1,
@@ -605,19 +606,19 @@
           ]
         },
         "north": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15,
             16
           ]
         },
         "south": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
-            14.25,
+            15.1,
             2.75,
             16
           ]
@@ -625,79 +626,7 @@
       }
     },
     {
-      "name": "rune_vertex_down_west_north_west",
-      "from": [
-        0.965,
-        0.48,
-        1.48
-      ],
-      "to": [
-        0.965,
-        1.27,
-        2.27
-      ],
-      "faces": {
-        "west": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_west_north_down",
-      "from": [
-        1.48,
-        -0.035,
-        1.48
-      ],
-      "to": [
-        2.27,
-        -0.035,
-        2.27
-      ],
-      "faces": {
-        "down": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_west_north_north",
-      "from": [
-        1.48,
-        0.48,
-        0.965
-      ],
-      "to": [
-        2.27,
-        1.27,
-        0.965
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "vertex_down_west_south",
+      "name": "foot_west_south",
       "from": [
         1,
         0,
@@ -705,30 +634,30 @@
       ],
       "to": [
         2.75,
-        1.75,
+        0.9,
         15.0
       ],
       "faces": {
         "west": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15.0,
             16
           ]
         },
         "east": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1.0,
-            14.25,
+            15.1,
             2.75,
             16
           ]
         },
         "down": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
             1.0,
@@ -737,7 +666,7 @@
           ]
         },
         "up": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
             13.25,
@@ -746,19 +675,19 @@
           ]
         },
         "north": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15,
             16
           ]
         },
         "south": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
-            14.25,
+            15.1,
             2.75,
             16
           ]
@@ -766,79 +695,7 @@
       }
     },
     {
-      "name": "rune_vertex_down_west_south_west",
-      "from": [
-        0.965,
-        0.48,
-        13.73
-      ],
-      "to": [
-        0.965,
-        1.27,
-        14.52
-      ],
-      "faces": {
-        "west": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_west_south_down",
-      "from": [
-        1.48,
-        -0.035,
-        13.73
-      ],
-      "to": [
-        2.27,
-        -0.035,
-        14.52
-      ],
-      "faces": {
-        "down": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_west_south_south",
-      "from": [
-        1.48,
-        0.48,
-        15.035
-      ],
-      "to": [
-        2.27,
-        1.27,
-        15.035
-      ],
-      "faces": {
-        "south": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "vertex_down_east_north",
+      "name": "foot_east_north",
       "from": [
         13.25,
         0,
@@ -846,30 +703,30 @@
       ],
       "to": [
         15.0,
-        1.75,
+        0.9,
         2.75
       ],
       "faces": {
         "west": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1,
-            14.25,
+            15.1,
             2.75,
             16
           ]
         },
         "east": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15,
             16
           ]
         },
         "down": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
             13.25,
@@ -878,7 +735,7 @@
           ]
         },
         "up": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
             1,
@@ -887,19 +744,19 @@
           ]
         },
         "north": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1.0,
-            14.25,
+            15.1,
             2.75,
             16
           ]
         },
         "south": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15.0,
             16
           ]
@@ -907,79 +764,7 @@
       }
     },
     {
-      "name": "rune_vertex_down_east_north_east",
-      "from": [
-        15.035,
-        0.48,
-        1.48
-      ],
-      "to": [
-        15.035,
-        1.27,
-        2.27
-      ],
-      "faces": {
-        "east": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_east_north_down",
-      "from": [
-        13.73,
-        -0.035,
-        1.48
-      ],
-      "to": [
-        14.52,
-        -0.035,
-        2.27
-      ],
-      "faces": {
-        "down": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_east_north_north",
-      "from": [
-        13.73,
-        0.48,
-        0.965
-      ],
-      "to": [
-        14.52,
-        1.27,
-        0.965
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "vertex_down_east_south",
+      "name": "foot_east_south",
       "from": [
         13.25,
         0,
@@ -987,30 +772,30 @@
       ],
       "to": [
         15.0,
-        1.75,
+        0.9,
         15.0
       ],
       "faces": {
         "west": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15.0,
             16
           ]
         },
         "east": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1.0,
-            14.25,
+            15.1,
             2.75,
             16
           ]
         },
         "down": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
             1.0,
@@ -1019,7 +804,7 @@
           ]
         },
         "up": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
             13.25,
@@ -1028,92 +813,20 @@
           ]
         },
         "north": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             1.0,
-            14.25,
+            15.1,
             2.75,
             16
           ]
         },
         "south": {
-          "texture": "#corner",
+          "texture": "#foot",
           "uv": [
             13.25,
-            14.25,
+            15.1,
             15.0,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_east_south_east",
-      "from": [
-        15.035,
-        0.48,
-        13.73
-      ],
-      "to": [
-        15.035,
-        1.27,
-        14.52
-      ],
-      "faces": {
-        "east": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_east_south_down",
-      "from": [
-        13.73,
-        -0.035,
-        13.73
-      ],
-      "to": [
-        14.52,
-        -0.035,
-        14.52
-      ],
-      "faces": {
-        "down": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
-            16
-          ]
-        }
-      }
-    },
-    {
-      "name": "rune_vertex_down_east_south_south",
-      "from": [
-        13.73,
-        0.48,
-        15.035
-      ],
-      "to": [
-        14.52,
-        1.27,
-        15.035
-      ],
-      "faces": {
-        "south": {
-          "texture": "#glow",
-          "uv": [
-            0,
-            15,
-            1,
             16
           ]
         }

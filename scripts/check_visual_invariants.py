@@ -10,8 +10,8 @@ from zipfile import ZipFile
 
 from PIL import Image
 from chest_models import ROOT, STONES, PARTS
-from chest_design import STRUCTURE, model, resolved_model
-from chest_texture_finish import APPROVED_LAYOUT, reference, textures
+from chest_design import FOOT_HEIGHT, LID_CORNER_EDGE, LID_INLAY_EDGE, model, resolved_model
+from chest_texture_finish import reference
 from copper_textures import recolor_amethyst
 from check_metal_finish import verify_metal_finish
 from check_texture_finish import APPROVED, verify_textures
@@ -26,16 +26,24 @@ GEMS = ('ametista', 'ferro', 'ouro', 'esmeralda', 'diamante', 'netherita', 'fim'
 SPRITE_SIZE = 64
 JAVA = PROJECT / 'src/main/java/br/com/petrick/bausarcanos'
 EPS = 1e-7
+RELEASE_BASE = 'c706bc5025c62e7a85789925dba68d0c638d7932'
 
 
 def check_scope():
     assets = ROOT.relative_to(PROJECT)
     allowed = {f'{assets}/textures/block/inlay_glow_{tier}.png' for tier in STONES}
-    allowed |= {f'{assets}/textures/block/bau_{name}.png' for name in STRUCTURE}
-    allowed |= {f'{assets}/textures/block/accent_{tier}.png' for tier in STONES if tier != 'vazio'}
-    changed = subprocess.check_output(['git', 'diff', '--name-only', APPROVED_LAYOUT, '--', 'src'],
+    allowed |= {f'{assets}/models/block/{part}_{tier}.json' for tier in STONES for part in PARTS}
+    allowed |= {f'{assets}/textures/block/bau_tampa.png',
+                f'{assets}/models/block/central_arcana_instalada.json', f'{assets}/lang/pt_br.json'}
+    allowed |= {str((JAVA / name).relative_to(PROJECT))
+                for name in ('ArcaneTerminalMenu.java', 'ArcaneTerminalScreen.java')}
+    changed = subprocess.check_output(['git', 'diff', '--name-only', RELEASE_BASE, '--', 'src'],
                                       cwd=PROJECT, text=True).splitlines()
     assert set(changed) <= allowed, set(changed) - allowed
+    pt_br = f'{assets}/lang/pt_br.json'
+    translations = json.loads(subprocess.check_output(['git', 'show', f'{RELEASE_BASE}:{pt_br}'], cwd=PROJECT))
+    translations['item.bausarcanos.gema_cobre'] = 'Gema de Cobre'
+    assert json.loads((PROJECT / pt_br).read_text()) == translations
     for path in (ROOT / 'models/item').glob('*.json'):
         definition = json.loads((ROOT / 'items' / path.name).read_text())
         assert definition['model'] == {'type': 'minecraft:model', 'model': f'bausarcanos:item/{path.stem}'}
@@ -158,43 +166,39 @@ def check_motion(body, lid):
 
 
 def check_chest_surfaces():
-    for name, expected in textures().items():
-        approved = reference(name, APPROVED_LAYOUT)
-        with Image.open(BLOCK_TEXTURES / f'{name}.png') as texture:
-            assert texture.mode == approved.mode and texture.size == approved.size
-            assert texture.tobytes() == expected.tobytes()
-            assert len(texture.getcolors(4097)) > len(approved.getcolors(4097)), name
-            if name.startswith('accent_'):
-                assert all(texture.getpixel((x, y)) == approved.getpixel((x, y))
-                           for x, y in product(range(32), repeat=2)
-                           if x < 3 or x > 28 or y < 3 or y > 28), name
-            elif name == 'bau_olho':
-                pupil = (16, 15, 22)
-                mark = (219, 247, 155)
-                for a, b in zip(texture.get_flattened_data(), approved.get_flattened_data()):
-                    if b in (pupil, mark):
-                        assert a == b
-    size = (64, 64)
-    with Image.open(BLOCK_TEXTURES / 'inlay_glow_base.png') as base:
-        alpha = base.getchannel('A')
+    before = reference('bau_tampa', RELEASE_BASE).convert('RGBA')
+    with Image.open(BLOCK_TEXTURES / 'bau_tampa.png') as top:
+        assert top.size == before.size == (32, 32)
+        assert top.tobytes() != before.tobytes()
+        assert top.getchannel('A').getextrema() == (255, 255)
+        for x, y in product(range(32), repeat=2):
+            if not (10 <= x < 22 and 10 <= y < 22):
+                assert top.getpixel((x, y)) == before.getpixel((x, y))
+    common_mask = None
     for tier in STONES:
-        with Image.open(BLOCK_TEXTURES / f'inlay_glow_{tier}.png') as atlas:
-            assert atlas.mode == 'RGBA' and atlas.size == size
-            assert atlas.getchannel('A').tobytes() == alpha.tobytes()
-            previous = reference(f'inlay_glow_{tier}', APPROVED_LAYOUT)
-            assert atlas.getchannel('A').tobytes() == previous.getchannel('A').tobytes()
-            changes = [max(a[:3]) - max(b[:3]) for a, b in zip(
-                atlas.get_flattened_data(), previous.get_flattened_data()) if b[3]]
-            assert abs(sum(changes) / len(changes)) < 7
-            assert max(map(abs, changes)) < 20
-    back_lower = {(x, y) for x, y in product(range(32, 64), range(13, 28)) if alpha.getpixel((x, y))}
-    groups = sorted(components(back_lower), key=lambda group: min(y for _, y in group))
-    assert len(groups) == 2
-    assert max(y for _, y in groups[0]) + 1 < min(y for _, y in groups[1])
-    top = {(x, y) for x, y in product(range(32, 64), repeat=2) if alpha.getpixel((x, y))}
-    assert len(list(components(top))) == 4
-    assert top == {(95 - x, y) for x, y in top} == {(x, 95 - y) for x, y in top}
-    print('PASS: all tiers share UVs and rune silhouettes, two separate rear T shapes and four symmetric lid corners')
+        stem = f'inlay_glow_{tier}.png'
+        with Image.open(BLOCK_TEXTURES / stem) as texture:
+            squares = texture.convert('RGBA')
+        assert squares.size == (64, 64)
+        alpha = squares.getchannel('A')
+        if common_mask is None:
+            common_mask = alpha
+        assert alpha.tobytes() == common_mask.tobytes()
+        corner = squares.crop((0, 0, 6, 6))
+        assert len(corner.getcolors()) == 3
+        for x, y in product((0, 2, 4), repeat=2):
+            assert len(corner.crop((x, y, x + 2, y + 2)).getcolors()) == 1
+        assert max(corner.getpixel((2, 2))[:3]) > max(corner.getpixel((0, 2))[:3]) > max(corner.getpixel((0, 0))[:3])
+
+    for u, v in ((7, 15), (39, 15), (7, 47)):
+        symbol = common_mask.crop((u, v, u + 18, v + 12))
+        points = {(x, y) for x, y in product(range(18), range(12)) if symbol.getpixel((x, y))}
+        assert len(list(components(points))) == 1
+        assert points == {(17 - x, y) for x, y in points}
+    lid = {(x, y) for x, y in product(range(32, 64), repeat=2) if common_mask.getpixel((x, y))}
+    assert len(list(components(lid))) == 4
+    assert lid == {(95 - x, y) for x, y in lid} == {(x, 95 - y) for x, y in lid}
+    print('PASS: shared masks, lower symbols, matching three-tone corner inlays and preserved outer frame')
 
 
 def check_tier(tier):
@@ -223,18 +227,41 @@ def check_tier(tier):
     states = json.loads((ROOT / f'blockstates/bau_{tier}.json').read_text())['variants']
     for i, side in enumerate(('north', 'east', 'south', 'west')):
         assert states[f'facing={side},tier={tier}'] == dict(model=item['parent'], y=i*90)
-    for key in ('body', 'lid'):
-        corners = [p for p in parts[key] if p['name'].startswith('vertex_')]
-        assert len(corners) == 4
-        for p in corners:
-            assert all(b - a == 1.75 for a, b in zip(p['from'], p['to']))
-            assert sum(mark['name'].startswith('rune_' + p['name'] + '_') for mark in parts[key]) == 3
+    feet = [p for p in parts['body'] if p['name'].startswith('foot_')]
+    assert len(feet) == 4
+    for foot in feet:
+        assert foot['from'][1] == 0 and foot['to'][1] == FOOT_HEIGHT
+        assert all(face['texture'] == '#foot' for face in foot['faces'].values())
+        assert foot.get('light_emission', 0) == 0
+    assert not any(p['name'].startswith(('vertex_', 'rune_vertex_')) for p in parts['body'])
+    base = next(p for p in parts['body'] if p['name'] == 'base_rail')
+    assert math.isclose(base['from'][1], (.13 + 1.58) / 2) and base['to'][1] == 1.58
+    corners = [p for p in parts['lid'] if p['name'].startswith('vertex_up_')]
+    assert len(corners) == 4
+    for p in corners:
+        assert p['to'][1] == 15
+        assert all(math.isclose(b - a, LID_CORNER_EDGE) for a, b in zip(p['from'], p['to']))
+        marks = [mark for mark in parts['lid'] if mark['name'].startswith('rune_' + p['name'] + '_')]
+        assert len(marks) == 3
+        for mark in marks:
+            direction, face = next(iter(mark['faces'].items()))
+            axis, sign = DIRECTIONS[direction]
+            assert face['uv'] == [0, 0, 1.5, 1.5]
+            assert math.isclose(mark['from'][axis], (p['to'] if sign > 0 else p['from'])[axis] + sign * .035)
+            for i in range(3):
+                if i != axis:
+                    assert math.isclose(mark['to'][i] - mark['from'][i], LID_INLAY_EDGE)
+                    assert math.isclose(mark['to'][i] + mark['from'][i], p['to'][i] + p['from'][i])
+    above_front = next(p for p in parts['lid'] if p['name'] == 'rune_north_north')
+    assert above_front['faces']['north']['uv'][1] == 1.5  # begins below the vertex tile
     assert not any(p['name'].startswith(('gem_', 'setting_')) for p in parts['body'])
+    for name in ('gem_top', 'setting_top'):
+        assert sum(p['name'] == name for p in parts['lid']) == (0 if tier == 'vazio' else 1)
     front = next(p for p in parts['lid'] if p['name'] == 'gem_front')
     assert front['faces']['north']['texture'] == ('#eye' if tier == 'ender' else '#accent')
     check_parallel_faces(tier, parts['full'])
     check_motion(parts['body'], parts['lid'])
-    print(f'PASS {tier}: moving front and top gems, eight cubes, body clearance throughout animation')
+    print(f'PASS {tier}: moving gems, four resized cubes and four neutral feet, clean lid motion')
 
 
 def check_parallel_faces(name, elements):
@@ -298,10 +325,22 @@ def check_network_art():
     original = terminal()
     assert installed['elements'][:len(original['elements'])] == original['elements']
     check_parallel_faces('central_arcana_instalada', installed['elements'])
-    collar, tongue = installed['elements'][-2:]
+    sleeve, collar, tongue = installed['elements'][len(original['elements']):]
+    assert set(sleeve['faces']) == {'west', 'east', 'up', 'down'}
+    assert sleeve['from'] == [2.5, 2.5, 16]
+    assert sleeve['to'][:2] == [13.5, 13.5]
+    connector_parts = connector()['elements']
+    outer_rim = [p for p in connector_parts if p['from'][2] < 1
+                 and p['faces'].get('north', {}).get('texture') == '#gold'
+                 and min(p['from'][:2]) < 3]
+    assert len(outer_rim) == 4
+    assert all(abs(p['from'][2] - (sleeve['to'][2] - 16)) < EPS for p in outer_rim)
+    for crystal in (p for p in connector_parts if p['faces'].get('north', {}).get('texture') == '#amethyst'):
+        for x, y, _ in vertices(crystal):
+            assert 2.5 < x < 13.5 and 2.5 < y < 13.5
     assert collar['from'][2] == original['elements'][0]['to'][2] == 16
     assert collar['to'][2] == tongue['from'][2]
-    socket = next(p for p in connector()['elements'] if p['faces'].get('north', {}).get('texture') == '#socket')
+    socket = next(p for p in connector_parts if p['faces'].get('north', {}).get('texture') == '#socket')
     assert abs(tongue['to'][2] - 16 - socket['from'][2]) < EPS
     for axis in (0, 1):
         assert socket['from'][axis] < tongue['from'][axis] < tongue['to'][axis] < socket['to'][axis]

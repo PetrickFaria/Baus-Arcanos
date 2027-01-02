@@ -10,6 +10,9 @@ from terminal_models import DIRECTIONS, fitted_uv
 from terminal_materials import oak, stone
 
 SIDES = ('north', 'south', 'west', 'east')
+LID_CORNER_EDGE = 2.40625
+LID_INLAY_EDGE = .9875
+FOOT_HEIGHT = .90
 TILES = {'front': (0, 0), 'back': (32, 0), 'side': (0, 32), 'top': (32, 32)}
 PANELS = {'north': 'front', 'south': 'back', 'west': 'side', 'east': 'side'}
 STRUCTURE = ('frente', 'tras', 'lado', 'tampa', 'fundo', 'pedra', 'vertice', 'moldura', 'dobradica', 'olho')
@@ -164,6 +167,10 @@ def rune(part, direction, kind):
     low, high = part['from'].copy(), part['to'].copy()
     plane = (high if sign > 0 else low)[axis] + sign * .043
     low[axis] = high[axis] = plane
+    if kind == 'front' and low[1] > 10:
+        # The new vertex inlay occupies atlas texels 0..5 in both axes.
+        # Exclude that storage tile from the upper front panel's UV window.
+        high[1] = 13
     face = surface(direction, kind, low, high)
     return box('rune_' + part['name'] + '_' + direction, low, high, {direction: face})
 
@@ -174,22 +181,28 @@ def rails(lo, hi, y0, y1):
             yield volume(dx + '_' + dz, [x, y0, z], [x + 1.3, y1, z + 1.3], 'stone', SIDES)
 
 
-def corners(top):
-    y0, y1 = (13.25, 15) if top else (0, 1.75)
-    dy = 'up' if top else 'down'
+def feet():
     for x, dx in ((1, 'west'), (13.25, 'east')):
         for z, dz in ((1, 'north'), (13.25, 'south')):
-            key = f'vertex_{dy}_{dx}_{dz}'
-            low, high = [x, y0, z], [x + 1.75, y1, z + 1.75]
+            yield volume(f'foot_{dx}_{dz}', [x, 0, z], [x + 1.75, FOOT_HEIGHT, z + 1.75], 'foot')
+
+
+def lid_corners():
+    edge = LID_CORNER_EDGE
+    inset = (edge - LID_INLAY_EDGE) / 2
+    for x, dx in ((1, 'west'), (15 - edge, 'east')):
+        for z, dz in ((1, 'north'), (15 - edge, 'south')):
+            key = f'vertex_up_{dx}_{dz}'
+            low, high = [x, 15 - edge, z], [x + edge, 15, z + edge]
             yield volume(key, low, high, 'corner')
             # One glow quad per exposed face, centred on the solid cube.
-            for direction in (dx, dy, dz):
+            for direction in (dx, 'up', dz):
                 axis, sign = DIRECTIONS[direction]
-                mark_low = [c + .48 for c in low]
-                mark_high = [c - .48 for c in high]
+                mark_low = [c + inset for c in low]
+                mark_high = [c - inset for c in high]
                 mark_low[axis] = mark_high[axis] = (high if sign > 0 else low)[axis] + sign * .035
                 yield box('rune_' + key + '_' + direction, mark_low, mark_high,
-                          {direction: material('glow', (0, 15, 1, 16))})
+                          {direction: material('glow', (0, 0, 1.5, 1.5))})
 
 
 def panel_piece(direction, y0, y1, inset):
@@ -232,7 +245,7 @@ def jewel(name, edge, start, end, material_name, top):
 
 
 def body():
-    base = volume('base_rail', [1.12, .13, 1.12], [14.88, 1.58, 14.88], 'stone', SIDES)
+    base = volume('base_rail', [1.12, .855, 1.12], [14.88, 1.58, 14.88], 'stone', SIDES)
     base['faces']['up'] = material('timber')
     base['faces']['down'] = world_skin('down', 'bottom', base['from'], base['to'])
     yield base
@@ -241,7 +254,7 @@ def body():
         part = panel_piece(direction, 1.50, 9.94, 1.49)
         yield part
         yield rune(part, direction, PANELS[direction])
-    yield from corners(False)
+    yield from feet()
     yield from hinge(False)
 
 
@@ -257,10 +270,11 @@ def lid(tier):
         part['faces'].pop('up')
         yield part
         yield rune(part, direction, PANELS[direction])
-    yield from corners(True)
+    yield from lid_corners()
     yield from hinge(True)
-    yield jewel('setting_top', 1.43, 14.58, 14.84, 'gold', True)
-    yield jewel('gem_top', 1.10, 14.84, 15.02, 'accent', True)
+    if tier != 'vazio':
+        yield jewel('setting_top', 1.43, 14.58, 14.84, 'gold', True)
+        yield jewel('gem_top', 1.10, 14.84, 15.02, 'accent', True)
     yield jewel('setting_front', 1.46, .61, 1.40, 'gold', False)
     yield jewel('gem_front', 1.10, .42, .61, 'eye' if tier == 'ender' else 'accent', False)
 
@@ -273,7 +287,8 @@ def resolved_model(tier, part):
                 element.update(light_emission=15, shade=False, neoforge_data={'ambient_occlusion': False})
     keys = {
         'front': 'bau_frente', 'back': 'bau_tras', 'side': 'bau_lado', 'top': 'bau_tampa',
-        'bottom': 'bau_fundo', 'stone': 'bau_pedra', 'corner': 'bau_vertice', 'timber': 'conector_frente',
+        'bottom': 'bau_fundo', 'stone': 'bau_pedra', 'corner': 'bau_vertice', 'foot': 'metal',
+        'timber': 'conector_frente',
         'gold': 'bau_moldura', 'hinge': 'bau_dobradica', 'eye': 'bau_olho', 'particle': 'bau_pedra',
         'accent': 'accent_' + tier, 'glow': 'inlay_glow_' + tier,
     }
@@ -307,11 +322,8 @@ def item_model(tier):
 
 
 def generate():
-    # Keep the approved mesh generator as the entry point, including the
-    # finish that reuses the earlier material textures.
-    from chest_texture_finish import generate as finish_textures
-
-    finish_textures()
+    # The two experimental atlas sets and the supplied top are installed
+    # verbatim. Regenerating the shared meshes leaves those textures alone.
     for tier in STONES:
         for part in PARTS:
             (ROOT / f'models/block/{part}_{tier}.json').write_text(json.dumps(model(tier, part), indent=2) + '\n')

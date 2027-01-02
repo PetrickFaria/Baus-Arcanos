@@ -20,6 +20,7 @@ ORIENTATIONS = {
     'down': ((0, 1), (2, -1), (1, 1)),
 }
 STONE_EDGE = 2.125
+CONNECTOR_RIM_DEPTH = .64
 PLATE_MIN, PLATE_MAX = 2.5, 13.5
 PLATE_FRONT = 14.4
 
@@ -142,7 +143,7 @@ def connector():
         for x0, y0, x1, y1 in ((lo, lo, hi, 6.125), (lo, 9.875, hi, hi),
                                 (lo, 6.125, 6.125, 9.875), (9.875, 6.125, hi, 9.875)):
             parts.append(oriented(side, (x0, y0, x1, y1, .89, 2.2), 'oak', fitted=True))
-        for extents, faces in rim(lo, lo, hi, hi, .58, .64, .89, outside=False):
+        for extents, faces in rim(lo, lo, hi, hi, .58, CONNECTOR_RIM_DEPTH, .89, outside=False):
             parts.append(oriented(side, extents, 'gold', faces, fitted=True))
         for extents, faces in rim(5.125, 5.125, 10.875, 10.875, 1, .50, 2.2):
             part = oriented(side, extents, 'gold', faces, fitted=True)
@@ -195,10 +196,16 @@ def terminal():
 def mounted_terminal():
     installed = terminal()
     installed['textures']['mount'] = 'bausarcanos:block/conector_frente'
-    # The block sits directly north of its connector. The first 0.5 units
-    # behind the panel meet the rim; the tongue fits inside the 3.75-unit
-    # opening and terminates at the connector's recessed socket (z=2.2).
+    # Join the back of the panel to the outer wooden rim. The end faces
+    # would coincide with the panel and connector, so bake only the sides.
+    sleeve = oriented('north', (PLATE_MIN, PLATE_MIN, PLATE_MAX, PLATE_MAX, 16, 16 + CONNECTOR_RIM_DEPTH),
+                      'mount', ('west', 'east', 'up', 'down'))
+    for side in ('west', 'east'):
+        sleeve['faces'][side]['uv'] = [10, PLATE_MIN, 10 + CONNECTOR_RIM_DEPTH, PLATE_MAX]
+    for side in ('up', 'down'):
+        sleeve['faces'][side]['uv'] = [PLATE_MIN, 10, PLATE_MAX, 10 + CONNECTOR_RIM_DEPTH]
     installed['elements'].extend((
+        sleeve,
         oriented('north', (6.22, 6.22, 9.78, 9.78, 16, 16.55),
                  'wood', ('west', 'east', 'up', 'down')),
         oriented('north', (6.22, 6.22, 9.78, 9.78, 16.55, 18.2),
