@@ -49,6 +49,13 @@ public final class VerifyVisualModels {
   }
   System.out.println("PASS: " + parsed + " chest models and parent references parsed by Minecraft");
   System.out.println("PASS: " + brightFaces + " gem and rune faces emit packed light, every neutral face does not");
+  var supports = BlockModel.GSON.fromJson(readModel(folder.resolve("stack_feet.json")).get("elements"), BlockElement[].class);
+  require(supports.length == 4, "The stacked chest must have four support extensions");
+  for (var support : supports) {
+   require(support.from().y() == -1f && support.to().y() == 0f && support.faces().size() == 4,
+       "Stacked supports must reach only the lower lid and have no overlapping caps");
+  }
+  System.out.println("PASS: four 1-unit support extensions parsed by Minecraft");
   checkStaticEmissivity(folder);
   checkHands(folder.resolveSibling("item"));
  }

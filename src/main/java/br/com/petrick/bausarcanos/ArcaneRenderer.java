@@ -72,6 +72,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
     }
 
     private static final EnumMap<Tier, Parts> MODEL_STATES = new EnumMap<>(Tier.class);
+    private static StandaloneModelKey<Mesh> stackFeet;
 
     public ArcaneRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -80,6 +81,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         for (Tier tier : Tier.values()) {
             MODEL_STATES.put(tier, new Parts(registerPart(event, "body_" + tier.id), registerPart(event, "lid_" + tier.id)));
         }
+        stackFeet = registerPart(event, "stack_feet");
     }
 
     private static StandaloneModelKey<Mesh> registerPart(ModelEvent.RegisterStandalone event, String name) {
@@ -95,6 +97,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         float lidAngle;
         Mesh body;
         Mesh lid;
+        Mesh footExtensions;
     }
 
     @Override
@@ -111,6 +114,15 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         var manager = Minecraft.getInstance().getModelManager();
         state.body = models == null ? null : manager.getStandaloneModel(models.body());
         state.lid = models == null ? null : manager.getStandaloneModel(models.lid());
+        state.footExtensions = null;
+        // The extensions meet the four fixed corner positions only while
+        // the lower lid is closed. Keep them clear of its opening path.
+        var level = chest.getLevel();
+        if (models != null && stackFeet != null && level != null
+            && level.getBlockEntity(chest.getBlockPos().below()) instanceof ArcaneChest lower
+            && !lower.isRemoved() && LidMotion.angleDegrees(lower.oldOpenness, lower.openness, partial) == 0f) {
+            state.footExtensions = manager.getStandaloneModel(stackFeet);
+        }
     }
 
     @Override
@@ -120,6 +132,7 @@ public final class ArcaneRenderer implements BlockEntityRenderer<ArcaneChest, Ar
         pose.mulPose(Axis.YP.rotationDegrees(-state.facing.toYRot() + 180));
         pose.translate(-0.5, 0, -0.5);
         submitPart(state.body, state, pose, queue);
+        submitPart(state.footExtensions, state, pose, queue);
 
         pose.translate(0, LidMotion.HINGE_Y, LidMotion.HINGE_Z);
         pose.mulPose(Axis.XP.rotationDegrees(state.lidAngle));

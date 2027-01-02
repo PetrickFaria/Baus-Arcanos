@@ -12,6 +12,7 @@ from terminal_materials import oak, stone
 SIDES = ('north', 'south', 'west', 'east')
 LID_CORNER_EDGE = 2.40625
 LID_INLAY_EDGE = .9875
+LID_CORNER_TOP = 15
 FOOT_HEIGHT = .90
 TILES = {'front': (0, 0), 'back': (32, 0), 'side': (0, 32), 'top': (32, 32)}
 PANELS = {'north': 'front', 'south': 'back', 'west': 'side', 'east': 'side'}
@@ -181,10 +182,29 @@ def rails(lo, hi, y0, y1):
             yield volume(dx + '_' + dz, [x, y0, z], [x + 1.3, y1, z + 1.3], 'stone', SIDES)
 
 
-def feet():
+def foot_positions():
     for x, dx in ((1, 'west'), (13.25, 'east')):
         for z, dz in ((1, 'north'), (13.25, 'south')):
-            yield volume(f'foot_{dx}_{dz}', [x, 0, z], [x + 1.75, FOOT_HEIGHT, z + 1.75], 'foot')
+            yield f'foot_{dx}_{dz}', x, z
+
+
+def feet():
+    for name, x, z in foot_positions():
+        yield volume(name, [x, 0, z], [x + 1.75, FOOT_HEIGHT, z + 1.75], 'foot')
+
+
+def stack_feet():
+    depth = 16 - LID_CORNER_TOP
+    elements = []
+    for name, x, z in foot_positions():
+        # The original foot and lower corner already close both ends.
+        low, high = [x, -depth, z], [x + 1.75, 0, z + 1.75]
+        faces = {}
+        for direction in SIDES:
+            u, _, U, _ = fitted_uv(direction, low, high)
+            faces[direction] = material('foot', (u, 16 - depth, U, 16))
+        elements.append(box(name, low, high, faces))
+    return {'textures': {'foot': 'bausarcanos:block/metal', 'particle': '#foot'}, 'elements': elements}
 
 
 def lid_corners():
@@ -193,7 +213,7 @@ def lid_corners():
     for x, dx in ((1, 'west'), (15 - edge, 'east')):
         for z, dz in ((1, 'north'), (15 - edge, 'south')):
             key = f'vertex_up_{dx}_{dz}'
-            low, high = [x, 15 - edge, z], [x + edge, 15, z + edge]
+            low, high = [x, LID_CORNER_TOP - edge, z], [x + edge, LID_CORNER_TOP, z + edge]
             yield volume(key, low, high, 'corner')
             # One glow quad per exposed face, centred on the solid cube.
             for direction in (dx, 'up', dz):
@@ -244,6 +264,31 @@ def jewel(name, edge, start, end, material_name, top):
     return box(name, low, high, faces, {'origin': center, 'axis': axis, 'angle': 45})
 
 
+def empty_setting(setting, opening):
+    # Keep the perimeter and texture sampling of the original mount.
+    # The cutout follows the former gem's footprint down to the existing wood.
+    x, y, z = setting['from']
+    X, Y, Z = setting['to']
+    a, b = 8 - opening, 8 + opening
+    strips = (
+        ('north', [x, y, z], [X, Y, a], ('up', 'north', 'west', 'east', 'south')),
+        ('south', [x, y, b], [X, Y, Z], ('up', 'south', 'west', 'east', 'north')),
+        ('west', [x, y, a], [a, Y, b], ('up', 'west', 'east')),
+        ('east', [b, y, a], [X, Y, b], ('up', 'east', 'west')),
+    )
+    for name, low, high, directions in strips:
+        faces = {}
+        for direction in directions:
+            u, v, U, V = fitted_uv(direction, setting['from'], setting['to'])
+            s, t, S, T = fitted_uv(direction, low, high)
+            x0, y0, x1, y1 = setting['faces'][direction]['uv']
+            us, vs = (x1 - x0) / (U - u), (y1 - y0) / (V - v)
+            faces[direction] = material('gold', (
+                x0 + (s - u) * us, y0 + (t - v) * vs,
+                x0 + (S - u) * us, y0 + (T - v) * vs))
+        yield box('setting_top_' + name, low, high, faces, setting['rotation'])
+
+
 def body():
     base = volume('base_rail', [1.12, .855, 1.12], [14.88, 1.58, 14.88], 'stone', SIDES)
     base['faces']['up'] = material('timber')
@@ -272,9 +317,13 @@ def lid(tier):
         yield rune(part, direction, PANELS[direction])
     yield from lid_corners()
     yield from hinge(True)
-    if tier != 'vazio':
-        yield jewel('setting_top', 1.43, 14.58, 14.84, 'gold', True)
-        yield jewel('gem_top', 1.10, 14.84, 15.02, 'accent', True)
+    setting = jewel('setting_top', 1.43, 14.58, 14.84, 'gold', True)
+    gem_edge = 1.10
+    if tier == 'vazio':
+        yield from empty_setting(setting, gem_edge)
+    else:
+        yield setting
+        yield jewel('gem_top', gem_edge, 14.84, 15.02, 'accent', True)
     yield jewel('setting_front', 1.46, .61, 1.40, 'gold', False)
     yield jewel('gem_front', 1.10, .42, .61, 'eye' if tier == 'ender' else 'accent', False)
 
@@ -328,6 +377,7 @@ def generate():
         for part in PARTS:
             (ROOT / f'models/block/{part}_{tier}.json').write_text(json.dumps(model(tier, part), indent=2) + '\n')
         (ROOT / f'models/item/bau_{tier}.json').write_text(json.dumps(item_model(tier), indent=2) + '\n')
+    (ROOT / 'models/block/stack_feet.json').write_text(json.dumps(stack_feet(), indent=2) + '\n')
 
 
 if __name__ == '__main__':

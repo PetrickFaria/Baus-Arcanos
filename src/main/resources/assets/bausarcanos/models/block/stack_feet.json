@@ -1,0 +1,212 @@
+{
+  "textures": {
+    "foot": "bausarcanos:block/metal",
+    "particle": "#foot"
+  },
+  "elements": [
+    {
+      "name": "foot_west_north",
+      "from": [
+        1,
+        -1,
+        1
+      ],
+      "to": [
+        2.75,
+        0,
+        2.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            15,
+            2.75,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            15,
+            2.75,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "foot_west_south",
+      "from": [
+        1,
+        -1,
+        13.25
+      ],
+      "to": [
+        2.75,
+        0,
+        15.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            15,
+            2.75,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15.0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            1.0,
+            15,
+            2.75,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "foot_east_north",
+      "from": [
+        13.25,
+        -1,
+        1
+      ],
+      "to": [
+        15.0,
+        0,
+        2.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            1.0,
+            15,
+            2.75,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15.0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            15,
+            2.75,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "foot_east_south",
+      "from": [
+        13.25,
+        -1,
+        13.25
+      ],
+      "to": [
+        15.0,
+        0,
+        15.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            1.0,
+            15,
+            2.75,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15.0,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            13.25,
+            15,
+            15.0,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            1.0,
+            15,
+            2.75,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}
