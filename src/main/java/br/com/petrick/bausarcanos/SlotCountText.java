@@ -13,7 +13,7 @@ final class SlotCountText {
     static final int COMPACT_THRESHOLD = 100;
     static final int DISPLAY_LIMIT = ArcaneTerminalMenu.SLOT_DISPLAY_LIMIT;
     private static final float PREVIOUS_COMPACT_SCALE = 7f / 8f;
-    private static final float COMPACT_SCALE_INCREASE = 1.05f;
+    private static final float COMPACT_SCALE_MULTIPLIER = 1.05f * 1.10f;
     private static final int SLOT_EDGE = 17;
     private static final int VANILLA_TEXT_Y = 9;
 
@@ -28,7 +28,8 @@ final class SlotCountText {
         // The previous renderer could use less than 7/8 once the glyph bounds were fitted.
         float previousScale = Math.min(PREVIOUS_COMPACT_SCALE, Math.min(
             (float) SLOT_EDGE / bounds.width(), (float) SLOT_EDGE / bounds.height()));
-        float scale = Math.min(previousScale * COMPACT_SCALE_INCREASE, (SLOT_EDGE + 1f) / textWidth);
+        float maxScale = Math.min(1f, (SLOT_EDGE + 1f) / textWidth);
+        float scale = Math.min(previousScale * COMPACT_SCALE_MULTIPLIER, maxScale);
         // Use the same right edge and text row as GuiGraphics.renderItemCount.
         // Scaling from that lower-right corner keeps the margin independent of digit count.
         float textY = y + VANILLA_TEXT_Y + (SLOT_EDGE - VANILLA_TEXT_Y) * (1f - scale);
